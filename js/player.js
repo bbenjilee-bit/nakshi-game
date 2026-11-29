@@ -78,7 +78,7 @@ function updAnim(P,dt){
   b.rotation.set(0,0,0);aR.rotation.set(0,0,0);aL.rotation.set(0,0,0);P.legL.rotation.x=0;P.legR.rotation.x=0;P.head.rotation.set(0,0,0);
   switch(A.type){
     case 'pick':case 'feed':b.rotation.x=s*(A.type==='feed'?.6:1.05);aR.rotation.x=-s*(A.type==='feed'?1.4:1.0);aL.rotation.x=-s*.7;P.legL.rotation.x=-s*.25;P.legR.rotation.x=s*.25;break;
-    case 'uproot':{const bend=u<.4?easeOut(u/.4)*1.15:u<.75?1.15+Math.sin((u-.4)*60)*.1:lerp(1.15,-.2,easeOut((u-.75)/.25));
+    case 'uproot':{const bend=u<.4?easeOut(u/.4)*1.15:u<.75?1.15-Math.sin((u-.4)/.35*Math.PI)*.18:lerp(1.15,0,easeOut((u-.75)/.25));// 떨림 없이 쓱 뽑아요
       b.rotation.x=bend;aR.rotation.x=aL.rotation.x=-Math.max(0,bend)*1.05-.1;P.legL.rotation.x=-.3*Math.max(0,bend);P.legR.rotation.x=.3*Math.max(0,bend);break;}
     case 'shake':aR.rotation.x=aL.rotation.x=-1.5;b.rotation.x=.15;b.rotation.z=Math.sin(A.t*42)*.07*(1-u);break;
     case 'eat':aR.rotation.x=-2.3*s;aR.rotation.z=-.5*s;P.head.rotation.x=Math.sin(A.t*30)*.08*s;break;

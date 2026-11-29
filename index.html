@@ -292,6 +292,7 @@ i.bobdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-ri
 @media (prefers-reduced-motion:reduce){.castbtn.alert{animation:none}#toast{transition:none}.pop{animation-duration:.01s}}
 
 /* ===== 핸드폰: 섬 화면을 꽉 찬 가로 화면으로 ===== */
+
 #mhud,#rotateHint{display:none}
 html.mob body[data-view=island]{overflow:hidden;overscroll-behavior:none}
 html.mob body[data-view=island] #stageWrap{position:fixed;inset:0;z-index:30;border:0;border-radius:0;box-shadow:none;width:100vw;height:100vh;height:100dvh}
@@ -332,6 +333,29 @@ html.mob .bag-card{max-height:92vh}
 #rotateHint button{font:inherit;font-size:16px;padding:10px 20px;border-radius:999px;border:0;background:var(--sun);color:var(--sun-ink)}
 #rotateHint button.ghost{background:transparent;color:#fff;border:2px solid #fff;font-size:14px}
 @media (prefers-reduced-motion:reduce){#rotateHint .ph{animation:none;transform:rotate(-90deg)}}
+/* ===== 핸드폰 세로 화면: 위는 정보, 아래는 조작 — 서로 겹치지 않게 칸을 나눠요 ===== */
+@media (orientation:portrait){
+  html.mob body[data-view=island] #clock{font-size:11px;padding:2px 9px;max-width:calc(100% - 120px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.mob body[data-view=island] .mpbtn{top:46px;right:max(8px,env(safe-area-inset-right,0px))}
+  html.mob body[data-view=island] #hotbar{top:84px}
+  html.mob body[data-view=island] #mhud{top:38px;max-width:calc(100% - 70px)}
+  html.mob body[data-view=island] #toast{top:176px;max-width:86%;font-size:12.5px}
+  html.mob body[data-view=island] #reel{top:176px;width:calc(100% - 70px);left:8px;transform:none}
+  html.mob body[data-view=island] #prompt{bottom:146px;max-width:92%;font-size:13px}
+  html.mob body[data-view=island] #pIsland{right:max(8px,env(safe-area-inset-right,0px));bottom:16px}
+  html.mob body[data-view=island] #pIsland .castbtn{width:150px;padding:11px 8px}
+  html.mob body[data-view=island] #joy{bottom:18px}
+  html.mob body[data-view=island] #mpLog{bottom:252px;width:72%}
+  html.mob body[data-view=island] #dialog{bottom:140px;width:94%}
+  html.mob body[data-view=island] #charge{bottom:190px}
+  html.mob body[data-view=island] #mpPanel{top:84px;max-height:calc(100% - 250px)}
+  html.mob body.inbattle #pBattle .acts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.mob body.inbattle #pBattle .act b{font-size:13px}
+  html.mob body.inbattle #timing{bottom:150px;width:94%}
+  html.mob body.inbattle #bhp .nm{font-size:12px}
+  html.mob body[data-view=island] #banner{font-size:26px;top:30%}
+}
+
 </style>
 
 <div id="app">

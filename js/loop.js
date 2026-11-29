@@ -51,7 +51,8 @@ function updIsland(dt){
   // 카메라
   let cx,cy,cz,lx,ly,lz;
   if(B){const mx=B.mx,mz=B.mz,mxp=(P.x+mx)/2,mzp=(P.z+mz)/2;const dx=mx-P.x,dz=mz-P.z,d=Math.hypot(dx,dz)||1;const sx=dz/d,sz=-dx/d;
-    cx=mxp+sx*13-dx/d*4;cz=mzp+sz*13-dz/d*4;cy=P.y+8.5;lx=mxp;ly=P.y+1;lz=mzp;}
+    const kk=IS.cam.aspect<1?Math.min(2.2,1.25/IS.cam.aspect):1;// 세로 화면에선 더 멀리서 둘 다 보이게
+    cx=mxp+sx*13*kk-dx/d*4;cz=mzp+sz*13*kk-dz/d*4;cy=P.y+8.5*(kk>1?.85+kk*.25:1);lx=mxp;ly=P.y+1;lz=mzp;}
   else if(IS.sailing&&!IS.talking){// 배 위: 선장 어깨 뒤에서 수평선을 바라보는 낮은 시점
     const by=IS.boatYaw,fx=Math.sin(by),fz=Math.cos(by);let dy=(by+Math.PI)-IS.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(!IS.dragging)IS.yaw+=dy*Math.min(1,dt*2.2);
     const back=6.2+IS.dist*.1,up=3.6+IS.dist*.05;cx=P.x+Math.sin(IS.yaw)*back;cz=P.z+Math.cos(IS.yaw)*back;cy=P.y+up;

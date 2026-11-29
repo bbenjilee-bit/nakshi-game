@@ -1,0 +1,121 @@
+'use strict';
+/* ================= 시간 · 계절 ================= */
+// 실제 1초 = 게임 2분 → 하루 12분. 계절은 3일마다 바뀌어요. 침대에서 자면 다음 날 아침으로 넘어가요.
+const SEASONS=[{k:'sp',n:'봄'},{k:'su',n:'여름'},{k:'au',n:'가을'},{k:'wi',n:'겨울'}];
+const DAYS_PER_SEASON=3,GAME_MIN_PER_SEC=2;
+const seasonIdx=()=>Math.floor(S.day/DAYS_PER_SEASON)%4;
+const seasonKey=()=>CUR&&CUR.fixedSeason||SEASONS[seasonIdx()].k;
+const hourNow=()=>S.clock/60;
+const isNight=()=>{const h=hourNow();return h<5.5||h>=19.5;};
+function clockText(){const h=Math.floor(S.clock/60),m=Math.floor(S.clock%60);const ap=h<12?'오전':'오후';const hh=h%12===0?12:h%12;
+  const sn=CUR&&CUR.fixedSeason?`${CUR.name}`:SEASONS[seasonIdx()].n;return`${sn} · ${S.day%DAYS_PER_SEASON+1}일째 · ${ap} ${hh}:${String(m).padStart(2,'0')}${IS.wx==='rain'?' · ☔ 비':IS.wx==='snow'?' · ❄ 눈':IS.wx==='blizzard'?' · 🌨 폭설':''}`;}
+function advanceClock(dt){
+  S.clock+=dt*GAME_MIN_PER_SEC;
+  if(S.clock>=1440){S.clock-=1440;S.day++;onNewDay();}
+}
+function onNewDay(){
+  meltSnowmen();
+  for(const id in S.res)if(S.res[id])S.res[id].gift=false;
+  if(TIME.lastSeason!==seasonKey())applySeason();
+  toast(`${clockText().split(' · ')[0]} ${S.day%DAYS_PER_SEASON+1}일째 아침이에요`);
+}
+// 하늘색 키프레임 (시각, 하늘, 햇빛 세기, 반구광 세기)
+const SKY=[[0,0x101a38,.06,.22],[4.5,0x1a2450,.08,.24],[6,0xf2a98a,.38,.4],[7.5,0xaee3f7,.72,.56],[17,0xaee3f7,.72,.56],[18.5,0xf3967a,.4,.42],[20,0x1d2550,.1,.26],[24,0x101a38,.06,.22]];
+const TIME={lastSeason:null,col:window.THREE?new THREE.Color():null,c2:window.THREE?new THREE.Color():null};
+function skyAt(h){for(let i=0;i<SKY.length-1;i++){const a=SKY[i],b=SKY[i+1];if(h>=a[0]&&h<=b[0]){const u=(h-a[0])/(b[0]-a[0]);
+  TIME.col.setHex(a[1]).lerp(TIME.c2.setHex(b[1]),u);return{col:TIME.col,sun:lerp(a[2],b[2],u),hemi:lerp(a[3],b[3],u)};}}return{col:TIME.col.setHex(0x101a38),sun:.06,hemi:.22};}
+function updTime(dt){
+  if(!IS.ready)return;
+  const h=hourNow(),k=skyAt(h);
+  if(IS.mode!=='interior'){IS.sc.background.copy(k.col);IS.sc.fog.color.copy(k.col);}
+  const night=isNight();
+  IS.sun.intensity=k.sun;IS.hemi.intensity=k.hemi;IS.amb.intensity=night?.28:.18;IS.amb.color.setHex(night?0x6070b0:0xfff4e0);
+  const sa=(h-6)/12*Math.PI;IS.sunDir={x:Math.cos(sa)*25,y:Math.max(8,Math.sin(sa)*34),z:18};
+  IS.sun.color.setHex(h<7.5||h>17?0xffc8a0:night?0x9fb0ff:0xfff0d8);
+  if(IS.stars){IS.stars.visible=night||h<6||h>19;IS.stars.material.opacity=clamp(1-k.sun*2.5,0,1);IS.stars.position.copy(IS.cam.position);}
+  const glow=night||h<6.5||h>18.5;
+  for(const m of IS.glowMats||[])m.emissive.setHex(glow?m.userData.glow:0x000000);
+  for(const l of IS.lampLights||[])l.intensity=glow?.9:0;
+  // 비 · 눈: 하늘을 흐리게
+  const wx=wxNow();if(wx!==IS.wx){IS.wx=wx;setPrecip(wx);if(wx&&IS.ready)toast(wx==='rain'?'비가 내리기 시작했어요. 비 올 때는 물고기가 더 잘 물어요!':wx==='blizzard'?'눈이 펑펑 쏟아져요! 땅에서 E를 눌러 눈을 뭉치고 눈사람을 만들어 봐요 ☃️':'눈이 내리기 시작했어요. E로 눈을 뭉쳐 눈사람을 만들 수 있어요.');}
+  if(wx&&IS.mode!=='interior'){const bz=wx==='blizzard';const g=TIME.c2.setHex(wx==='rain'?0x7a8894:bz?0xe4e8ee:0xd4dce4);IS.sc.background.lerp(g,wx==='rain'?.55:bz?.7:.4);IS.sc.fog.color.copy(IS.sc.background);IS.sun.intensity*=wx==='rain'?.45:bz?.55:.7;IS.hemi.intensity*=wx==='rain'?.82:.95;}
+  if(IS.sc.fog){IS.sc.fog.near=lerp(IS.sc.fog.near,wx==='blizzard'?14:45,Math.min(1,dt*.8));IS.sc.fog.far=lerp(IS.sc.fog.far,wx==='blizzard'?62:120,Math.min(1,dt*.8));}
+  updWeather(dt);updPrecip(dt);
+  if(TIME.lastSeason!==seasonKey())applySeason();
+}
+/* 계절 색 */
+const SEASON_LOOK={
+  sp:{grass:[0x86cc66,0x7bc35e],sand:0xf3e2b0,leaf:[0x5fbd52,0x70c85c,0x52b04c],blossom:0xffb8d2,cedar:0x4aa463,flowers:true,water:0x4fd0cc},
+  su:{grass:[0x6cc04f,0x61b546],sand:0xf3e2b0,leaf:[0x4fb04a,0x5fbd4f,0x45a243],blossom:0x58b84e,cedar:0x3f9a5c,flowers:true,water:0x45ccd0},
+  au:{grass:[0xc8b95e,0xbcaa52],sand:0xf0dcab,leaf:[0xf08a3a,0xe8c040,0xd8582e],blossom:0xe86a3a,cedar:0x5a8a4a,flowers:false,water:0x4fc4c4},
+  wi:{grass:[0xf2f6f8,0xe6eef3],sand:0xeae6dc,leaf:[0xf4f7fa,0xe8eef4,0xf0f4f8],blossom:0xf4f7fa,cedar:0x5a8a6a,flowers:false,water:0x7cc8d8}
+};
+function applySeason(){
+  if(!IS.ready||!IS.ter)return;
+  const sk=seasonKey();TIME.lastSeason=sk;const L=SEASON_LOOK[sk],pal=CUR.palette||{};
+  const ca=IS.ter.geometry.attributes.color,cc=new THREE.Color();
+  for(let i=0;i<IS.terType.length;i++){const t=IS.terType[i];
+    if(t===0)cc.setHex(pal.grass?pal.grass[IS.terAlt[i]]:L.grass[IS.terAlt[i]]);
+    else if(t===1)cc.setHex(pal.sand||L.sand);else if(t===2)cc.setHex(pal.bank||0xc7a77a);else if(t===3)cc.setHex(sk==='wi'&&!pal.sand?0xdcd4c4:pal.path||0xe9d5a6);
+    else if(t===4)cc.setHex(pal.rock||0x6a5a5a);else cc.setHex(0xe8d9a8);
+    ca.setXYZ(i,cc.r,cc.g,cc.b);}
+  ca.needsUpdate=true;
+  const M=IS.M;const lv=CUR.fixedSeason?SEASON_LOOK[CUR.fixedSeason]:L;
+  lv.leaf.forEach((c,i)=>M.leaf[i].color.setHex(c));M.blossom.color.setHex(lv.blossom);M.cedar.color.setHex(lv.cedar);
+  M.palmL.color.setHex(sk==='wi'&&!CUR.fixedSeason?0x8ab88a:0x58b85a);
+  if(IS.flowers)IS.flowers.visible=lv.flowers;
+  setWeather(sk);
+}
+/* 비 · 눈: 하루를 세 구간(새벽 · 낮 · 밤)으로 나눠 섬과 계절에 따라 정해져요 */
+function wxNow(){
+  if(!IS.ready||!CUR||CUR.id==='volcano')return null;
+  const seg=Math.floor(hourNow()/8),x=Math.sin((S.day*3+seg)*12.9898+(CUR.seed%997)*78.233)*43758.5453,r=x-Math.floor(x);
+  if(CUR.id==='ice')return r<.2?'blizzard':r<.6?'snow':null;
+  if(seasonKey()==='wi')return r<.16?'blizzard':r<.45?'snow':null;
+  return r<(CUR.id==='tropical'?.35:.27)?'rain':null;
+}
+function setPrecip(wx){
+  if(IS.precip){IS.sc.remove(IS.precip);IS.precip.geometry.dispose();IS.precip=null;}
+  if(!wx)return;const n=wx==='rain'?900:wx==='blizzard'?2600:800,g=new THREE.BufferGeometry();
+  if(wx==='rain'){const pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=rand(-26,26),y=rand(0,18),z=rand(-26,26);pos.set([x,y,z,x+.08,y+.75,z+.05],i*6);}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.LineSegments(g,curveMat(new THREE.LineBasicMaterial({color:0xcfe0f0,transparent:true,opacity:.55,depthWrite:false})));}
+  else{const pos=new Float32Array(n*3);for(let i=0;i<n;i++)pos.set([rand(-26,26),rand(0,18),rand(-26,26)],i*3);
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:0xffffff,size:wx==='blizzard'?.3:.22,transparent:true,opacity:.95,depthWrite:false})));}
+  IS.precip.frustumCulled=false;IS.precip.userData.wx=wx;IS.sc.add(IS.precip);
+}
+function updPrecip(dt){
+  const p=IS.precip;if(!p)return;if(IS.mode==='interior'){p.visible=false;return;}p.visible=true;
+  const P=IS.pl.g.position,a=p.geometry.attributes.position,rain=p.userData.wx==='rain',t=IS.t;
+  if(rain){for(let i=0;i<a.count;i+=2){let x=a.getX(i),y=a.getY(i)-22*dt,z=a.getZ(i);x+=dt*1.2;
+      if(y<-.3||Math.abs(x-P.x)>26||Math.abs(z-P.z)>26){if(y<-.3&&Math.random()<.04&&isWater(x,z)&&Math.hypot(x-P.x,z-P.z)<14)ripple(x,z);x=P.x+rand(-26,26);z=P.z+rand(-26,26);y=rand(10,18);}
+      a.setXYZ(i,x,y,z);a.setXYZ(i+1,x+.08,y+.75,z+.05);}}
+  else{const bz=p.userData.wx==='blizzard',fall=bz?3.4:1.7,wind=bz?3.2:0;for(let i=0;i<a.count;i++){let x=a.getX(i)+Math.sin(t*.9+i)*dt*.7+wind*dt,y=a.getY(i)-fall*dt*(.8+(i%5)*.1),z=a.getZ(i)+Math.cos(t*.7+i*1.3)*dt*.4;
+      if(y<0||Math.abs(x-P.x)>26||Math.abs(z-P.z)>26){x=P.x+rand(-26,26);z=P.z+rand(-26,26);y=rand(10,18);}a.setXYZ(i,x,y,z);}}
+  a.needsUpdate=true;
+}
+/* 날씨 입자: 봄 꽃잎 · 가을 낙엽 · 겨울 눈 */
+function setWeather(sk){
+  if(IS.weather){IS.sc.remove(IS.weather);IS.weather.geometry.dispose();IS.weather=null;}
+  const cfg={sp:{c:0xffb8d2,n:160,s:.22,fall:.8},au:{c:0xe8883a,n:110,s:.24,fall:1.1},wi:{c:0xffffff,n:420,s:.16,fall:1.6}}[sk];
+  if(!cfg||CUR.fixedSeason)return;
+  const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3);for(let i=0;i<cfg.n;i++){pos[i*3]=rand(-30,30);pos[i*3+1]=rand(0,16);pos[i*3+2]=rand(-30,30);}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const p=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:cfg.c,size:cfg.s,transparent:true,opacity:.9,depthWrite:false})));p.frustumCulled=false;p.userData=cfg;
+  IS.sc.add(p);IS.weather=p;
+}
+function updWeather(dt){
+  const w=IS.weather;if(!w||IS.mode==='interior'){if(w)w.visible=false;return;}w.visible=true;
+  const P=IS.pl.g.position,a=w.geometry.attributes.position,cfg=w.userData,t=IS.t;
+  for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i);y-=cfg.fall*dt;x+=Math.sin(t+i)*dt*.6;
+    if(y<0||Math.abs(x-P.x)>30||Math.abs(z-P.z)>30){x=P.x+rand(-30,30);z=P.z+rand(-30,30);y=rand(8,16);}a.setXYZ(i,x,y,z);}
+  a.needsUpdate=true;
+}
+function makeStars(){
+  const g=new THREE.BufferGeometry(),n=500,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*Math.PI*.45;pos[i*3]=Math.cos(th)*Math.sin(ph)*150;pos[i*3+1]=Math.cos(ph)*150;pos[i*3+2]=Math.sin(th)*Math.sin(ph)*150;}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,fog:false,depthWrite:false}));s.frustumCulled=false;return s;
+}
+/* 계절 · 시간에 맞는 생물 */
+const fishOk=f=>(!f.seasons||f.seasons.includes(seasonKey()))&&(!f.time||(f.time==='night')===isNight());
+const bugSeasonOk=b=>(!b.seasons||b.seasons.includes(seasonKey()))&&(!b.time||(b.time==='night')===isNight());

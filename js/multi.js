@@ -5,44 +5,66 @@
 const MP={room:null,user:null,ghosts:new Map(),last:'',lastSend:0,names:{},log:[],seenSay:new Map(),seenCatch:new Map(),seenEmo:new Map(),open:false,peers:[]};
 const EMOS=['👋','😄','❤️','🎉','🐟','😮'];
 const clip=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,n);
-// claude.ai 밖(GitHub Pages, 받은 HTML 파일)에서는 P2P로 직접 연결해요: 계정도 서버도 필요 없어요.
-// 서로를 찾을 때만 공개 nostr 중계소를 쓰고, 게임 정보는 브라우저끼리 직접(WebRTC) 주고받아요.
-const P2P_APP='simhae-nakshi-p2p-v1';
-function p2pRoom(code){
-  const T=window.TrysteroP2P;if(!T)return null;
-  let room;try{room=T.joinRoom({appId:P2P_APP},'isl-'+(code||'all'));}catch(e){return null;}
-  const st=room.makeAction('st');const peers=new Map(),subs=[];let my={},snap=null;
+// claude.ai 밖(GitHub Pages, 받은 HTML 파일)에서는 공개 MQTT 중계 서버로 연결해요: 계정이 필요 없고,
+// 와이파이 · 통신사 종류와 상관없이 잘 이어져요. 두 곳의 서버에 동시에 연결해 한쪽이 막혀도 괜찮아요.
+const NET_BROKERS=window.MQTT_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const NET_APP='simhae-nakshi/v1';
+function netRoom(code){
+  if(!window.mqtt||typeof window.mqtt.connect!=='function')return null;
+  const myId=Math.random().toString(36).slice(2,12),base=`${NET_APP}/${encodeURIComponent(code||'all')}`,topic=`${base}/st/${myId}`;
+  const peers=new Map(),subs=[],clients=[];let my={},snap=null,ok=0,closed=false;
   const self={peer:'me',by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,updatedAt:Date.now()};
   const list=()=>snap||(snap=Object.freeze([Object.freeze({...self,presence:my}),...peers.values()]));
   const fire=(joined,left)=>{snap=null;const all=list();for(const f of subs)f({peers:all,joined,left,updated:[]});};
-  room.onPeerJoin=id=>{st.send(my,{target:id}).catch(()=>{});};
-  room.onPeerLeave=id=>{const p=peers.get(id);peers.delete(id);if(p)fire([],[p]);};
-  st.onMessage=(data,ctx)=>{if(!data||typeof data!=='object'||Array.isArray(data))return;const id=String(ctx.peerId);const had=peers.has(id);
-    const p=Object.freeze({peer:id,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(data),updatedAt:Date.now()});peers.set(id,p);fire(had?[]:[p],[]);};
-  const hb=setInterval(()=>{st.send(my).catch(()=>{});const now=Date.now();for(const [id,p] of peers)if(now-p.updatedAt>15000){peers.delete(id);fire([],[p]);}},3000);
-  return{p2p:true,presence:async patch=>{my={...my,...patch};for(const k in my)if(my[k]===null)delete my[k];snap=null;st.send(my).catch(()=>{});},
-    peers:list,onPeers:fn=>{subs.push(fn);setTimeout(()=>fn({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{};},
-    leave:()=>{clearInterval(hb);subs.length=0;room.leave().catch(()=>{});}};
+  const onMsg=(t,buf)=>{const id=String(t).split('/').pop();if(!id||id===myId)return;let data;try{data=JSON.parse(String(buf));}catch(e){return;}
+    if(!data||typeof data!=='object'||Array.isArray(data))return;
+    if(data.bye){const p=peers.get(id);if(p){peers.delete(id);fire([],[p]);}return;}
+    const had=peers.has(id),p=Object.freeze({peer:id,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(data),updatedAt:Date.now()});
+    peers.set(id,p);if(!had){fire([p],[]);pub();}else{snap=null;}};
+  const pub=()=>{const s=JSON.stringify(my);for(const c of clients)if(c.connected)c.publish(topic,s,{qos:0});};
+  for(const url of NET_BROKERS){let c;try{c=window.mqtt.connect(url,{clientId:'nk_'+myId+'_'+clients.length,clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:8000,
+      will:{topic,payload:JSON.stringify({bye:1}),qos:0,retain:false}});}catch(e){continue;}
+    c.on('connect',()=>{ok++;c.subscribe(`${base}/st/+`,{qos:0});pub();if(room.onStatus)room.onStatus();});
+    c.on('close',()=>{if(room.onStatus)room.onStatus();});c.on('error',()=>{});c.on('message',onMsg);clients.push(c);}
+  if(!clients.length)return null;
+  const hb=setInterval(()=>{pub();const now=Date.now(),gone=[];for(const [id,p] of peers)if(now-p.updatedAt>12000){peers.delete(id);gone.push(p);}fire([],gone);},3000);
+  let lastPub=0;
+  const room={net:true,connected:()=>clients.some(c=>c.connected),everConnected:()=>ok>0,onStatus:null,
+    presence:async patch=>{my={...my,...patch};for(const k in my)if(my[k]===null)delete my[k];snap=null;const now=performance.now();if(now-lastPub>140){lastPub=now;pub();}},
+    peers:()=>list(),
+    onPeers:fn=>{subs.push(fn);setTimeout(()=>fn({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{};},
+    leave:()=>{if(closed)return;closed=true;clearInterval(hb);subs.length=0;for(const c of clients){try{if(c.connected)c.publish(topic,JSON.stringify({bye:1}),{qos:0});c.end(true);}catch(e){}}}};
+  addEventListener('pagehide',()=>room.leave());
+  return room;
 }
-function startP2P(){
-  if(MP.room&&MP.room.leave)MP.room.leave();for(const k of[...MP.ghosts.keys()])dropGhost(k);MP.seenSay.clear();MP.seenEmo.clear();MP.seenCatch.clear();
-  const r=p2pRoom(S.p2pRoom);if(!r){setStatus('함께 놀기에 연결할 수 없어요 (이 브라우저는 P2P를 지원하지 않아요).');return null;}
-  MP.room=r;MP.mode='p2p';MP.last='';setStatus(`P2P로 연결했어요 · ${S.p2pRoom?`방 코드 “${S.p2pRoom}”`:'모두가 함께하는 방'} · 같은 방의 사람을 찾는 중…`);
-  r.onPeers(onPeersChange);$('#mpRoomRow').hidden=false;sendPresence(true);return r;
+function netStatus(){const r=MP.room;if(!r||!r.net)return;const n=MP.peers.filter(p=>!p.isMe).length,where=S.p2pRoom?`방 코드 “${S.p2pRoom}”`:'모두가 함께하는 방';
+  setStatus(r.connected()?`연결됨 · ${where} · ${n?`${n}명과 함께하는 중`:'아직 아무도 없어요. 친구에게 같은 방 코드를 알려 줘요'}`:r.everConnected()?'연결이 잠깐 끊겼어요. 다시 잇는 중…':'중계 서버에 연결하는 중…');}
+function startNet(){
+  if(MP.room&&MP.room.leave)MP.room.leave();for(const k of[...MP.ghosts.keys()])dropGhost(k);MP.seenSay.clear();MP.seenEmo.clear();MP.seenCatch.clear();MP.peers=[];
+  const r=netRoom(S.p2pRoom);if(!r){setStatus('이 브라우저에서는 함께 놀기에 연결할 수 없어요.');return null;}
+  MP.room=r;MP.mode='net';MP.last='';r.onStatus=netStatus;netStatus();
+  r.onPeers(onPeersChange);$('#mpRoomRow').hidden=false;sendPresence(true);
+  clearTimeout(MP.netT);MP.netT=setTimeout(()=>{if(MP.room===r&&!r.everConnected())setStatus('중계 서버에 연결하지 못했어요. 인터넷 연결을 확인하거나, 다른 와이파이/휴대폰 데이터로 다시 열어 봐요.');},12000);
+  return r;
 }
 function setStatus(t){const el=$('#mpStatus');if(el)el.textContent=t;}
 function onPeersChange(ch){MP.peers=ch.peers;
   for(const p of ch.joined)if(!p.sameTab&&!p.isMe&&MP.started)setTimeout(()=>toast(`${peerName(p)}님이 들어왔어요!`),600);
   for(const p of ch.left){const g=MP.ghosts.get(p.peer);if(g)dropGhost(p.peer);if(!p.isMe)toast(`${peerName(p)}님이 나갔어요`);}
-  if(MP.mode==='p2p'){const n=MP.peers.filter(p=>!p.isMe).length;setStatus(`P2P로 연결했어요 · ${S.p2pRoom?`방 코드 “${S.p2pRoom}”`:'모두가 함께하는 방'} · ${n?`${n}명과 연결됨`:'같은 방의 사람을 찾는 중…'}`);}
+  if(MP.mode==='net')netStatus();
   resolveNames();renderMpList();}
 async function initMulti(){
   let room=null;
   if(window.claude&&typeof window.claude.use==='function'){try{MP.user=await window.claude.use('user');}catch(e){}try{room=await window.claude.use('room');}catch(e){}}
   $('#mpBtn').hidden=false;setTimeout(()=>{MP.started=true;},2500);
-  if(!room){startP2P();return;}
-  MP.room=room;MP.mode='claude';setStatus('claude.ai로 연결했어요 · 이 게임에 초대된 사람과 함께해요');
-  try{const me=MP.user?await MP.user.me():null;if(me){MP.myColor=me.color;if(!S.nick&&me.name)S.nick=clip(me.name,12);}}catch(e){}
+  // 어디서 열든 먼저 공개 중계 서버로 연결해요(GitHub 주소 · HTML 파일 · claude.ai 모두 같은 방에서 만나요).
+  // claude.ai 안에서 중계 서버가 막혀 있으면 claude.ai 자체 연결로 바꿔요.
+  const r=startNet();if(!room)return;
+  setTimeout(()=>{if(MP.room===r&&r&&r.everConnected())return;if(r)r.leave();useClaudeRoom(room);},r?9000:0);
+}
+function useClaudeRoom(room){
+  for(const k of[...MP.ghosts.keys()])dropGhost(k);MP.peers=[];MP.last='';
+  MP.room=room;MP.mode='claude';$('#mpRoomRow').hidden=true;setStatus('claude.ai로 연결했어요 · 이 게임에 초대된 사람과 함께해요');
   room.onPeers(onPeersChange,()=>{});
   sendPresence(true);
 }
@@ -122,7 +144,7 @@ function renderMpList(){
   if(IS.ready)row(S.nick||'나',myPresence(),true);for(const p of others)row(peerName(p),p.presence||{},false,p);
 }
 function bindMultiUI(){
-  const rc=$('#mpRoom');rc.value=S.p2pRoom||'';rc.onchange=()=>{S.p2pRoom=clip(rc.value,20).trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g,'');rc.value=S.p2pRoom;save();if(MP.mode==='p2p')startP2P();};
+  const rc=$('#mpRoom');rc.value=S.p2pRoom||'';rc.onchange=()=>{S.p2pRoom=clip(rc.value,20).trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g,'');rc.value=S.p2pRoom;save();if(MP.mode==='net')startNet();};
   rc.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')rc.blur();});
   const nick=$('#mpNick');nick.value=S.nick||'';nick.onchange=()=>{S.nick=clip(nick.value,12).trim();save();sendPresence(true);renderMpList();};
   const toggle=()=>{MP.open=!MP.open;$('#mpPanel').hidden=!MP.open;nick.value=S.nick||'';renderMpList();if(MP.open)IS.keys.clear();};

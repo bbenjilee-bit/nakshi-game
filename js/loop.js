@@ -65,6 +65,8 @@ function updIsland(dt){
   IS.look=IS.look||new THREE.Vector3(lx,ly,lz);IS.look.lerp(new THREE.Vector3(lx,ly,lz),Math.min(1,dt*6));IS.cam.lookAt(IS.look);
   if(IS.shakeT>0){IS.shakeT-=dt;const s=Math.min(.4,IS.shakeT)*.8;IS.cam.position.x+=rand(-s,s);IS.cam.position.y+=rand(-s,s);}
   updTime(dt);updMulti(dt);updVillage(dt);
+  // 잡아 올린 물고기 · 손에 든 물고기는 파닥파닥
+  for(const fm of[F.fishMesh,IS.heldFish])if(fm&&fm.parent&&fm.userData.hq)hqDeform(fm.userData.hq,IS.t,F.mode==='landed'?.16:.07,F.mode==='landed'?16:9);
   const sd=IS.sunDir||{x:18,y:34,z:22};IS.sun.position.set(P.x+sd.x,sd.y,P.z+sd.z);IS.sun.target.position.set(P.x,0,P.z);
   IS.water.position.y=Math.sin(IS.t*.8)*.04;WAVE_T.value=IS.t;
   if(IS.boat&&IS.boatOn){const bx=IS.boat.position.x,bz=IS.boat.position.z,a=waveAmp(bx,bz)*.8;IS.boat.position.y=waveH(bx,bz,IS.t)*a;IS.boat.rotation.x=(waveH(bx,bz+1.5,IS.t)-waveH(bx,bz-1.5,IS.t))*a*-.25;IS.boat.rotation.z=(waveH(bx+1,bz,IS.t)-waveH(bx-1,bz,IS.t))*a*.3;}

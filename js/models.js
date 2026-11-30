@@ -1,6 +1,15 @@
 'use strict';
 /* ================= 3D 물고기 · 괴물 모델 ================= */
+// 섬에서 보이는 물고기도 클로즈업과 같은 매끈한 모델(비늘 무늬 · 지느러미)을 써요. 실패하면 예전 단순 모델로.
+const FISH_TEX=new Map();
 function buildFish(sp,cm){
+  if(typeof hqFish==='function'&&window.THREE){try{
+    const tex=FISH_TEX.get(sp.id);const q=hqFish(sp,cm,{nu:48,nv:22,texK:.5,tex});if(!tex)FISH_TEX.set(sp.id,q.tex);
+    const L=clamp(.4+cm/100*.85,.4,2.8),total=q.S.L+q.tailLen,g=new THREE.Group();q.inner.position.z=q.tailLen/2;g.add(q.inner);g.scale.setScalar(L/total);
+    g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData.hq=q;return g;}catch(e){}}
+  return buildFishSimple(sp,cm);
+}
+function buildFishSimple(sp,cm){
   const g=new THREE.Group();const L=clamp(.4+cm/100*.85,.4,2.8);const k=sp.col;const mb=lam(k.b),mbe=lam(k.belly),mf=lam(k.fin);
   const sph=(m,sx,sy,sz,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;};
   const fin=(m,w,h,x,y,z,rx=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(1,1,3),m);o.scale.set(.02*L+.01,h,w);o.position.set(x,y,z);o.rotation.x=rx;g.add(o);return o;};

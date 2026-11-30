@@ -108,7 +108,7 @@ function eInfo(o){
     case'pen':return{t:IS.follower&&IS.follower.state==='tamed'?`${IS.follower.def.name}를 우리에 넣기`:'동물 우리 보기',ok:true};
     case'vehicle':return{t:o.v==='boat'?'배 타기':'비행기 타기',ok:true};
     case'disembark':return{t:'배에서 내리기',ok:true};
-    case'animal':return o.state==='wild'?{t:`${o.def.name} · 클릭해서 올가미로 잡아요`,ok:false}:o.state==='leashed'?{t:`${o.def.name}에게 먹이 주기 (${o.trust}/${o.def.need})`,ok:true}:{t:`${o.def.name} 쓰다듬기`,ok:true};
+    case'animal':return o.state==='wild'?null:o.state==='leashed'?{t:`${o.def.name}에게 먹이 주기 (${o.trust}/${o.def.need})`,ok:true}:{t:`${o.def.name} 쓰다듬기`,ok:true};
   }
 }
 // 돌 · 나무 · 곤충 · 동물은 가까이 가면 이름만 보여줘요

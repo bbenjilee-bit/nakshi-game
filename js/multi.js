@@ -29,7 +29,7 @@ function netRoom(code){
   if(!clients.length)return null;
   const hb=setInterval(()=>{pub();const now=Date.now(),gone=[];for(const [id,p] of peers)if(now-p.updatedAt>12000){peers.delete(id);gone.push(p);}fire([],gone);},3000);
   let lastPub=0;
-  const room={net:true,connected:()=>clients.some(c=>c.connected),everConnected:()=>ok>0,onStatus:null,
+  const room={net:true,myId,connected:()=>clients.some(c=>c.connected),everConnected:()=>ok>0,onStatus:null,
     presence:async patch=>{my={...my,...patch};for(const k in my)if(my[k]===null)delete my[k];snap=null;const now=performance.now();if(now-lastPub>140){lastPub=now;pub();}},
     peers:()=>list(),
     onPeers:fn=>{subs.push(fn);setTimeout(()=>fn({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{};},
@@ -77,7 +77,7 @@ function myPresence(){
     sail:!!IS.sailing,bx:IS.sailing?+IS.boatPos.x.toFixed(2):0,bz:IS.sailing?+IS.boatPos.z.toFixed(2):0,by:IS.sailing?+IS.boatYaw.toFixed(2):0,
     fish:F.mode!=='idle'&&!!F.to,tool:IS.toolShown||'',out:{h:S.outfit.hat,t:S.outfit.top,b:S.outfit.bottom,a:S.outfit.acc},
     nick:clip(S.nick,12),lv:S.level,dex:Object.keys(S.dex).length,best:best?{n:(FISH.find(f=>f.id===best[0])||{}).name||'',cm:best[1].best}:null,
-    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B};
+    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null};
 }
 function sendPresence(force){
   if(!MP.room||!IS.ready)return;const now=performance.now();if(!force&&now-MP.lastSend<160)return;
@@ -105,6 +105,8 @@ function updMulti(dt){
   for(const p of peers){if(p.isMe||p.kind!=='viewer')continue;const pr=p.presence||{};
     // 말풍선 · 이모티콘 · 대어 알림은 바뀐 순간에 한 번만
     if(pr.say&&pr.say.ts&&MP.seenSay.get(p.peer)!==pr.say.ts){const first=!MP.seenSay.has(p.peer);MP.seenSay.set(p.peer,pr.say.ts);if(!first||Date.now()-pr.say.ts<8000){addLog(peerName(p),clip(pr.say.t,80));if(pr.isl===CUR.id)showBubble(p.peer,clip(pr.say.t,80));}}
+    if(pr.rd&&pr.rd===myPeerId()&&MP.seenRide!==p.peer+pr.rd){MP.seenRide=p.peer+pr.rd;toast(`${peerName(p)}님이 내 배에 탔어요! ⛵`);}
+    if(!pr.rd&&MP.seenRide&&MP.seenRide.startsWith(p.peer))MP.seenRide=null;
     if(pr.cat&&pr.cat.ts&&MP.seenCatch.get(p.peer)!==pr.cat.ts){const first=!MP.seenCatch.has(p.peer);MP.seenCatch.set(p.peer,pr.cat.ts);if(!first)toast(`${peerName(p)}님이 ${clip(pr.cat.n,20)} ${Number(pr.cat.cm)||0} cm를 낚았어요!${pr.cat.r==='legendary'?' (전설!)':''}`);}
     const visible=pr.isl===CUR.id&&!pr.in&&IS.mode!=='interior'&&typeof pr.x==='number';
     if(!visible){const g=MP.ghosts.get(p.peer);if(g){g.P.g.visible=false;g.el.style.display='none';if(g.boat)g.boat.visible=false;}continue;}
@@ -119,7 +121,7 @@ function updMulti(dt){
     else if(g.boat)g.boat.visible=false;
     const G=g.P.g;if(fresh){G.position.set(x,1,z);}
     G.position.x=lerp(G.position.x,x,Math.min(1,dt*8));G.position.z=lerp(G.position.z,z,Math.min(1,dt*8));
-    const gy=pr.sail?.66+(g.boat?g.boat.position.y:0):onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
+    const gy=pr.sail?.66+(g.boat?g.boat.position.y:0):pr.rd?.66+waveH(G.position.x,G.position.z,IS.t)*waveAmp(G.position.x,G.position.z)*.8:onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
     G.position.y=lerp(G.position.y,gy,Math.min(1,dt*10));
     let d=(+pr.ry||0)-G.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));G.rotation.y+=d*Math.min(1,dt*10);
     g.walk+=pr.mv?dt*10:0;const sw=pr.mv?Math.sin(g.walk)*.6:0;g.P.legL.rotation.x=sw;g.P.legR.rotation.x=-sw;g.P.armL.rotation.x=-sw*.7;g.P.armR.rotation.x=pr.fish?-1.15:sw*.7;
@@ -131,6 +133,30 @@ function updMulti(dt){
   const now=performance.now();MP.bubbles=(MP.bubbles||[]).filter(b=>{if(now>b.until||IS.mode==='interior'){b.el.remove();return false;}
     let pos;if(!b.peer){const P=IS.pl.g.position;pos=[P.x,P.y+3.1,P.z];}else{const g=MP.ghosts.get(b.peer);if(!g||!g.P.g.visible){b.el.style.display='none';return true;}const P=g.P.g.position;pos=[P.x,P.y+3.4,P.z];}
     const s=toScreen(...pos);if(!s){b.el.style.display='none';return true;}b.el.style.display='';b.el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;return true;});
+}
+/* ---------- 함께 타기: 다른 사람이 모는 배에 올라타요 ---------- */
+function myPeerId(){const r=MP.room;if(!r)return null;if(r.myId)return r.myId;const me=(r.peers()||[]).find(p=>p.sameTab);return me?me.peer:null;}
+function sailingPeers(){if(!MP.room)return[];return MP.room.peers().filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence&&p.presence.sail&&p.presence.isl===CUR.id);}
+function rideTarget(){
+  if(IS.mode==='interior'||IS.sailing||!MP.room)return null;const P=IS.pl.g.position;
+  for(const p of sailingPeers()){const g=MP.ghosts.get(p.peer),b=g&&g.boat?g.boat.position:{x:+p.presence.bx,z:+p.presence.bz};
+    if(Math.hypot(b.x-P.x,b.z-P.z)<4)return{kind:'ride',peer:p.peer,name:peerName(p),x:b.x,z:b.z,y:.9,alive:true};}
+  return null;
+}
+function startRide(o){IS.ride={peer:o.peer,name:o.name,last:{x:o.x,z:o.z,y:0}};IS.keys.clear();sfx('pop');toast(`${o.name}의 배에 탔어요! 낚싯대를 들고 물을 보고 누르면 함께 낚시해요. 뭍 가까이에서 E로 내려요.`);sendPresence(true);}
+function endRide(o){const P=IS.pl.g.position;P.set(o.lx,onPier(o.lx,o.lz)?1:Math.max(hgt(o.lx,o.lz),0),o.lz);IS.ride=null;sfx('pop');toast('배에서 내렸어요');sendPresence(true);}
+function rideLanding(){const r=IS.ride;if(!r)return null;const P=IS.pl.g.position;let best=null,bd=1e9;
+  for(let a=0;a<24;a++)for(const d of[2.2,3,3.8]){const an=a/24*Math.PI*2,x=P.x+Math.cos(an)*d,z=P.z+Math.sin(an)*d;if(onPier(x,z)||hgt(x,z)>-.1){if(d<bd){bd=d;best={x,z};}}}
+  return{kind:'unride',name:r.name,ok:!!best,lx:best?best.x:0,lz:best?best.z:0,x:P.x,z:P.z,y:P.y,alive:true};}
+function updRide(dt){
+  const r=IS.ride,P=IS.pl.g.position;const p=MP.room&&MP.room.peers().find(q=>q.peer===r.peer);
+  if(!p||!p.presence||!p.presence.sail||p.presence.isl!==CUR.id){// 선장이 내리거나 나가면 함께 내려요
+    const lx=p&&p.presence&&typeof p.presence.x==='number'?+p.presence.x:SPAWN.x,lz=p&&p.presence&&typeof p.presence.z==='number'?+p.presence.z:SPAWN.z;
+    IS.ride=null;const ok=hgt(lx,lz)>-.1||onPier(lx,lz);P.set(ok?lx:SPAWN.x,ok?(onPier(lx,lz)?1:Math.max(hgt(lx,lz),0)):LAND,ok?lz:SPAWN.z);toast(`${r.name}이(가) 배에서 내려서 함께 내렸어요`);sendPresence(true);return;}
+  const g=MP.ghosts.get(r.peer),pr=p.presence;const bx=g&&g.boat?g.boat.position.x:+pr.bx,bz=g&&g.boat?g.boat.position.z:+pr.bz,by=g&&g.boat?g.boat.rotation.y:+pr.by||0,bY=g&&g.boat?g.boat.position.y:0;
+  // 뒤쪽 벤치 옆 자리
+  P.x=bx-Math.sin(by)*1.5+Math.cos(by)*.45;P.z=bz-Math.cos(by)*1.5-Math.sin(by)*.45;P.y=.7+bY;IS.rideYaw=by;
+  if(F.mode==='idle')IS.pl.g.rotation.y=by;IS.walk*=.85;
 }
 function renderMpList(){
   const el=$('#mpList');if(!el)return;const others=MP.peers.filter(p=>!p.isMe&&p.kind==='viewer');

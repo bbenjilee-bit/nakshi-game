@@ -256,7 +256,7 @@ const BOAT_PRICE=600, POTION_PRICE=40, HEAL_PRICE=30;
 
 /* ================= 저장 ================= */
 const SAVE_KEY='simhae-fishing-v1';
-const DEF={gold:120,xp:0,level:1,hp:100,potions:2,rod:0,harpoon:0,tankLv:0,boat:false,tank:[],dex:{},mdex:{},loc:'dock',sound:false,last:Date.now(),uid:1,
+const DEF={gold:120,xp:0,level:1,hp:100,potions:2,rod:0,harpoon:0,tankLv:0,boat:true,tank:[],dex:{},mdex:{},loc:'dock',sound:false,last:Date.now(),uid:1,
   inv:{branch:0,stone:0,fiber:0,log:0,ore:0,shell:0,herb:0},tools:{rod:0,axe:0,pick:0,net:0,rope:0},bugs:{},bugdex:{},bench:false,
   pocket:null,pocketCap:20,bobber:'basic',bobbers:['basic'],power:0,day:0,clock:480,pen:[],penBuilt:false,house:{lv:0,wall:0,floor:0,items:[]},res:{},animdex:{},island:'home',outfit:{hat:null,top:null,bottom:null,acc:null},wardrobe:[],weapon:'harpoon',sword:-1,shield:-1};
 let S=structuredClone(DEF);
@@ -272,6 +272,7 @@ const wTier=()=>useSword()?S.sword:S.harpoon;
 const atk=()=>(useSword()?SWORDS[S.sword].atk:HARPOONS[S.harpoon].atk)+S.level*2;
 const needXp=l=>30+l*l*20;
 const incomePerMin=()=>S.tank.reduce((a,f)=>a+f.value,0)*.025;
+S.boat=true;// 배는 처음부터 부두에 묶여 있어요
 if(!LOCS[S.loc]||(LOCS[S.loc].needBoat&&!S.boat))S.loc='dock';
 S.hp=clamp(S.hp,1,maxHp());S.house=Object.assign(structuredClone(DEF.house),S.house);S.bobbers=S.bobbers||['basic'];if(!S.gearV){S.rod=[0,5,10,15][S.rod]??S.rod;S.harpoon=[0,5,10,15][S.harpoon]??S.harpoon;S.gearV=2;}S.rod=clamp(S.rod,0,MAX_TIER-1);S.harpoon=clamp(S.harpoon,0,MAX_TIER-1);S.equip=S.equip||null;S.bobber=S.bobber||'basic';S.island='home';
 const MONZONE={tropical:['spiny','volt','piranha'],volcano:['angler','megalodon','spiny'],ice:['megalodon','ghostjelly','seaserpent','abysseel'],bloom:['kingcrab','pierjelly','snaptooth','rivercat']};

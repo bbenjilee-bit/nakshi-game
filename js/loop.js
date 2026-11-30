@@ -10,7 +10,7 @@ function updIsland(dt){
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
   if(!B&&$('#modal').hidden&&!CU.open)advanceClock(dt);
   $('#clock').textContent=clockText();
-  const canMove=F.mode==='idle'&&!B&&!IS.talking&&!animBusy()&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
+  const canMove=!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!animBusy()&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
   if(IS.charge){IS.charge.t+=dt;const p=chargeP();$('#chargeFill').style.width=`${p*100}%`;$('#charge').classList.toggle('max',p>=1);}
   const mi=canMove?moveInput():{fx:0,fz:0,mag:0};const mag=mi.mag;IS.moving=mag>.08;
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
@@ -25,7 +25,8 @@ function updIsland(dt){
     const ty=Math.atan2(mx,mz);let d=ty-pl.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));pl.g.rotation.y+=d*Math.min(1,dt*12);
     IS.walk+=dt*11*mag;
   }else IS.walk*=.85;
-  if(!inside){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
+  if(IS.ride&&!inside)updRide(dt);
+  if(!inside&&!IS.ride){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
   const sw=Math.sin(IS.walk)*.7*Math.min(1,mag*2);
   pl.head.position.y=.9+Math.abs(Math.sin(IS.walk))*.04;
   // 자세: 동작 애니메이션 > 낚시 · 전투 > 걷기
@@ -53,8 +54,8 @@ function updIsland(dt){
   if(B){const mx=B.mx,mz=B.mz,mxp=(P.x+mx)/2,mzp=(P.z+mz)/2;const dx=mx-P.x,dz=mz-P.z,d=Math.hypot(dx,dz)||1;const sx=dz/d,sz=-dx/d;
     const kk=IS.cam.aspect<1?Math.min(2.2,1.25/IS.cam.aspect):1;// 세로 화면에선 더 멀리서 둘 다 보이게
     cx=mxp+sx*13*kk-dx/d*4;cz=mzp+sz*13*kk-dz/d*4;cy=P.y+8.5*(kk>1?.85+kk*.25:1);lx=mxp;ly=P.y+1;lz=mzp;}
-  else if(IS.sailing&&!IS.talking){// 배 위: 선장 어깨 뒤에서 수평선을 바라보는 낮은 시점
-    const by=IS.boatYaw,fx=Math.sin(by),fz=Math.cos(by);let dy=(by+Math.PI)-IS.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(!IS.dragging)IS.yaw+=dy*Math.min(1,dt*2.2);
+  else if((IS.sailing||IS.ride)&&!IS.talking){// 배 위: 선장 어깨 뒤에서 수평선을 바라보는 낮은 시점
+    const by=IS.ride?IS.rideYaw:IS.boatYaw,fx=Math.sin(by),fz=Math.cos(by);let dy=(by+Math.PI)-IS.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(!IS.dragging)IS.yaw+=dy*Math.min(1,dt*2.2);
     const back=6.2+IS.dist*.1,up=3.6+IS.dist*.05;cx=P.x+Math.sin(IS.yaw)*back;cz=P.z+Math.cos(IS.yaw)*back;cy=P.y+up;
     const fwd=F.mode!=='idle'&&F.to?null:{x:P.x-Math.sin(IS.yaw)*9,z:P.z-Math.cos(IS.yaw)*9};
     if(fwd){lx=fwd.x;lz=fwd.z;ly=P.y+.2;}else{lx=lerp(P.x,F.to.x,.7);lz=lerp(P.z,F.to.z,.7);ly=P.y+.6;}}

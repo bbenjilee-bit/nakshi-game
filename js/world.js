@@ -21,6 +21,7 @@ const BUGS=[
   {id:'damselfly',name:'실잠자리',price:55,col:0x3fa0e8,col2:0xcde8f5,zone:'water',w:4,size:.32,kind:'dragon',seasons:['sp','su'],time:'day',desc:'가느다란 몸이 파랗게 빛난다.'},
   {id:'hercules',name:'헤라클레스 장수풍뎅이',price:800,col:0xc8b060,col2:0x101010,zone:'forest',w:1.2,size:.55,kind:'stag',islands:['tropical'],desc:'세상에서 가장 큰 풍뎅이. 야자 섬 숲에 산다.'},
   {id:'orchidmantis',name:'난초사마귀',price:450,col:0xf6c8e0,col2:0xe890b8,zone:'any',w:2,size:.36,kind:'hopper',islands:['tropical'],desc:'꽃잎처럼 생긴 분홍 사마귀.'},
+  {id:'tarantula',name:'타란튤라',price:1200,col:0x2a1a14,col2:0xe0702a,zone:'none',w:0,size:.5,kind:'spider',ground:true,islands:['volcano'],desc:'불꽃 섬 바위틈에 사는 털복숭이 거미. 가까이 가면 물어요!'},
   {id:'embercricket',name:'숯불 귀뚜라미',price:300,col:0xff5a2a,col2:0x2a0a05,zone:'any',w:3,size:.3,kind:'hopper',glow:true,islands:['volcano'],desc:'몸이 숯불처럼 은은하게 빛난다.'}
 ];
 const BUGBY=Object.fromEntries(BUGS.map(b=>[b.id,b]));
@@ -30,7 +31,7 @@ const RIVER2=[[-48,12],[-36,13],[-26,15.5],[-16,13.5],[-6,15],[0,15],[6,15],[14,
 const ISLANDS={
   home:{id:'home',name:'우리 섬',seed:20261121,R:33,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6},pond:{x:-4,z:-22,r:4.6},home:true,
     trees:46,mix:{hard:.5,cedar:.22,blossom:.28},palms:12,rocks:20,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:6,
-    zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):(riverD(x,z)<5||pondD(x,z)<7.5)?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
+    zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):(riverD(x,z)<5||pondD(x,z)<7.5||islandR(x,z)<CUR.R-3&&!(Math.abs(x)<12&&z>CUR.pier0-6))?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
   tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
     trees:12,mix:{hard:1,cedar:0,blossom:0},palms:34,rocks:6,ore:.2,fruitTypes:['orange','peach'],animals:['turtle','rabbit'],animalN:4,zone:(x,z,boat)=>boat?'deep':'tropical'},
   ice:{id:'ice',name:'눈꽃 섬',seed:9191,R:26,wob:3,river:[],pond:{x:-6,z:-5,r:4},fixedSeason:'wi',palette:{sand:0xe6edf2,grass:[0xf4f8fa,0xe4ecf2],path:0xd0d8e0,bank:0xb8c4cc,rock:0x8a96a0},
@@ -44,7 +45,7 @@ const ISLANDS={
 let CUR=ISLANDS.home;
 const BENCH_POS={x:4,z:-3},HOUSE_POS={x:-7,z:-5},SPAWN={x:0,z:6},PEN_POS={x:-12,z:6.5,w:6,d:5};
 const RES_HOUSES={minji:{x:14,z:-13,roof:0x6aa8e0},haru:{x:17,z:9,roof:0x9a7ad8},doyun:{x:-22,z:-5,roof:0x5fb87a},seoyeon:{x:24,z:-3,roof:0xf29ac0},jiho:{x:-24,z:6,roof:0xe8a040},yuna:{x:9,z:23,roof:0x4ab0c8},taemin:{x:6,z:-24,roof:0xb0604a}};
-const CURVE=.0026,LAND=1,CURVE_U={value:CURVE};
+const CURVE=.0011,LAND=1,CURVE_U={value:CURVE};
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function segD(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az;const t=clamp(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(px-ax-dx*t,pz-az-dz*t);}
 function riverD(x,z){let d=1e9;for(const R of CUR.river)for(let i=0;i<R.length-1;i++)d=Math.min(d,segD(x,z,...R[i],...R[i+1]));return d;}
@@ -57,7 +58,7 @@ function hgt(x,z){
   if(CUR.cone)h+=coneH(x,z);
   const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));
   if(rd<1.3&&r<R+14)h=Math.min(h,lerp(-1.15,h,sstep(-.1,1.3,rd)));
-  return h;
+  return h+terraD(x,z);
 }
 const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1;
 const onBridge=(x,z)=>{const b=CUR.bridge;return!!b&&Math.abs(x-b.x)<1.35&&Math.abs(z-b.z)<b.half;};
@@ -104,7 +105,7 @@ function initIsland(){
   const cv3=$('#cv3');
   const R=new THREE.WebGLRenderer({canvas:cv3,antialias:true});
   R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const sc=new THREE.Scene();sc.background=new THREE.Color(0xaee3f7);sc.fog=new THREE.Fog(0xaee3f7,45,120);
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xaee3f7);sc.fog=new THREE.Fog(0xaee3f7,75,260);
   const cam=new THREE.PerspectiveCamera(42,16/9,.1,400);
   const hemi=new THREE.HemisphereLight(0xffffff,0xb8d4a4,.56);sc.add(hemi);
   const amb=new THREE.AmbientLight(0xfff4e0,.18);sc.add(amb);
@@ -210,7 +211,7 @@ function buildWorld(id){
   const sc=CUR.home?1:.6;
   addPick('branch',Math.round(24*sc),land);addPick('stone',Math.round(20*sc*(CUR.cone?2:1)),rockOk);addPick('fiber',Math.round(26*sc),land);addPick('herb',Math.round(14*sc),land);addPick('shell',Math.round(18*sc*(CUR.id==='tropical'?2:1)),beach);
   for(let i=0;i<11;i++)spawnBug(rnd);
-  spawnAnimals(rnd);buildSnowmen();
+  spawnAnimals(rnd);buildSnowmen();for(const s of IS.swarms||[])IS.sc.remove(s.g);IS.swarms=[];for(const s of IS.spiders||[])IS.sc.remove(s.mesh);spawnSpiders();
   TIME.lastSeason=null;applySeason();refreshIslandWorld();
 }
 function buildHomeVillage(M,rnd){

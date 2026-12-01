@@ -104,6 +104,12 @@ body.inbattle #bagBtn,body.inbattle #hotbar,body.inbattle #clock{display:none!im
 html.mob body[data-view=island] .mpbtn{top:8px;right:calc(max(8px,env(safe-area-inset-right,0px)) + 96px);font-size:12px;padding:3px 9px}
 html.mob body[data-view=island] #mpLog{bottom:128px}
 body.inbattle .mpbtn,body.inbattle #mpPanel{display:none!important}
+#swell{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 46% 80% at 12% 50%,rgba(30,12,12,.97) 0,rgba(40,14,14,.93) 55%,rgba(60,20,20,0) 100%)}
+#swell::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 30% 60% at 30% 50%,rgba(240,120,120,.18),transparent 70%)}
+#buildBar{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:5px 8px;box-shadow:0 3px 0 var(--line);z-index:5;flex-wrap:wrap;justify-content:center;max-width:94%}
+#buildBar .bt{font-family:var(--display);font-size:14px;padding:0 6px}#buildBar .btn{padding:6px 12px;font-size:13px}
+html.mob body[data-view=island] #buildBar{bottom:96px}
+.bc{display:flex;flex-direction:column;gap:10px}.bc-head{display:flex;gap:12px;align-items:center}.bc-head h2{margin:0}.bc p{margin:0}
 #bhp{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
 .hpc{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:7px 12px;width:min(300px,46%);display:flex;flex-direction:column;gap:4px;box-shadow:0 3px 0 var(--line)}
 .hpc .nm{display:flex;justify-content:space-between;gap:8px;font-family:var(--display);font-size:15px}
@@ -325,7 +331,7 @@ html.mob body.inbattle #timing{bottom:96px;padding:5px 10px 8px}
 html.mob body.inbattle #mhud,html.mob body.inbattle #joy{display:none!important}
 html.mob body.inbattle #bhp{top:8px}
 html.mob .bag-card{max-height:92vh}
-@media (orientation:portrait){html.mob:not(.portraitOk) body[data-view=island] #rotateHint{display:flex}}
+@media (orientation:portrait){html.touch:not(.portraitOk) body[data-view=island] #rotateHint{display:flex}}
 #rotateHint{position:fixed;inset:0;z-index:60;background:rgba(60,100,80,.92);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;font-family:var(--display)}
 #rotateHint .ph{width:64px;height:104px;border:5px solid #fff;border-radius:14px;animation:rot 1.6s ease-in-out infinite alternate}
 @keyframes rot{from{transform:rotate(0)}to{transform:rotate(-90deg)}}
@@ -402,6 +408,8 @@ html.mob .bag-card{max-height:92vh}
     <div id="prompt" hidden></div>
     <div id="joy" hidden><i></i></div>
     <div id="clock"></div>
+    <div id="swell" hidden></div>
+    <div id="buildBar" hidden><span class="bt">🏗 공사</span><button class="btn" data-b="raise">⛰ 언덕 올리기</button><button class="btn" data-b="dig">🌊 땅 파기</button><button class="btn" data-b="flat">▭ 평평하게</button><button class="btn" data-b="">끝내기</button></div>
     <button id="mpBtn" class="mpbtn" hidden aria-label="함께 놀기">👥 함께<b id="mpCount"></b></button>
     <div id="mpLog" hidden></div>
     <div id="mpPanel" hidden>
@@ -415,7 +423,7 @@ html.mob .bag-card{max-height:92vh}
     </div>
     <div id="mhud">
       <div class="mrow"><span class="mst"><i style="background:#f0b53a">G</i><span id="mGold">0</span></span><span class="mst"><i style="background:var(--coral)">♥</i><span id="mHp">100</span><span class="mhp"><b id="mHpBar"></b></span></span><span class="mst"><i style="background:var(--sky)">Lv</i><span id="mLv">1</span></span></div>
-      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
+      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mBuild">🏗 공사</button><button id="mBcBtn">📢 방송</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
     </div>
     <div id="hotbar" aria-label="도구 고르기"></div>
     <div id="charge" hidden><span id="chargeLbl">힘</span><div class="bar2"><i id="chargeFill"></i></div></div>
@@ -500,6 +508,7 @@ html.mob .bag-card{max-height:92vh}
 <script src="js/shop3d.js"></script>
 <script src="js/vendor/mqtt.min.js"></script>
 <script src="js/multi.js"></script>
+<script src="js/wild.js"></script>
 <script src="js/time.js"></script>
 <script src="js/world.js"></script>
 <script src="js/player.js"></script>

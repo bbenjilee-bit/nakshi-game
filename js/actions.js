@@ -48,6 +48,7 @@ function bindIslandInput(){
     const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
     if(B){if(e.repeat)return;if((k==='Space'||k==='KeyE')&&B.turn==='timing')strike();
       if(B.turn==='player'){const map={Digit1:'attack',Digit2:'bind',Digit3:'defend',Digit4:'potion',Digit5:'flee'};if(map[k])act(map[k]);}return;}
+    if(k==='KeyG'&&!e.repeat&&F.mode==='idle'&&IS.mode!=='interior'){setBuild(IS.build?null:'raise');return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
     if(bagOpen){if(k==='Escape')toggleBag(false);return;}
     if(/^Digit[1-6]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
@@ -80,8 +81,8 @@ function findTargets(){
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
-  IS.tcur=nearest(IS.objs,o=>o.kind==='tree'||o.kind==='rock'||o.kind==='bug'||o.kind==='animal'&&o.state==='wild',P,face);
-  if(S.equip==='rod')IS.tcur=findCast(IS.charge?3.2+chargeP()*8.3:undefined)||IS.tcur;
+  IS.tcur=IS.build?buildTarget():nearest(IS.objs,o=>o.kind==='tree'||o.kind==='rock'||o.kind==='spider'||o.kind==='bug'||o.kind==='animal'&&o.state==='wild',P,face);
+  if(S.equip==='rod'&&!IS.build)IS.tcur=findCast(IS.charge?3.2+chargeP()*8.3:undefined)||IS.tcur;
 }
 function eInfo(o){
   if(!o)return null;
@@ -117,9 +118,11 @@ function eInfo(o){
 }
 // 돌 · 나무 · 곤충 · 동물은 가까이 가면 이름만 보여줘요
 const tInfoName=o=>o.kind==='rock'?{t:o.ore?'광석 바위':'돌',ok:true,name:true}:{t:o.palm?'야자수':o.fruit&&ITEMS[o.fruit]?`${ITEMS[o.fruit].n}나무`:'나무',ok:true,name:true};
-const NEED={tree:'axe',rock:'pick',bug:'net',animal:'rope',cast:'rod'};
+const NEED={spider:'net',tree:'axe',rock:'pick',bug:'net',animal:'rope',cast:'rod'};
 function tInfo(o){
   if(!o)return null;
+  if(o.kind==='build')return{t:BUILD_KINDS[IS.build]||'공사',ok:true};
+  if(o.kind==='spider')return{t:'타란튤라',ok:true,name:true};
   if(o.kind==='rock'||o.kind==='tree')return tInfoName(o);
   if(o.kind==='bug')return{t:o.bug.name,ok:true,name:true};
   if(o.kind==='animal')return{t:o.def.name,ok:true,name:true};
@@ -194,6 +197,7 @@ function shakeTree(o){
 /* ================= 클릭: 도구 쓰기 ================= */
 function toolUse(){
   if(!canAct())return;
+  if(IS.build&&IS.mode!=='interior'){doBuild();return;}
   if(IS.mode==='interior'){pop('집 안에서는 E로 가구를 만져요','#5a4632');return;}
   if(!S.equip){pop('숫자키 1~6으로 도구를 골라요','#5a4632');return;}
   const o=IS.tcur;
@@ -202,7 +206,7 @@ function toolUse(){
   if(o.kind!=='cast')faceTo(o);
   switch(o.kind){
     case'tree':{if(!S.tools.axe){toast('나무를 베려면 도끼가 필요해요. 작업대에서 돌도끼를 만들어요.');return;}
-      playAnim('axe',()=>{o.shake=.5;o.hits++;sfx('chop');splash3(o.x,o.z,5,false,.5,1);
+      playAnim('axe',()=>{o.shake=.5;o.hits++;sfx('chop');if(o.hits>=2)maybeBees(o);splash3(o.x,o.z,5,false,.5,1);
         const one=S.tools.axe>=2||S.power>0;if(one&&S.tools.axe<2&&S.power>0)S.power--;
         if(o.hits>=(one?1:3)){o.alive=false;o.fall=.001;o.respawn=rand(70,110);o.hits=0;const n=S.tools.axe>=2?3:2;giveOrDrop('log',n,null,o.x,o.z);giveOrDrop('branch',1,null,o.x,o.z);
           if(o.palm)giveOrDrop('fiber',1,null,o.x,o.z);pop(`+${n} 통나무 · +1 나뭇가지`,'#fff',o.x,2.4,o.z);}afterChange();});break;}
@@ -232,7 +236,7 @@ function renderHotbar(){
 }
 const chargeP=()=>IS.charge?clamp(IS.charge.t/1.1,0,1):0;
 function chargeStart(){
-  if(!canAct()||IS.mode==='interior')return false;const k=S.equip;if(k!=='rod'&&k!=='net')return false;
+  if(IS.build||!canAct()||IS.mode==='interior')return false;const k=S.equip;if(k!=='rod'&&k!=='net')return false;
   if(k==='rod'&&!findCast(11.5)){pop('물 쪽을 보고 던져요','#5a4632');return true;}
   IS.charge={k,t:0};$('#charge').hidden=false;$('#chargeLbl').textContent=k==='rod'?'던질 힘':'휘두를 힘';return true;
 }
@@ -244,9 +248,10 @@ function chargeEnd(cancel){
 }
 function netSwing(p){
   const P=IS.pl.g.position,reach=(S.tools.net>=2?4:3)+p*.8;
-  let tgt=null,bd=1e9;for(const b of IS.bugs){if(!b.alive)continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<reach&&d<bd){bd=d;tgt=b;}}
+  let tgt=null,bd=1e9;for(const b of[...IS.bugs,...(IS.spiders||[])]){if(!b.alive)continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<reach&&d<bd){bd=d;tgt=b;}}
   if(tgt)faceTo(tgt);
   playAnim('net',()=>{const o=tgt;if(!o||!o.alive){pop('허탕!','#fff',P.x,P.y+2.4,P.z);sfx('miss');return;}
+    if(o.kind==='spider'){catchSpider(o,p);return;}
     if(Math.random()<(S.tools.net>=2?1:.5+.45*p)){if(!freeSlots()){toast('가방이 가득 차서 놓아줬어요');return;}
       o.alive=false;IS.sc.remove(o.mesh);IS.objs.splice(IS.objs.indexOf(o),1);IS.bugs.splice(IS.bugs.indexOf(o),1);
       S.bugdex[o.bug.id]=(S.bugdex[o.bug.id]||0)+1;const first=S.bugdex[o.bug.id]===1;invAdd('bug',1,{id:o.bug.id});

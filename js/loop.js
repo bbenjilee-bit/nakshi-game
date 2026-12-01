@@ -54,7 +54,7 @@ function updIsland(dt){
   if(B){const mx=B.mx,mz=B.mz,mxp=(P.x+mx)/2,mzp=(P.z+mz)/2;const dx=mx-P.x,dz=mz-P.z,d=Math.hypot(dx,dz)||1;const sx=dz/d,sz=-dx/d;
     const kk=IS.cam.aspect<1?Math.min(2.2,1.25/IS.cam.aspect):1;// 세로 화면에선 더 멀리서 둘 다 보이게
     cx=mxp+sx*13*kk-dx/d*4;cz=mzp+sz*13*kk-dz/d*4;cy=P.y+8.5*(kk>1?.85+kk*.25:1);lx=mxp;ly=P.y+1;lz=mzp;}
-  else if((IS.sailing||IS.ride)&&!IS.talking){// 배 위: 선장 어깨 뒤에서 수평선을 바라보는 낮은 시점
+  else if(S.boatCam&&(IS.sailing||IS.ride)&&!IS.talking){// 배 위: 선장 어깨 뒤에서 수평선을 바라보는 낮은 시점
     const by=IS.ride?IS.rideYaw:IS.boatYaw,fx=Math.sin(by),fz=Math.cos(by);let dy=(by+Math.PI)-IS.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(!IS.dragging)IS.yaw+=dy*Math.min(1,dt*2.2);
     const back=6.2+IS.dist*.1,up=3.6+IS.dist*.05;cx=P.x+Math.sin(IS.yaw)*back;cz=P.z+Math.cos(IS.yaw)*back;cy=P.y+up;
     const fwd=F.mode!=='idle'&&F.to?null:{x:P.x-Math.sin(IS.yaw)*9,z:P.z-Math.cos(IS.yaw)*9};
@@ -65,7 +65,7 @@ function updIsland(dt){
   IS.cam.position.lerp(new THREE.Vector3(cx,cy,cz),Math.min(1,dt*5));
   IS.look=IS.look||new THREE.Vector3(lx,ly,lz);IS.look.lerp(new THREE.Vector3(lx,ly,lz),Math.min(1,dt*6));IS.cam.lookAt(IS.look);
   if(IS.shakeT>0){IS.shakeT-=dt;const s=Math.min(.4,IS.shakeT)*.8;IS.cam.position.x+=rand(-s,s);IS.cam.position.y+=rand(-s,s);}
-  updTime(dt);updMulti(dt);updVillage(dt);
+  updTime(dt);updMulti(dt);updVillage(dt);updWild(dt);
   // 잡아 올린 물고기 · 손에 든 물고기는 파닥파닥
   for(const fm of[F.fishMesh,IS.heldFish])if(fm&&fm.parent&&fm.userData.hq)hqDeform(fm.userData.hq,IS.t,F.mode==='landed'?.16:.07,F.mode==='landed'?16:9);
   const sd=IS.sunDir||{x:18,y:34,z:22};IS.sun.position.set(P.x+sd.x,sd.y,P.z+sd.z);IS.sun.target.position.set(P.x,0,P.z);
@@ -165,8 +165,12 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
 (function(){
   const qs=new URLSearchParams(location.search);
   const touch=qs.has('mobile')||matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&Math.min(screen.width,screen.height)<900);
-  if(!touch)return;
-  document.documentElement.classList.add('mob');
+  // 어떤 기기든 섬 화면은 창에 꽉 차게 보여요
+  document.documentElement.classList.add('mob');if(touch)document.documentElement.classList.add('touch');
+  $('#mBuild').onclick=()=>{if(IS.mode==='interior'||F.mode!=='idle')return;setBuild(IS.build?null:'raise');};
+  $('#mBcBtn').onclick=()=>morningBroadcast(true);
+  document.querySelectorAll('#buildBar [data-b]').forEach(b=>b.onclick=()=>setBuild(b.dataset.b||null));
+  setTimeout(()=>{if(S.stings)setSwell(true);morningBroadcast();},2500);
   const goFull=()=>{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
     if(!rq){toast('이 브라우저는 전체 화면을 지원하지 않아요. 핸드폰을 가로로 돌려 주세요.');return Promise.resolve(false);}
     return Promise.resolve(rq.call(el)).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}return true;})

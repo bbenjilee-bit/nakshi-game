@@ -98,9 +98,9 @@ function winBattle(){
   drawModalMonster(m);$('#mOk').onclick=()=>{closeModal();endBattle();};B.turn='end';
 }
 function loseBattle(){
-  if(!B)return;const m=B.m;sfx('lose');const lost=Math.floor(S.gold*.2);S.gold-=lost;S.hp=Math.round(maxHp()*.4);save();
-  openModal(`<h2>정신을 잃었다…</h2><p>${josa(m.name,'에게','에게')} 당해 물에 빠졌다. 정신을 차려 보니 집 앞이었다. 지갑이 조금 가벼워졌다.</p>
-    <div class="facts"><div><span>잃은 골드</span><b>-${fmt(lost)} G</b></div><div><span>남은 체력</span><b>${S.hp}</b></div><div><span>조언</span><b style="font-size:13px">${useSword()?'검과 방패를':'작살을'} 강화해요</b></div></div>
+  if(!B)return;const m=B.m;sfx('lose');const lost=0;S.hp=maxHp();save();
+  openModal(`<h2>정신을 잃었다…</h2><p>${josa(m.name,'에게','에게')} 당해 물에 빠졌다. 정신을 차려 보니 집 앞이었다. 골드는 그대로다.</p>
+    <div class="facts"><div><span>잃은 골드</span><b>없음</b></div><div><span>남은 체력</span><b>${S.hp}</b></div><div><span>조언</span><b style="font-size:13px">${useSword()?'검과 방패를':'작살을'} 강화해요</b></div></div>
     <div class="btns"><button class="btn primary" id="mOk">다시 일어서기</button></div>`);
   $('#mOk').onclick=()=>{closeModal();endBattle();IS.sailing=false;if(CUR.home)IS.pl.g.position.set(SPAWN.x,LAND,SPAWN.z);else IS.pl.g.position.set(0,.99,CUR.pier0+1.5);};B.turn='end';
 }

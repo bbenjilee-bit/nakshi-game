@@ -251,6 +251,7 @@ function wingShape(fore,len,wid){const s=new THREE.Shape();s.moveTo(0,0);
   else s.bezierCurveTo(len*.2,-wid*.2,len*.85,-wid*.35,len*.8,-wid*.95),s.bezierCurveTo(len*.6,-wid*1.15,len*.15,-wid*.6,0,0);
   const g=new THREE.ShapeGeometry(s,10);const p=g.attributes.position,uv=[];for(let i=0;i<p.count;i++)uv.push(p.getX(i)/len,.5+p.getY(i)/(wid*2.2));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g;}
 function makeBugMesh(b){
+  if(b.kind==='spider')return makeTarantula();
   const g=new THREE.Group(),K=b.kind,col=b.col,col2=b.col2,glow=b.glow?{emissive:new THREE.Color(col).multiplyScalar(.7)}:{};
   const dk=phong(col2,{shininess:70}),shell=phong(col,Object.assign({shininess:110,specular:0x999999},glow)),soft=lam(col,glow);
   const add=(geo,mat,x,y,z,par=g)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);par.add(o);return o;};
@@ -301,7 +302,7 @@ function makeBugMesh(b){
   g.traverse(o=>{if(o.isMesh)o.castShadow=false;});
   g.scale.setScalar(b.size/.35*1.4);g.userData.wings=wings;return g;
 }
-const bugEligible=()=>BUGS.filter(b=>(b.islands?b.islands.includes(CUR.id):true)&&bugSeasonOk(b));
+const bugEligible=()=>BUGS.filter(b=>!b.ground&&(b.islands?b.islands.includes(CUR.id):true)&&bugSeasonOk(b));
 function spawnBug(rnd=Math.random,force,fx,fz){
   let b=force;
   if(!b){const pool=bugEligible();if(!pool.length)return;const tw=pool.reduce((a,x)=>a+x.w,0);let r=rnd()*tw;b=pool[0];for(const x of pool){r-=x.w;if(r<=0){b=x;break;}}}

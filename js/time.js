@@ -14,6 +14,7 @@ function advanceClock(dt){
   if(S.clock>=1440){S.clock-=1440;S.day++;onNewDay();}
 }
 function onNewDay(){
+  if(S.stings){S.stings=0;setSwell(false);}setTimeout(()=>morningBroadcast(),1500);
   meltSnowmen();
   for(const id in S.res)if(S.res[id])S.res[id].gift=false;
   if(TIME.lastSeason!==seasonKey())applySeason();
@@ -39,7 +40,7 @@ function updTime(dt){
   // 비 · 눈: 하늘을 흐리게
   const wx=wxNow();if(wx!==IS.wx){IS.wx=wx;setPrecip(wx);if(wx&&IS.ready)toast(wx==='rain'?'비가 내리기 시작했어요. 비 올 때는 물고기가 더 잘 물어요!':wx==='blizzard'?'눈이 펑펑 쏟아져요! 땅에서 E를 눌러 눈을 뭉치고 눈사람을 만들어 봐요 ☃️':'눈이 내리기 시작했어요. E로 눈을 뭉쳐 눈사람을 만들 수 있어요.');}
   if(wx&&IS.mode!=='interior'){const bz=wx==='blizzard';const g=TIME.c2.setHex(wx==='rain'?0x7a8894:bz?0xe4e8ee:0xd4dce4);IS.sc.background.lerp(g,wx==='rain'?.55:bz?.7:.4);IS.sc.fog.color.copy(IS.sc.background);IS.sun.intensity*=wx==='rain'?.45:bz?.55:.7;IS.hemi.intensity*=wx==='rain'?.82:.95;}
-  if(IS.sc.fog){IS.sc.fog.near=lerp(IS.sc.fog.near,wx==='blizzard'?14:45,Math.min(1,dt*.8));IS.sc.fog.far=lerp(IS.sc.fog.far,wx==='blizzard'?62:120,Math.min(1,dt*.8));}
+  if(IS.sc.fog){IS.sc.fog.near=lerp(IS.sc.fog.near,wx==='blizzard'?14:75,Math.min(1,dt*.8));IS.sc.fog.far=lerp(IS.sc.fog.far,wx==='blizzard'?62:260,Math.min(1,dt*.8));}
   updWeather(dt);updPrecip(dt);
   if(TIME.lastSeason!==seasonKey())applySeason();
 }
@@ -67,9 +68,10 @@ function applySeason(){
   setWeather(sk);
 }
 /* 비 · 눈: 하루를 세 구간(새벽 · 낮 · 밤)으로 나눠 섬과 계절에 따라 정해져요 */
-function wxNow(){
-  if(!IS.ready||!CUR||CUR.id==='volcano')return null;
-  const seg=Math.floor(hourNow()/8),x=Math.sin((S.day*3+seg)*12.9898+(CUR.seed%997)*78.233)*43758.5453,r=x-Math.floor(x);
+function wxNow(){if(!IS.ready||!CUR)return null;return wxFor(S.day,Math.floor(hourNow()/8));}
+function wxFor(day,seg){
+  if(!CUR||CUR.id==='volcano')return null;
+  const x=Math.sin((day*3+seg)*12.9898+(CUR.seed%997)*78.233)*43758.5453,r=x-Math.floor(x);
   if(CUR.id==='ice')return r<.2?'blizzard':r<.6?'snow':null;
   if(seasonKey()==='wi')return r<.16?'blizzard':r<.45?'snow':null;
   return r<(CUR.id==='tropical'?.35:.27)?'rain':null;

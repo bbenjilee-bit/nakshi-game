@@ -36,7 +36,7 @@ function makePlayer(M,o){
     if(kind==='pick'){const h=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.7),M.stoneHead);h.rotation.x=Math.PI/2;h.position.set(0,0,.8);t.add(h);t.userData.h=h;}
     if(kind==='net'){// 고리는 자루와 같은 평면으로 이어지고, 그물주머니는 아래로 늘어져요
       const rg=new THREE.Mesh(new THREE.TorusGeometry(.3,.025,6,20),M.white);rg.rotation.x=Math.PI/2;rg.position.z=len-.15+.3;t.add(rg);
-      const bag=new THREE.Mesh(new THREE.ConeGeometry(.29,.6,16,1,true),M.netm);bag.rotation.x=Math.PI;bag.position.set(0,-.3,len-.15+.3);t.add(bag);t.userData.h=rg;}
+      const bag=new THREE.Mesh(new THREE.ConeGeometry(.29,.6,16,1,true),M.netm);bag.rotation.x=Math.PI;bag.position.set(0,-.3,len-.15+.3);t.add(bag);t.userData.h=rg;t.userData.bag=bag;t.userData.ring=new THREE.Vector3(0,0,len-.15+.3);}
     if(kind==='rod'){const rl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.08,10),M.iron);rl.rotation.z=Math.PI/2;rl.position.set(.08,0,.15);t.add(rl);const tip=new THREE.Object3D();tip.position.z=len-.15;t.add(tip);t.userData.tip=tip;t.userData.h=handle;}
     if(kind==='harpoon'||kind==='sword'){handle.visible=false;t.userData.harp=true;}
     if(kind==='rope'){const r=new THREE.Mesh(new THREE.TorusGeometry(.22,.04,6,16),M.rope);r.position.z=.4;t.add(r);}

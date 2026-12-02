@@ -46,6 +46,10 @@ function updIsland(dt){
   }
   // 어깨에 멜 때는 잠자리채를 뒤집어 그물주머니가 아래로 늘어지게
   pl.tools.net.rotation.z=carrying?Math.PI:0;
+  // 잠자리채 그물주머니는 휘두르거나 들어 올려도 늘 아래로 늘어져요 (뒤집히지 않게)
+  {const net=pl.tools.net,bag=net.userData.bag;if(bag&&net.visible){net.updateWorldMatrix(true,false);const q=net.getWorldQuaternion(IS._nq||(IS._nq=new THREE.Quaternion())).invert();
+    const down=(IS._nd||(IS._nd=new THREE.Vector3())).set(0,-.3,0).applyQuaternion(q);bag.position.copy(net.userData.ring).add(down);
+    bag.quaternion.copy(q).multiply(IS._qx||(IS._qx=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI)));}}
   if(B&&B.pHurt>0)pl.g.position.x+=Math.sin(IS.t*60)*.02;
   if(inside){updInterior(dt);findTargets();updPrompt();updTime(dt);updMulti(dt);return;}
   updFishing(dt);updBattle(dt);updAnimals(dt);if(CUR.home)updNPCs(dt);

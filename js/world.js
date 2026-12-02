@@ -61,7 +61,7 @@ function hgt(x,z){
   return h+terraD(x,z);
 }
 const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1;
-const onBridge=(x,z)=>{const b=CUR.bridge;return!!b&&Math.abs(x-b.x)<1.35&&Math.abs(z-b.z)<b.half;};
+const onBridge=(x,z)=>{const b=CUR.bridge;return!!b&&Math.abs(x-b.x)<.75&&Math.abs(z-b.z)<b.half;};
 const bridgeY=(x,z)=>{const b=CUR.bridge,t=clamp((z-b.z)/b.half,-1,1);return LAND+.05+.75*Math.cos(t*Math.PI/2);};
 // 파도 높이: 셰이더와 같은 식이라 배가 물결을 따라 출렁여요
 function waveH(x,z,t){return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+Math.sin((x+z)*.8+t*2.2)*.15;}

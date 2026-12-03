@@ -40,10 +40,10 @@ function updIsland(dt){
     else if(fm==='cast'){aR=F.t<.15?lerp(-.9,-2.6,F.t/.15):lerp(-2.6,-1.1,clamp((F.t-.15)/.2,0,1));aL=-.6;}
     else if(fm!=='idle'){aR=-1.15+(fm==='reel'&&F.thrash?Math.sin(IS.t*30)*.08:0)+(fm==='bite'?.15:0);aL=-.9;}
     else if(IS.charge){const p=chargeP();aR=IS.charge.k==='rod'?lerp(-1.1,-2.75,p):lerp(-1,-3,p);aL=IS.charge.k==='rod'?-.7:-.3;}
-    else if(S.equip&&IS.toolShown===S.equip){aR=S.equip==='rope'?sw*.5:-2.45;aL=-sw*.8;carrying=true;}
+    else if(S.equip&&IS.toolShown===S.equip){aR=(S.equip==='rope'||S.equip==='sling')?sw*.5:-2.45;aL=-sw*.8;carrying=true;}
     else{aR=sw*.8;aL=-sw*.8;}
     pl.armR.rotation.x=lerp(pl.armR.rotation.x,aR,Math.min(1,dt*18));pl.armL.rotation.x=lerp(pl.armL.rotation.x,aL,Math.min(1,dt*18));
-    pl.armL.rotation.z=fm==='hold'?-.35:0;pl.armR.rotation.z=fm==='hold'?.35:(fm==='idle'&&!B&&!IS.charge&&S.equip&&S.equip!=='rope'?-.35:0);
+    pl.armL.rotation.z=fm==='hold'?-.35:0;pl.armR.rotation.z=fm==='hold'?.35:(fm==='idle'&&!B&&!IS.charge&&S.equip&&S.equip!=='rope'&&S.equip!=='sling'?-.35:0);
   }
   // 어깨에 멜 때는 잠자리채를 뒤집어 그물주머니가 아래로 늘어지게
   pl.tools.net.rotation.z=carrying?Math.PI:0;
@@ -70,7 +70,7 @@ function updIsland(dt){
   IS.cam.position.lerp(new THREE.Vector3(cx,cy,cz),Math.min(1,dt*5));
   IS.look=IS.look||new THREE.Vector3(lx,ly,lz);IS.look.lerp(new THREE.Vector3(lx,ly,lz),Math.min(1,dt*6));IS.cam.lookAt(IS.look);
   if(IS.shakeT>0){IS.shakeT-=dt;const s=Math.min(.4,IS.shakeT)*.8;IS.cam.position.x+=rand(-s,s);IS.cam.position.y+=rand(-s,s);}
-  updTime(dt);updMulti(dt);updVillage(dt);updWild(dt);updTown(dt);
+  updTime(dt);updMulti(dt);updVillage(dt);updWild(dt);updTown(dt);updGifts(dt);
   // 잡아 올린 물고기 · 손에 든 물고기는 파닥파닥
   for(const fm of[F.fishMesh,IS.heldFish])if(fm&&fm.parent&&fm.userData.hq)hqDeform(fm.userData.hq,IS.t,F.mode==='landed'?.16:.07,F.mode==='landed'?16:9);
   const sd=IS.sunDir||{x:18,y:34,z:22};IS.sun.position.set(P.x+sd.x,sd.y,P.z+sd.z);IS.sun.target.position.set(P.x,0,P.z);

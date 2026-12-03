@@ -6,6 +6,7 @@ const RECIPES=[
   {id:'axe',cat:'tool',name:'돌도끼',desc:'나무 앞에서 클릭해 베요. (3번 내리치기)',need:{branch:3,stone:2,fiber:2},own:()=>S.tools.axe>=1,make:()=>S.tools.axe=1},
   {id:'pick',cat:'tool',name:'돌곡괭이',desc:'바위 앞에서 클릭해 깨요. 돌멩이와 철광석이 나와요.',need:{branch:3,stone:3,fiber:2},own:()=>S.tools.pick>=1,make:()=>S.tools.pick=1},
   {id:'net',cat:'tool',name:'잠자리채',desc:'곤충 근처에서 클릭해 잡아요.',need:{branch:2,fiber:5},own:()=>S.tools.net>=1,make:()=>S.tools.net=1},
+  {id:'sling',cat:'tool',name:'새총',desc:'하늘을 떠다니는 선물 풍선을 맞혀 떨어뜨려요.',need:{branch:4,fiber:4},own:()=>S.tools.sling>=1,make:()=>S.tools.sling=1},
   {id:'rope',cat:'tool',name:'올가미',desc:'야생동물 근처에서 클릭해 붙잡아요. 천천히 다가가야 해요.',need:{fiber:6,branch:1},own:()=>S.tools.rope>=1,make:()=>S.tools.rope=1},
   {id:'rod2',cat:'tool',name:'대나무 낚싯대',desc:'대나무 마디에 코르크 손잡이와 나무 릴. 더 빨리 감기고 줄이 덜 끊어져요.',need:{log:2,fiber:6,ore:1},pre:()=>S.tools.rod>=1,preTxt:'나무 낚싯대 먼저',own:()=>S.rod>=5,make:()=>S.rod=Math.max(S.rod,5)},
   {id:'rod3',cat:'tool',name:'철 낚싯대',desc:'은빛 금속대에 가이드 고리와 스피닝 릴. 큰 물고기와 괴물도 버텨요. 희귀어 확률 +12%',need:{log:3,ore:4,shell:2},pre:()=>S.rod>=5,preTxt:'대나무 낚싯대 먼저',own:()=>S.rod>=10,make:()=>S.rod=Math.max(S.rod,10)},
@@ -53,7 +54,7 @@ function bindIslandInput(){
     if(k==='Escape'&&(IS.place||IS.build)){endPlace();setBuild(null);return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
     if(bagOpen){if(k==='Escape')toggleBag(false);return;}
-    if(/^Digit[1-6]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
+    if(/^Digit[1-7]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
     if(IS.talking){if(k==='Escape')closeTalk();return;}
     IS.keys.add(k);
     if(k==='KeyE'||k==='Space'||k==='KeyF'){IS.hold=true;if(!e.repeat)pressAction();}
@@ -71,7 +72,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -79,12 +80,13 @@ function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','present','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
   if(IS.place){IS.tcur={kind:'place',x:0,z:0,alive:true};return;}
   IS.tcur=IS.build?tileTarget():nearest(IS.objs,o=>o.kind==='tree'||o.kind==='rock'||o.kind==='spider'||o.kind==='bug'||o.kind==='animal'&&o.state==='wild',P,face);
+  if(S.equip==='sling'&&!IS.build){const bt=balloonTarget();if(bt)IS.tcur=bt;}
   if(S.equip==='rod'&&!IS.build)IS.tcur=findCast(IS.charge?3.2+chargeP()*8.3:undefined)||IS.tcur;
 }
 function eInfo(o){
@@ -102,6 +104,7 @@ function eInfo(o){
     case'ride':return{t:`${o.name}의 배에 함께 타기`,ok:true};
     case'unride':return o.ok?{t:'배에서 내리기',ok:true}:{t:`${o.name}의 배에 타는 중 · 뭍 가까이에서 내려요`,ok:false};
     case'cityhall':return{t:'시청 창구 (섬 꾸미기)',ok:true};
+    case'present':return{t:'선물 열기 🎁',ok:true};
     case'gate':return{t:IS.gateOpen?'울타리 문 닫기':'울타리 문 열기',ok:true};
     case'snow':return{t:invCount('snowball')>=3?'눈사람 만들기 ☃️ (눈덩이 3개)':`눈 뭉치기 (눈덩이 ${invCount('snowball')}/3)`,ok:true};
     case'snowman':return{t:'눈사람',ok:true};
@@ -122,10 +125,11 @@ function eInfo(o){
 }
 // 돌 · 나무 · 곤충 · 동물은 가까이 가면 이름만 보여줘요
 const tInfoName=o=>o.kind==='rock'?{t:o.ore?'광석 바위':'돌',ok:true,name:true}:{t:o.palm?'야자수':o.fruit&&ITEMS[o.fruit]?`${ITEMS[o.fruit].n}나무`:'나무',ok:true,name:true};
-const NEED={spider:'net',tree:'axe',rock:'pick',bug:'net',animal:'rope',cast:'rod'};
+const NEED={balloon:'sling',spider:'net',tree:'axe',rock:'pick',bug:'net',animal:'rope',cast:'rod'};
 function tInfo(o){
   if(!o)return null;
   if(o.kind==='place')return placeInfo();
+  if(o.kind==='balloon')return S.equip==='sling'?{t:'선물 풍선 맞히기',ok:true}:{t:'7번 키로 새총 들기',ok:false};
   if(o.kind==='build')return{t:BUILD_KINDS[IS.build]||'공사',ok:true};
   if(o.kind==='spider')return{t:'타란튤라',ok:true,name:true};
   if(o.kind==='rock'||o.kind==='tree')return tInfoName(o);
@@ -168,6 +172,7 @@ function interact(){
     case'ride':startRide(o);break;
     case'unride':if(o.ok)endRide(o);break;
     case'cityhall':openHall();break;
+    case'present':openPresent(o);break;
     case'gate':toggleGate();break;
     case'snow':snowAction();break;
     case'snowman':{const L=['눈사람이 방긋 웃고 있어요.','차가운 코가 반짝여요.','눈사람에게 인사했어요!'];toast(L[Math.floor(Math.random()*L.length)]);break;}
@@ -208,7 +213,7 @@ function toolUse(){
   if(IS.mode==='interior'){pop('집 안에서는 E로 가구를 만져요','#5a4632');return;}
   if(!S.equip){pop('숫자키 1~6으로 도구를 골라요','#5a4632');return;}
   const o=IS.tcur;
-  if(!o||NEED[o.kind]!==S.equip){const msg={axe:'나무 앞에서 써요',pick:'바위 앞에서 써요',rope:'야생동물 가까이에서 써요',net:'곤충 가까이에서 꾹 눌렀다 놓아요',rod:'물을 보고 꾹 눌렀다 놓아요'}[S.equip];
+  if(!o||NEED[o.kind]!==S.equip){const msg={axe:'나무 앞에서 써요',pick:'바위 앞에서 써요',rope:'야생동물 가까이에서 써요',sling:'하늘의 선물 풍선이 가까이 오면 써요',net:'곤충 가까이에서 꾹 눌렀다 놓아요',rod:'물을 보고 꾹 눌렀다 놓아요'}[S.equip];
     playAnim({axe:'axe',pick:'mine',net:'net',rope:'rope'}[S.equip]||'pick');pop(msg,'#5a4632');return;}
   if(o.kind!=='cast')faceTo(o);
   switch(o.kind){
@@ -224,13 +229,14 @@ function toolUse(){
           giveOrDrop('stone',2,null,o.x,o.z);if(or)giveOrDrop('ore',or,null,o.x,o.z);pop(`+2 돌멩이${or?` · +${or} 철광석`:''}`,'#fff',o.x,1.8,o.z);}afterChange();});break;}
     case'bug':netSwing(.5);break;
     case'animal':catchAnimal(o);break;
+    case'balloon':shootSling(o);break;
     case'cast':{if(!S.tools.rod){toast('낚싯대가 필요해요. 작업대에서 나무 낚싯대를 만들어요 (나뭇가지 4 · 섬유 4).');return;}startCast(o);break;}
   }
 }
 function afterChange(){save();renderPocket();updHud();}
 
 /* ================= 도구 고르기 · 힘 모으기 ================= */
-const TOOLKEYS=[[null,'빈손'],['rod','낚싯대'],['net','잠자리채'],['axe','도끼'],['pick','곡괭이'],['rope','올가미']];
+const TOOLKEYS=[[null,'빈손'],['rod','낚싯대'],['net','잠자리채'],['axe','도끼'],['pick','곡괭이'],['rope','올가미'],['sling','새총']];
 function equip(k){
   if(k&&!S.tools[k]){toast(`${TOOLKEYS.find(t=>t[0]===k)[1]}는 아직 없어요. 작업대에서 만들어요.`);return;}
   S.equip=S.equip===k?null:k;restTool();renderHotbar();save();sfx('pop');

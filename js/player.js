@@ -39,9 +39,12 @@ function makePlayer(M,o){
       const bag=new THREE.Mesh(new THREE.ConeGeometry(.29,.6,16,1,true),M.netm);bag.rotation.x=Math.PI;bag.position.set(0,-.3,len-.15+.3);t.add(bag);t.userData.h=rg;t.userData.bag=bag;t.userData.ring=new THREE.Vector3(0,0,len-.15+.3);}
     if(kind==='rod'){const rl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.08,10),M.iron);rl.rotation.z=Math.PI/2;rl.position.set(.08,0,.15);t.add(rl);const tip=new THREE.Object3D();tip.position.z=len-.15;t.add(tip);t.userData.tip=tip;t.userData.h=handle;}
     if(kind==='harpoon'||kind==='sword'){handle.visible=false;t.userData.harp=true;}
+    if(kind==='sling'){handle.visible=false;const w=M.wood2;const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.32,6),w);st.rotation.x=Math.PI/2;st.position.z=.06;t.add(st);
+      for(const sd of[-1,1]){const pr=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.26,6),w);pr.rotation.set(Math.PI/2,0,0);pr.rotation.y=sd*.5;pr.position.set(sd*.06,0,.31);t.add(pr);}
+      const band=new THREE.Mesh(new THREE.BoxGeometry(.24,.02,.02),lam(0x8a3a2a));band.position.set(0,0,.42);t.add(band);t.userData.h=band;}
     if(kind==='rope'){const r=new THREE.Mesh(new THREE.TorusGeometry(.22,.04,6,16),M.rope);r.position.z=.4;t.add(r);}
     t.traverse(n=>{if(n.isMesh)n.castShadow=true;});t.visible=false;slot.add(t);return t;};
-  for(const k of['axe','pick','net','rod','harpoon','rope','sword'])P.tools[k]=tool(k);
+  for(const k of['axe','pick','net','rod','harpoon','rope','sword','sling'])P.tools[k]=tool(k);
   // 방패는 왼팔 끝에 달려요. 팔을 앞으로 들면 정면을 막아요.
   const shield=new THREE.Group();shield.position.set(-.04,-.3,.04);shield.rotation.x=Math.PI/2;shield.scale.setScalar(.8);shield.visible=false;armL.add(shield);P.shield=shield;
   {const r=P.tools.rod;for(const c of[...r.children])r.remove(c);r.userData.tier=-1;}
@@ -64,7 +67,7 @@ function refreshTools(){
 const ANIMS={
   pick:{dur:.55,mid:.5},uproot:{dur:.95,mid:.8},shake:{dur:.75,mid:.3},eat:{dur:.7,mid:.5},
   axe:{dur:.6,mid:.86,tool:'axe'},mine:{dur:.6,mid:.74,tool:'pick'},net:{dur:.55,mid:.68,tool:'net'},rope:{dur:.55,mid:.6,tool:'rope'},
-  feed:{dur:.6,mid:.5},sleep:{dur:.4,mid:.5}
+  feed:{dur:.6,mid:.5},sleep:{dur:.4,mid:.5},sling:{dur:.5,mid:.6,tool:'sling'}
 };
 function playAnim(type,onMid){if(IS.anim&&IS.anim.t<IS.anim.dur)return false;const a=ANIMS[type];IS.anim={type,t:0,dur:a.dur,mid:a.mid,onMid,fired:false};if(a.tool)showTool(a.tool);return true;}
 const animBusy=()=>IS.anim&&IS.anim.t<IS.anim.dur;
@@ -91,6 +94,7 @@ function updAnim(P,dt){
       if(u<.4){const k=easeOut(u/.4);aR.rotation.x=lerp(0,-2.9,k);b.rotation.x=lerp(0,-.15,k);}
       else{const k=easeIn(clamp((u-.4)/.32,0,1));aR.rotation.x=lerp(-2.9,-.1,k);b.rotation.x=lerp(-.15,.4,k);}
       aL.rotation.x=-.3;break;}
+    case 'sling':{const k=u<.6?easeOut(u/.6):1-easeIn((u-.6)/.4);aR.rotation.x=-2.3;aL.rotation.x=lerp(-1.6,-2.3,1-k);aL.rotation.z=.3;P.head.rotation.x=-.25;break;}
     case 'rope':{const k=u<.35?easeOut(u/.35):1-easeIn((u-.35)/.65);aR.rotation.x=lerp(-.6,-2.5,k);b.rotation.y=lerp(-.8,.8,k);break;}
     case 'sleep':b.rotation.x=-.2*s;break;
   }

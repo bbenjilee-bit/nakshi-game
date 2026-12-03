@@ -257,7 +257,7 @@ const BOAT_PRICE=600, POTION_PRICE=40, HEAL_PRICE=30;
 /* ================= 저장 ================= */
 const SAVE_KEY='simhae-fishing-v1';
 const DEF={gold:120,xp:0,level:1,hp:100,potions:2,rod:0,harpoon:0,tankLv:0,boat:true,tank:[],dex:{},mdex:{},loc:'dock',sound:false,last:Date.now(),uid:1,
-  inv:{branch:0,stone:0,fiber:0,log:0,ore:0,shell:0,herb:0},tools:{rod:0,axe:0,pick:0,net:0,rope:0},bugs:{},bugdex:{},bench:false,
+  inv:{branch:0,stone:0,fiber:0,log:0,ore:0,shell:0,herb:0},tools:{rod:0,axe:0,pick:0,net:0,rope:0,sling:0},bugs:{},bugdex:{},bench:false,
   pocket:null,pocketCap:20,bobber:'basic',bobbers:['basic'],power:0,day:0,clock:480,pen:[],penBuilt:false,house:{lv:0,wall:0,floor:0,items:[]},res:{},animdex:{},island:'home',outfit:{hat:null,top:null,bottom:null,acc:null},wardrobe:[],weapon:'harpoon',sword:-1,shield:-1};
 let S=structuredClone(DEF);
 let hadRod=false;

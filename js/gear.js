@@ -87,7 +87,8 @@ const TOOL_THUMB={
   net:()=>thumb('net'+S.tools.net,()=>{const g=new THREE.Group();const t=IS.pl.tools.net.clone();t.visible=true;g.add(t);return g;},{rot:[-.9,.6,0]}),
   axe:()=>thumb('axe'+S.tools.axe,()=>{const t=IS.pl.tools.axe.clone();t.visible=true;return t;},{rot:[0,.5,.3]}),
   pick:()=>thumb('pick'+S.tools.pick,()=>{const t=IS.pl.tools.pick.clone();t.visible=true;return t;},{rot:[-.9,.6,0]}),
-  rope:()=>thumb('rope',()=>{const t=IS.pl.tools.rope.clone();t.visible=true;return t;},{rot:[-.9,.6,0]})
+  rope:()=>thumb('rope',()=>{const t=IS.pl.tools.rope.clone();t.visible=true;return t;},{rot:[-.9,.6,0]}),
+  sling:()=>thumb('sling',()=>{const t=IS.pl.tools.sling.clone();t.visible=true;return t;},{rot:[-1.2,.3,0]})
 };
 function buildBobber(id,M){
   const g=new THREE.Group(),add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};

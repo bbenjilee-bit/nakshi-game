@@ -147,7 +147,7 @@ function clearWorld(){
   IS.objs=[];IS.bugs=[];IS.animals=[];IS.npcs=[];IS.lampLights=[];
 }
 function buildWorld(id){
-  clearWorld();CUR=ISLANDS[id];S.island=id;applyLayout();IS.bridges=[];
+  if(typeof removeBalloon==='function')removeBalloon();clearWorld();CUR=ISLANDS[id];S.island=id;applyLayout();IS.bridges=[];
   IS.world=new THREE.Group();IS.sc.add(IS.world);
   const M=IS.M,rnd=mulberry(CUR.seed);
   let cz=0;for(let z=0;z<120;z+=.25){if(hgt(0,z)<-.1&&islandR(0,z)>CUR.R-3){cz=z;break;}}

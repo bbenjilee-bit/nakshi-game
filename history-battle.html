@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>한국사 배틀 원정대: 역사 영웅전</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            jua: ['Jua', 'sans-serif'],
+            sans: ['Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            rpgGold: '#F59E0B',
+            rpgRed: '#EF4444',
+            rpgBlue: '#3B82F6',
+            rpgDark: '#1E293B'
+          },
+          animation: {
+            'wiggle': 'wiggle 0.5s ease-in-out infinite alternate',
+            'float': 'float 2.5s ease-in-out infinite',
+            'pulse-fast': 'pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            wiggle: {
+              '0%': { transform: 'rotate(-4deg)' },
+              '100%': { transform: 'rotate(4deg)' }
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-8px)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* ===== 화면 전환 (부드럽게 사라지고 나타나기) ===== */
+    .screen-enter {
+      animation: screenIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .screen-leave {
+      animation: screenOut 0.28s ease-in both;
+      pointer-events: none;
+    }
+    @keyframes screenIn {
+      0% { opacity: 0; transform: translateY(22px) scale(0.97); filter: blur(6px); }
+      100% { opacity: 1; transform: none; filter: none; }
+    }
+    @keyframes screenOut {
+      0% { opacity: 1; transform: none; filter: none; }
+      100% { opacity: 0; transform: translateY(-14px) scale(0.98); filter: blur(6px); }
+    }
+
+    /* 화면이 바뀔 때 잠깐 어두워지는 막 */
+    #scene-fade {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(15,23,42,0.55) 0%, rgba(2,6,23,0.92) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 45;
+    }
+    #scene-fade.on { opacity: 1; }
+
+    /* 문제 카드 바뀔 때 */
+    .quiz-out {
+      animation: quizOut 0.22s ease-in both;
+    }
+    .quiz-in {
+      animation: quizIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes quizOut {
+      to { opacity: 0; transform: translateX(-18px); }
+    }
+    @keyframes quizIn {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: none; }
+    }
+    .opt-in {
+      animation: optIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes optIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* 승리 카드 뒤집기 */
+    .card-reveal {
+      animation: cardReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+    @keyframes cardReveal {
+      0% { opacity: 0; transform: perspective(700px) rotateY(180deg) scale(0.7); }
+      60% { opacity: 1; transform: perspective(700px) rotateY(-12deg) scale(1.06); }
+      100% { transform: perspective(700px) rotateY(0deg) scale(1); }
+    }
+
+    /* 도감 창 */
+    .modal-in { animation: modalIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .modal-out { animation: modalOut 0.2s ease-in both; }
+    .modal-panel-in { animation: panelIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes modalIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.95); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* HP 바: 줄어든 만큼 잔상이 천천히 따라오기 */
+    .hp-track { position: relative; }
+    .hp-trail, .hp-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+    }
+    .hp-trail {
+      background: #fde68a;
+      transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.35s;
+    }
+    .hp-fill {
+      transition: width 0.22s ease-out;
+    }
+
+    /* 타격 순간 흰 번쩍임 */
+    #hit-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--fx, 70%) 45%, rgba(255,255,255,0.85) 0%, rgba(254,240,138,0.35) 30%, rgba(255,255,255,0) 65%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 35;
+    }
+    #hit-flash.go { animation: hitFlash 0.28s ease-out; }
+    @keyframes hitFlash {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Combat Shake Animation */
+    .screen-shake {
+      animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    .screen-shake-big {
+      animation: shake 0.6s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-4px, 0, 0); }
+      20%, 80% { transform: translate3d(6px, -3px, 0); }
+      30%, 50%, 70% { transform: translate3d(-7px, 3px, 0); }
+      40%, 60% { transform: translate3d(7px, -2px, 0); }
+    }
+
+    /* 숨쉬기(대기) 동작은 바깥 상자에서 항상 돌고, 공격/피격은 안쪽 몸통에서 따로 움직여 끊김 없음 */
+    .idle-breathe-left {
+      animation: breatheLeft 2.4s ease-in-out infinite alternate;
+      transform-origin: bottom center;
+    }
+    @keyframes breatheLeft {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-4px) rotate(1.2deg); }
+    }
+    .idle-breathe-right {
+      animation: breatheRight 2.4s ease-in-out infinite alternate;
+      transform-origin: bottom center;
+    }
+    @keyframes breatheRight {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-4px) rotate(-1.2deg); }
+    }
+    .actor-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: bottom center;
+    }
+
+    .korean-attack-swing {
+      animation: krSideSlash 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.25) forwards;
+    }
+    @keyframes krSideSlash {
+      0% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-25px, 6px) rotate(-8deg) scale(0.96); }
+      50% { transform: translate(85px, -12px) rotate(12deg) scale(1.15); }
+      75% { transform: translate(60px, -4px) rotate(4deg) scale(1.06); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    .enemy-attack-swing {
+      animation: jpSideSlash 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.25) forwards;
+    }
+    @keyframes jpSideSlash {
+      0% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(25px, 6px) rotate(8deg) scale(0.96); }
+      50% { transform: translate(-85px, -12px) rotate(-12deg) scale(1.15); }
+      75% { transform: translate(-60px, -4px) rotate(-4deg) scale(1.06); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    .stagger-hurt {
+      animation: staggerAnim 0.48s ease-out;
+    }
+    @keyframes staggerAnim {
+      0% { filter: brightness(2.4) drop-shadow(0 0 20px #ef4444); transform: translate(24px, -6px) rotate(12deg); }
+      35% { transform: translate(-8px, 4px) rotate(-4deg); }
+      100% { filter: none; transform: translate(0, 0) rotate(0deg); }
+    }
+    .stagger-hurt-left {
+      animation: staggerAnimLeft 0.48s ease-out;
+    }
+    @keyframes staggerAnimLeft {
+      0% { filter: brightness(2.4) drop-shadow(0 0 20px #ef4444); transform: translate(-24px, -6px) rotate(-12deg); }
+      35% { transform: translate(8px, 4px) rotate(4deg); }
+      100% { filter: none; transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .center-clash-flash {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(254,240,138,0.95) 25%, rgba(245,158,11,0.6) 55%, rgba(239,68,68,0) 80%);
+      filter: drop-shadow(0 0 35px #fef08a) drop-shadow(0 0 60px #f59e0b);
+      pointer-events: none;
+      opacity: 0.85;
+      z-index: 25;
+      animation: clashPulse 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes clashPulse {
+      0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.7; }
+      100% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    }
+    .clash-burst {
+      animation: burstClash 0.4s ease-out forwards !important;
+    }
+    @keyframes burstClash {
+      0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.3; }
+      40% { transform: translate(-50%, -50%) scale(2.2); opacity: 1; filter: brightness(2); }
+      100% { transform: translate(-50%, -50%) scale(1.0); opacity: 0.85; }
+    }
+
+    .slash-arc-kr {
+      position: absolute;
+      top: 10%;
+      right: -45px;
+      width: 170px;
+      height: 170px;
+      border-right: 10px solid #fef08a;
+      border-top: 8px solid #38bdf8;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 16px #38bdf8) drop-shadow(0 0 30px #ffffff);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .slash-arc-jp {
+      position: absolute;
+      top: 10%;
+      left: -45px;
+      width: 170px;
+      height: 170px;
+      border-left: 10px solid #f87171;
+      border-top: 8px solid #f43f5e;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 16px #f43f5e) drop-shadow(0 0 30px #ffffff);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .arc-active {
+      animation: bladeArcPlay 0.48s ease-out forwards;
+    }
+    @keyframes bladeArcPlay {
+      0% { opacity: 0; transform: scale(0.3) rotate(-70deg); }
+      45% { opacity: 1; transform: scale(1.35) rotate(20deg); }
+      100% { opacity: 0; transform: scale(1.7) rotate(95deg); }
+    }
+
+    .battle-3d-bg {
+      background: radial-gradient(ellipse at 50% 110%, rgba(185, 28, 28, 0.5) 0%, rgba(120, 53, 15, 0.45) 35%, rgba(15, 23, 42, 0.95) 80%);
+    }
+
+    .dmg-popup {
+      position: fixed;
+      font-size: 32px;
+      font-weight: 900;
+      color: #FFF;
+      text-shadow: 2px 2px 0 #B91C1C, -2px -2px 0 #B91C1C, 2px -2px 0 #B91C1C, -2px 2px 0 #B91C1C;
+      pointer-events: none;
+      animation: floatUpFade 0.9s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+      z-index: 60;
+      white-space: nowrap;
+    }
+    .dmg-crit {
+      font-size: 40px;
+      color: #FEF08A;
+      text-shadow: 3px 3px 0 #7F1D1D, -3px -3px 0 #7F1D1D, 0 0 20px #F59E0B;
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+      30% { opacity: 1; transform: translateY(-25px) scale(1.3); }
+      100% { opacity: 0; transform: translateY(-65px) scale(1); }
+    }
+
+    .ultimate-cutin {
+      animation: cutinZoom 1.2s ease-in-out forwards;
+    }
+    @keyframes cutinZoom {
+      0% { opacity: 0; transform: scale(0.7) translateY(40px); }
+      20% { opacity: 1; transform: scale(1.05) translateY(0); }
+      75% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen-enter, .screen-leave, .quiz-in, .quiz-out, .opt-in, .card-reveal { animation-duration: 0.01s !important; }
+    }
+  </style>
+</head>
+<body id="game-body" class="bg-slate-950 text-stone-100 min-h-screen flex flex-col justify-between overflow-x-hidden relative">
+
+  <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+  <div id="scene-fade"></div>
+
+  <!-- Turtle Ship Ultimate Cut-in Overlay -->
+  <div id="cutin-overlay" class="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center pointer-events-none hidden">
+    <div class="relative flex flex-col items-center ultimate-cutin">
+      <div class="text-7xl sm:text-8xl filter drop-shadow-[0_0_35px_#06b6d4]">🐢💥</div>
+      <div class="text-3xl sm:text-5xl font-black text-cyan-300 tracking-wider mt-3 text-center filter drop-shadow-[0_4px_12px_#0e7490]">
+        "전 함선, 총통 일제 사격하라!"
+      </div>
+      <div class="text-lg sm:text-2xl text-amber-300 font-bold mt-1">
+        거북선 용머리 대포 폭격 발동!
+      </div>
+    </div>
+  </div>
+
+  <!-- Top RPG HUD Header -->
+  <header class="w-full max-w-4xl mx-auto px-3 sm:px-4 pt-2 pb-1.5 flex items-center justify-between z-20">
+    <div class="flex items-center gap-2 bg-slate-800/90 border-2 border-amber-500/70 rounded-2xl px-2.5 py-1 shadow-md">
+      <div class="relative">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-yellow-400 flex items-center justify-center text-xl shadow">
+          🤠
+        </div>
+        <div id="hud-level-badge" class="absolute -bottom-1 -right-1 bg-rose-600 text-[10px] font-black text-white px-1 rounded-full border border-white">
+          Lv.1
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span id="hud-player-title" class="text-xs font-bold text-amber-300">소년 탐험대장</span>
+        </div>
+        <div class="w-20 sm:w-28 bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-700 mt-0.5">
+          <div id="hud-exp-bar" class="bg-gradient-to-r from-emerald-400 to-green-500 h-full w-0 transition-all duration-500"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-stage-name" class="hidden sm:flex items-center gap-1.5 bg-amber-950/70 border border-amber-500/60 text-amber-200 text-xs px-3 py-1 rounded-full shadow">
+      <span>⚔️</span>
+      <span id="hud-stage-title-text">제1전투: 도깨비의 삼국 숲</span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button id="btn-sound-bgm" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="효과음">
+        🔊
+      </button>
+      <button id="btn-sound-tts" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="음성 읽어주기">
+        🗣️
+      </button>
+      <button id="btn-open-dex" class="px-2.5 h-8 sm:h-9 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 border border-amber-300 text-white font-jua text-xs sm:text-sm shadow flex items-center gap-1 active:scale-90 transition">
+        <span>📜</span>
+        <span class="hidden sm:inline">영웅도감</span>
+        <span id="dex-collected-badge" class="bg-rose-600 text-white rounded-full px-1.5 py-0.2 text-[10px]">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN RPG PLAY AREA -->
+  <main class="w-full max-w-3xl mx-auto flex-1 px-3 py-1 flex flex-col justify-center items-center relative z-10">
+
+    <!-- 1. TITLE SCREEN -->
+    <section id="screen-title" class="w-full flex flex-col items-center text-center py-2 screen-enter">
+      <div class="relative w-full max-w-sm my-1">
+        <div class="w-44 h-44 sm:w-52 sm:h-52 mx-auto bg-gradient-to-b from-indigo-900 to-slate-800 rounded-full flex items-center justify-center border-4 border-amber-400 shadow-2xl relative overflow-hidden">
+          <div class="text-7xl sm:text-8xl animate-wiggle filter drop-shadow-[0_8px_12px_rgba(0,0,0,0.8)]">⚔️</div>
+          <div class="absolute bottom-2 left-6 text-4xl animate-bounce">🐯</div>
+          <div class="absolute bottom-3 right-6 text-4xl animate-pulse">👹</div>
+        </div>
+        <div class="absolute -top-1 left-2 bg-rose-600 text-white font-jua text-xs px-3 py-1 rounded-full shadow-lg border-2 border-white -rotate-6">
+          퀴즈를 맞춰 공격하라! 💥
+        </div>
+        <div class="absolute top-6 right-2 bg-amber-500 text-white font-jua text-xs px-3 py-1 rounded-full shadow-lg border-2 border-white rotate-6">
+          100위인 총출동! 🛡️
+        </div>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl text-amber-400 font-black tracking-wide mt-2 mb-1 drop-shadow-[0_3px_5px_rgba(0,0,0,0.9)]">
+        한국사 배틀 원정대
+      </h1>
+      <p class="text-amber-200 text-sm font-semibold mb-3">
+        시대를 어지럽히는 악당 몬스터들을 물리치고 역사 영웅들을 구출하세요!
+      </p>
+
+      <div class="w-full max-w-xs flex flex-col gap-2.5">
+        <button id="btn-start-battle" class="w-full py-3 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 hover:brightness-110 text-white text-xl sm:text-2xl font-jua rounded-2xl border-b-4 border-amber-900 shadow-xl active:translate-y-1 transition flex items-center justify-center gap-2">
+          <span>⚔️</span>
+          <span>원정대 출격! (스토리 배틀)</span>
+        </button>
+        <button id="btn-start-boss-rush" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 text-white text-base sm:text-lg font-jua rounded-2xl border-b-4 border-indigo-950 shadow-lg active:translate-y-1 transition flex items-center justify-center gap-1.5">
+          <span>👹</span>
+          <span>무한 보스 토벌전 (랜덤 100+)</span>
+        </button>
+      </div>
+
+      <div class="mt-3 bg-slate-800/80 border border-slate-700 rounded-2xl p-2.5 max-w-sm text-left text-xs text-stone-300">
+        <p class="font-bold text-amber-300 mb-1">🎮 전투 가이드:</p>
+        <p>1. 몬스터가 내는 역사 문제를 읽고 정답을 고르세요.</p>
+        <p>2. 정답을 맞히면 주인공이 검을 휘둘러 몬스터를 타격합니다!</p>
+        <p>3. 3연속 정답 시 <span class="text-cyan-400 font-bold">‘거북선 포격’ 초특급 필살기</span> 발동!</p>
+      </div>
+    </section>
+
+    <!-- 2. BATTLE ARENA SCREEN -->
+    <section id="screen-battle" class="w-full flex flex-col items-center hidden relative">
+
+      <div id="battle-field" class="w-full battle-3d-bg border-4 border-amber-500/80 rounded-3xl p-2 sm:p-4 shadow-2xl relative overflow-hidden mb-2">
+
+        <div class="absolute inset-0 pointer-events-none overflow-hidden opacity-40">
+          <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 800 400">
+            <defs>
+              <linearGradient id="smokeGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#b91c1c" stop-opacity="0.85"/>
+                <stop offset="45%" stop-color="#d97706" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,400 L0,220 Q120,170 240,230 T480,200 Q650,270 800,190 L800,400 Z" fill="url(#smokeGrad)"/>
+            <path d="M110,240 L140,210 L180,210 L190,240 Z M150,210 L150,170 L165,170 L165,210 Z" fill="#450a0a" opacity="0.65"/>
+            <path d="M630,230 L680,200 L720,200 L740,230 Z M690,200 L690,160 L705,160 L705,200 Z" fill="#450a0a" opacity="0.65"/>
+          </svg>
+        </div>
+
+        <!-- 타격 번쩍임 -->
+        <div id="hit-flash"></div>
+
+        <div class="w-full flex items-center justify-between relative z-10 px-0.5 sm:px-4 py-1">
+
+          <!-- LEFT: KOREAN GENERAL -->
+          <div class="flex flex-col items-center relative w-40 sm:w-56">
+            <div class="w-full bg-slate-900/95 border-2 border-amber-400 rounded-xl px-2 py-1 shadow mb-1 text-left backdrop-blur-sm">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-amber-300 font-bold flex items-center gap-1">
+                  <span>🛡️</span> 조선 수호 명장
+                </span>
+                <span id="hero-hp-text" class="text-[10px] text-stone-200 font-bold">HP 100/100</span>
+              </div>
+              <div class="hp-track w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-700 my-0.5">
+                <div id="hero-hp-trail" class="hp-trail" style="width:100%"></div>
+                <div id="hero-hp-bar" class="hp-fill bg-gradient-to-r from-emerald-500 via-green-400 to-lime-300" style="width:100%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] mt-0.5">
+                <span class="text-cyan-300 font-bold">거북선 총통 기력</span>
+                <span id="hero-skill-text" class="text-cyan-200">0 / 3 ⚡</span>
+              </div>
+              <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="hero-skill-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full w-0 transition-all duration-500 ease-out"></div>
+              </div>
+            </div>
+
+            <div id="korean-general-actor" class="relative w-36 h-48 sm:w-44 sm:h-56 cursor-default idle-breathe-left">
+              <div id="kr-body" class="actor-body">
+                <div id="kr-slash-arc" class="slash-arc-kr"></div>
+
+                <svg viewBox="0 0 240 260" class="w-full h-full filter drop-shadow-[0_12px_18px_rgba(0,0,0,0.85)]">
+                  <defs>
+                    <linearGradient id="krCapeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#ef4444"/>
+                      <stop offset="50%" stop-color="#b91c1c"/>
+                      <stop offset="100%" stop-color="#7f1d1d"/>
+                    </linearGradient>
+                    <linearGradient id="krGoldTrim" x1="0%" y1="0%" x2="100%" y2="50%">
+                      <stop offset="0%" stop-color="#fef08a"/>
+                      <stop offset="50%" stop-color="#f59e0b"/>
+                      <stop offset="100%" stop-color="#b45309"/>
+                    </linearGradient>
+                    <linearGradient id="krScaleArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#d97706"/>
+                      <stop offset="40%" stop-color="#b45309"/>
+                      <stop offset="100%" stop-color="#78350f"/>
+                    </linearGradient>
+                    <linearGradient id="krSteelBlade" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#94a3b8"/>
+                      <stop offset="50%" stop-color="#f8fafc"/>
+                      <stop offset="100%" stop-color="#ffffff"/>
+                    </linearGradient>
+                  </defs>
+
+                  <path d="M70,110 Q20,150 10,235 Q60,225 85,230 Q65,160 85,110 Z" fill="url(#krCapeGrad)" stroke="#450a0a" stroke-width="3"/>
+                  <path d="M60,190 L95,190 L85,245 L45,245 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+                  <path d="M100,190 L135,190 L130,245 L90,245 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                  <path d="M40,240 L88,240 L85,255 L32,255 Z" fill="#0f172a" stroke="#000" stroke-width="2"/>
+                  <path d="M88,240 L136,240 L140,255 L85,255 Z" fill="#0f172a" stroke="#000" stroke-width="2"/>
+                  <path d="M65,155 L145,155 L155,200 L55,200 Z" fill="#1e3a8a" stroke="#172554" stroke-width="3"/>
+                  <path d="M70,95 L150,105 L140,170 L65,165 Z" fill="#991b1b" stroke="#450a0a" stroke-width="3"/>
+                  <path d="M78,110 Q115,95 142,115 Q135,150 78,145 Z" fill="url(#krScaleArmor)" stroke="#451a03" stroke-width="2.5"/>
+                  <g fill="url(#krGoldTrim)">
+                    <circle cx="88" cy="122" r="3"/><circle cx="104" cy="120" r="3"/><circle cx="120" cy="122" r="3"/><circle cx="134" cy="126" r="3"/>
+                    <circle cx="92" cy="136" r="3"/><circle cx="108" cy="135" r="3"/><circle cx="124" cy="138" r="3"/>
+                    <circle cx="82" cy="155" r="3.5"/><circle cx="102" cy="156" r="3.5"/><circle cx="122" cy="158" r="3.5"/>
+                  </g>
+                  <path d="M64,158 L142,162 L140,174 L62,170 Z" fill="#0f172a" stroke="#000" stroke-width="2"/>
+                  <circle cx="105" cy="166" r="10" fill="url(#krGoldTrim)" stroke="#78350f" stroke-width="2.5"/>
+                  <circle cx="105" cy="166" r="4.5" fill="#dc2626"/>
+                  <path d="M82,75 L68,135 L108,128 L104,80 Z" fill="#991b1b" stroke="#450a0a" stroke-width="2.5"/>
+                  <circle cx="85" cy="100" r="3" fill="#f59e0b"/>
+                  <circle cx="88" cy="118" r="3" fill="#f59e0b"/>
+                  <path d="M96,65 Q135,60 142,88 Q138,112 110,118 Q90,112 96,65 Z" fill="#fed7aa" stroke="#78350f" stroke-width="2"/>
+                  <path d="M108,88 Q145,95 135,128 Q115,135 100,126 Q92,105 108,88 Z" fill="#1c1917"/>
+                  <path d="M120,74 L138,72" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>
+                  <ellipse cx="130" cy="79" rx="4.5" ry="3" fill="#1c1917"/>
+                  <circle cx="132" cy="78" r="1.5" fill="#ffffff"/>
+                  <path d="M125,96 Q135,95 138,98" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M88,68 Q115,28 148,65 Z" fill="#1e293b" stroke="url(#krGoldTrim)" stroke-width="3"/>
+                  <path d="M130,58 L142,36 L148,58 Z" fill="url(#krGoldTrim)" stroke="#78350f" stroke-width="2"/>
+                  <circle cx="142" cy="36" r="5" fill="#dc2626"/>
+                  <path d="M142,32 Q125,5 92,15 Q115,22 138,28 Z" fill="#dc2626"/>
+                  <path d="M135,28 Q105,8 82,18 Q110,24 130,26 Z" fill="#ef4444"/>
+                  <g id="kr-sword-arm">
+                    <path d="M125,115 Q155,125 170,145" stroke="#991b1b" stroke-width="18" stroke-linecap="round"/>
+                    <circle cx="170" cy="145" r="11" fill="#1e293b" stroke="url(#krGoldTrim)" stroke-width="2.5"/>
+                    <rect x="162" y="140" width="22" height="8" rx="2.5" fill="url(#krGoldTrim)" transform="rotate(-40 170 145)"/>
+                    <line x1="168" y1="135" x2="182" y2="152" stroke="#78350f" stroke-width="4"/>
+                    <path d="M172,136 Q200,90 225,50 Q218,78 182,142 Z" fill="url(#krSteelBlade)" stroke="#64748b" stroke-width="2"/>
+                    <path d="M176,132 Q202,92 220,55" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                  </g>
+                </svg>
+              </div>
+
+              <div id="pet-hochi" class="absolute -bottom-1 -left-2 text-2xl sm:text-3xl animate-bounce" title="호치">
+                🐯
+              </div>
+            </div>
+
+            <div class="mt-0.5 text-xs font-black text-amber-200 bg-amber-950/95 px-2.5 py-0.5 rounded-full border border-amber-500/80 shadow flex items-center gap-1">
+              <span>⚔️</span> 조선 도원수
+            </div>
+          </div>
+
+          <!-- CENTER -->
+          <div class="relative flex flex-col items-center justify-center my-auto px-1 z-20">
+            <div id="clash-center-flash" class="center-clash-flash"></div>
+            <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-rose-700 via-amber-600 to-yellow-400 flex items-center justify-center border-2 border-amber-200 shadow-[0_0_20px_#f59e0b] z-30">
+              <span class="text-xs sm:text-sm font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">VS</span>
+            </div>
+            <div id="combo-badge" class="mt-1 text-[11px] font-black text-yellow-300 bg-rose-600 px-2 py-0.5 rounded-full border border-yellow-200 animate-bounce hidden shadow">
+              3연속 정답!
+            </div>
+          </div>
+
+          <!-- RIGHT: JAPANESE GENERAL -->
+          <div class="flex flex-col items-center relative w-40 sm:w-56">
+            <div class="w-full bg-slate-900/95 border-2 border-rose-500 rounded-xl px-2 py-1 shadow mb-1 text-right backdrop-blur-sm">
+              <div class="flex items-center justify-between text-xs">
+                <span id="enemy-name" class="text-rose-400 font-bold truncate max-w-[95px]">일본 장군 와키자카</span>
+                <span id="enemy-hp-text" class="text-[10px] text-stone-200 font-bold">HP 140/140</span>
+              </div>
+              <div class="hp-track w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-700 my-0.5">
+                <div id="enemy-hp-trail" class="hp-trail" style="width:100%"></div>
+                <div id="enemy-hp-bar" class="hp-fill bg-gradient-to-r from-rose-500 to-red-600" style="width:100%"></div>
+              </div>
+              <div class="text-[10px] text-stone-300 text-left flex items-center justify-between">
+                <span class="text-rose-300 font-semibold">왜군 총대장</span>
+                <span id="enemy-level-tag" class="text-amber-400 font-bold">적장 Lv.1</span>
+              </div>
+            </div>
+
+            <div id="japanese-general-actor" class="relative w-36 h-48 sm:w-44 sm:h-56 cursor-default idle-breathe-right">
+              <div id="jp-body" class="actor-body">
+                <div id="jp-slash-arc" class="slash-arc-jp"></div>
+
+                <svg viewBox="0 0 240 260" class="w-full h-full filter drop-shadow-[0_12px_18px_rgba(0,0,0,0.85)]">
+                  <defs>
+                    <linearGradient id="jpLacqueredArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#3f3f46"/>
+                      <stop offset="45%" stop-color="#18181b"/>
+                      <stop offset="100%" stop-color="#09090b"/>
+                    </linearGradient>
+                    <linearGradient id="jpGoldHorns" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#fef08a"/>
+                      <stop offset="40%" stop-color="#eab308"/>
+                      <stop offset="100%" stop-color="#854d0e"/>
+                    </linearGradient>
+                    <linearGradient id="jpKatanaSteel" x1="100%" y1="100%" x2="0%" y2="0%">
+                      <stop offset="0%" stop-color="#94a3b8"/>
+                      <stop offset="50%" stop-color="#f8fafc"/>
+                      <stop offset="100%" stop-color="#ffffff"/>
+                    </linearGradient>
+                  </defs>
+
+                  <path d="M170,110 Q220,150 230,235 Q180,225 155,230 Q175,160 155,110 Z" fill="#18181b" stroke="#000000" stroke-width="3"/>
+                  <path d="M180,190 L145,190 L155,245 L195,245 Z" fill="#27272a" stroke="#09090b" stroke-width="3"/>
+                  <path d="M140,190 L105,190 L110,245 L150,245 Z" fill="#3f3f46" stroke="#09090b" stroke-width="3"/>
+                  <path d="M200,240 L152,240 L155,255 L208,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>
+                  <path d="M152,240 L104,240 L100,255 L155,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>
+                  <path d="M175,155 L95,155 L85,200 L185,200 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+                  <line x1="100" y1="175" x2="180" y2="175" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
+                  <path d="M170,95 L90,105 L100,170 L175,165 Z" fill="url(#jpLacqueredArmor)" stroke="#09090b" stroke-width="3"/>
+                  <line x1="95" y1="120" x2="165" y2="116" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
+                  <line x1="98" y1="135" x2="168" y2="132" stroke="#eab308" stroke-width="2.5" stroke-dasharray="5,4"/>
+                  <line x1="102" y1="150" x2="172" y2="148" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
+                  <path d="M162,110 Q125,95 98,115 Q105,150 162,145 Z" fill="#52525b" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>
+                  <circle cx="130" cy="128" r="8" fill="#eab308"/>
+                  <circle cx="130" cy="128" r="4" fill="#27272a"/>
+                  <path d="M158,75 L172,135 L132,128 L136,80 Z" fill="#27272a" stroke="#09090b" stroke-width="2.5"/>
+                  <line x1="145" y1="95" x2="168" y2="92" stroke="#eab308" stroke-width="2"/>
+                  <line x1="140" y1="112" x2="162" y2="108" stroke="#06b6d4" stroke-width="2"/>
+                  <path d="M144,65 Q105,60 98,88 Q102,112 130,118 Q150,112 144,65 Z" fill="#fed7aa" stroke="#78350f" stroke-width="2"/>
+                  <path d="M132,88 Q95,95 105,128 Q125,135 140,126 Q148,105 132,88 Z" fill="#09090b"/>
+                  <path d="M102,108 Q120,116 135,108" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M120,74 L102,72" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>
+                  <ellipse cx="110" cy="79" rx="4.5" ry="3" fill="#7f1d1d"/>
+                  <circle cx="108" cy="78" r="1.5" fill="#ffffff"/>
+                  <path d="M152,68 Q125,28 92,65 Z" fill="url(#jpLacqueredArmor)" stroke="url(#jpGoldHorns)" stroke-width="3"/>
+                  <path d="M110,58 L98,15 L92,58 Z" fill="url(#jpGoldHorns)" stroke="#78350f" stroke-width="2"/>
+                  <circle cx="98" cy="15" r="5" fill="#eab308"/>
+                  <circle cx="105" cy="55" r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="2"/>
+                  <g id="jp-sword-arm">
+                    <path d="M115,115 Q85,125 70,145" stroke="#18181b" stroke-width="18" stroke-linecap="round"/>
+                    <circle cx="70" cy="145" r="11" fill="#09090b" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>
+                    <rect x="56" y="140" width="22" height="8" rx="2.5" fill="url(#jpGoldHorns)" transform="rotate(40 70 145)"/>
+                    <line x1="72" y1="135" x2="58" y2="152" stroke="#450a0a" stroke-width="4"/>
+                    <path d="M68,136 Q40,90 15,50 Q22,78 58,142 Z" fill="url(#jpKatanaSteel)" stroke="#64748b" stroke-width="2"/>
+                    <path d="M64,132 Q38,92 20,55" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <div id="enemy-speech-tag" class="mt-0.5 text-xs font-black text-rose-200 bg-rose-950/95 px-2.5 py-0.5 rounded-full border border-rose-500/80 shadow truncate max-w-[150px] transition-all duration-300">
+              "조선 땅을 넘보겠다!"
+            </div>
+          </div>
+
+        </div>
+
+        <div id="combat-fx-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-30"></div>
+      </div>
+
+      <!-- QUIZ CARD -->
+      <div class="w-full bg-amber-50 rounded-3xl p-3.5 sm:p-5 border-4 border-amber-400 shadow-2xl text-stone-900 relative overflow-hidden">
+        <div id="quiz-body">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span id="quiz-era-tag" class="bg-amber-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow">
+                고조선 & 삼국
+              </span>
+              <span class="text-xs text-stone-600 font-bold">의 관문</span>
+            </div>
+            <button id="btn-battle-read" class="flex items-center gap-1 bg-amber-200 hover:bg-amber-300 text-amber-900 text-xs px-2.5 py-1 rounded-xl border border-amber-400 active:scale-95 transition">
+              <span>🗣️</span>
+              <span>문제 듣기</span>
+            </button>
+          </div>
+
+          <div class="bg-white border-2 border-amber-300 rounded-2xl p-3 sm:p-4 shadow-sm mb-3">
+            <div class="flex items-start gap-2">
+              <span class="text-2xl flex-shrink-0">📜</span>
+              <h2 id="battle-question-text" class="text-base sm:text-xl font-black text-stone-900 leading-snug">
+                적장이 문제를 준비하고 있어요...
+              </h2>
+            </div>
+          </div>
+
+          <div id="battle-hint-box" class="bg-amber-100/90 border border-amber-300 rounded-2xl px-3 py-1.5 text-xs text-amber-950 mb-2.5 flex items-center gap-2 hidden">
+            <span class="text-base">🐯</span>
+            <span id="battle-hint-text" class="font-bold">호치의 힌트가 표시됩니다.</span>
+          </div>
+
+          <div id="battle-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 my-1"></div>
+        </div>
+
+        <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-amber-200 text-xs">
+          <button id="btn-request-hint" class="flex items-center gap-1 text-amber-800 font-bold hover:underline active:scale-95">
+            <span>🐾</span>
+            <span>호치야 힌트 줘!</span>
+          </button>
+          <button id="btn-use-ultimate" class="px-3 py-1 rounded-xl font-jua text-xs text-white bg-slate-400 opacity-60 cursor-not-allowed transition flex items-center gap-1" disabled>
+            <span>🐢</span>
+            <span>거북선 일격포 (3콤보 필요)</span>
+          </button>
+          <button id="btn-retreat" class="text-stone-500 hover:text-stone-800 underline">
+            후퇴하기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VICTORY -->
+    <section id="screen-victory" class="w-full flex flex-col items-center text-center hidden">
+      <div class="w-full bg-slate-900/95 border-4 border-amber-400 rounded-3xl p-5 sm:p-7 shadow-2xl text-white relative">
+        <div class="text-6xl animate-bounce mb-1">🏆</div>
+        <span class="bg-amber-500 text-slate-950 font-black text-xs px-3 py-0.5 rounded-full uppercase">전투 승리!</span>
+        <h2 id="victory-title" class="text-2xl sm:text-3xl font-black text-amber-300 mt-2 mb-1">적을 물리쳤습니다!</h2>
+        <p id="victory-desc" class="text-stone-300 text-xs sm:text-sm mb-4">
+          적의 공격을 멋지게 막아내고 역사 영웅의 기억을 되찾았습니다!
+        </p>
+
+        <div class="bg-slate-800 border-2 border-amber-500/80 rounded-2xl p-4 max-w-xs mx-auto mb-5 shadow-inner flex flex-col items-center">
+          <div class="text-xs text-amber-300 font-bold mb-1">✨ 구출한 역사 영웅 카드 획득!</div>
+          <div id="victory-card-box" class="w-36 h-48 bg-gradient-to-b from-amber-100 to-amber-200 border-4 border-amber-500 rounded-2xl p-2 shadow-xl flex flex-col items-center justify-center text-stone-900">
+            <div id="victory-card-icon" class="text-5xl my-2">👑</div>
+            <div id="victory-card-name" class="font-jua text-base font-black">단군할아버지</div>
+            <div id="victory-card-era" class="text-[11px] text-amber-800 font-bold mt-1">고조선 건국</div>
+          </div>
+          <div id="victory-exp-gain" class="mt-2 text-xs font-bold text-emerald-400">
+            +60 EXP / 공격력 상승!
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2">
+          <button id="btn-next-battle" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 text-white font-jua text-lg rounded-2xl shadow-xl active:translate-y-1 transition">
+            다음 적과 대결! ⚔️
+          </button>
+          <button id="btn-view-dex-from-win" class="w-full sm:w-auto px-4 py-3 bg-slate-800 hover:bg-slate-700 text-stone-200 font-jua text-sm rounded-2xl border border-slate-600 transition">
+            영웅도감 확인 📜
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DEFEAT -->
+    <section id="screen-defeat" class="w-full flex flex-col items-center text-center hidden">
+      <div class="w-full bg-slate-900 border-4 border-rose-600 rounded-3xl p-6 shadow-2xl text-white">
+        <div class="text-6xl mb-2">😭💧</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-rose-400 mb-2">원정대가 쓰러졌습니다...</h2>
+        <p class="text-stone-300 text-xs sm:text-sm max-w-md mx-auto mb-5">
+          하지만 역사의 영웅들은 결코 포기하지 않았어요!<br>호치와 함께 힘을 내어 다시 도전해 볼까요?
+        </p>
+        <button id="btn-retry-battle" class="px-8 py-3.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 text-white font-jua text-xl rounded-2xl shadow-xl active:translate-y-1 transition">
+          체력 회복 후 재도전! ✊
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full max-w-3xl mx-auto px-4 py-1.5 text-center text-[11px] text-amber-500/70">
+    한국을 빛낸 100명의 위인들과 함께하는 배틀 RPG &copy; 초등 1학년 맞춤 역사 모험
+  </footer>
+
+  <!-- MODAL: 도감 -->
+  <div id="modal-dex" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div id="dex-panel" class="bg-slate-900 w-full max-w-2xl rounded-3xl border-4 border-amber-500 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white">
+      <div class="bg-gradient-to-r from-amber-600 to-amber-500 px-4 py-3 flex items-center justify-between text-white border-b-2 border-amber-700">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📜</span>
+          <h3 class="text-base sm:text-lg font-jua">100명의 영웅 & 역사 보물 도감</h3>
+        </div>
+        <button id="btn-close-dex" class="text-white hover:text-amber-200 text-2xl font-bold">&times;</button>
+      </div>
+
+      <div class="p-2.5 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center gap-2">
+        <input id="dex-search" type="text" placeholder="영웅 또는 유물 검색 (예: 이순신, 거북선)"
+               class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400">
+        <select id="dex-filter" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-amber-300 font-bold">
+          <option value="ALL">전체 시대</option>
+          <option value="고조선/삼국">고조선 & 삼국</option>
+          <option value="남북국/고려">남북국 & 고려</option>
+          <option value="조선">조선 시대</option>
+          <option value="근현대">근현대 & 독립</option>
+          <option value="문화재">문화재 & 발명</option>
+        </select>
+        <span id="dex-ratio-text" class="text-xs font-bold text-amber-400 ml-auto">0 / 100 구출 완료</span>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1">
+        <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <div class="p-2.5 bg-slate-800 border-t border-slate-700 flex justify-between items-center text-xs text-stone-400">
+        <span>문제를 맞혀 적을 물리칠 때마다 영웅 카드가 활성화됩니다!</span>
+        <button id="btn-dex-ok" class="px-4 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl text-xs">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. 실감 나는 전투 효과음 (Web Audio API로 직접 합성)
+          - 칼 휘두르는 바람 소리: 걸러낸 잡음이 휙 하고 올라갔다 사라짐
+          - 칼날 부딪힘: 쇠붙이처럼 어긋난 배음 여러 개가 길게 울림 + 울림(잔향)
+          - 몸통 타격: 낮게 떨어지는 "쿵" + 둔탁한 잡음 + 갑옷 비늘 찰그랑
+          - 대포: 여러 발이 겹치는 굉음과 우르릉 + 파편 튀는 소리
+       ======================================================================== */
+    class BattleAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          this.ctx = ctx;
+
+          this.master = ctx.createGain();
+          this.master.gain.value = 0.85;
+
+          // 큰 소리가 겹쳐도 찢어지지 않게 눌러주는 장치
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 12;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.002;
+          comp.release.value = 0.25;
+          this.master.connect(comp);
+          comp.connect(ctx.destination);
+
+          // 전장의 울림(잔향)
+          this.reverb = ctx.createConvolver();
+          this.reverb.buffer = this.makeImpulse(2.2, 2.8);
+          const revOut = ctx.createGain();
+          revOut.gain.value = 0.6;
+          this.reverb.connect(revOut);
+          revOut.connect(this.master);
+
+          // 미리 만들어 두는 잡음
+          const len = ctx.sampleRate * 2;
+          this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      makeImpulse(seconds, decay) {
+        const rate = this.ctx.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const buf = this.ctx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+          }
+        }
+        return buf;
+      }
+
+      ready() {
+        if (!this.enabled) return false;
+        this.init();
+        return !!this.ctx;
+      }
+
+      route(node, wet = 0) {
+        node.connect(this.master);
+        if (wet > 0) {
+          const g = this.ctx.createGain();
+          g.gain.value = wet;
+          node.connect(g);
+          g.connect(this.reverb);
+        }
+      }
+
+      // 걸러낸 잡음 한 방
+      noise(t, dur, o = {}) {
+        const ctx = this.ctx;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const f = ctx.createBiquadFilter();
+        f.type = o.type || 'bandpass';
+        f.frequency.setValueAtTime(o.freq || 1000, t);
+        if (o.freqEnd) f.frequency.exponentialRampToValueAtTime(o.freqEnd, t + dur);
+        f.Q.value = o.q ?? 1;
+        const g = ctx.createGain();
+        const peak = o.gain ?? 0.5;
+        const atk = o.attack ?? 0.003;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f);
+        f.connect(g);
+        this.route(g, o.wet || 0);
+        src.start(t, Math.random() * 1.4);
+        src.stop(t + dur + 0.05);
+      }
+
+      // 음 하나
+      tone(t, dur, o = {}) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        osc.type = o.type || 'sine';
+        osc.frequency.setValueAtTime(o.freq || 440, t);
+        if (o.freqEnd) osc.frequency.exponentialRampToValueAtTime(o.freqEnd, t + (o.sweep || dur));
+        const g = ctx.createGain();
+        const peak = o.gain ?? 0.3;
+        const atk = o.attack ?? 0.002;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        let last = g;
+        if (o.lowpass) {
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = o.lowpass;
+          g.connect(lp);
+          last = lp;
+        }
+        osc.connect(g);
+        this.route(last, o.wet || 0);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+      }
+
+      // 칼날이 공기를 가르는 "휙!"
+      whoosh(t, strength = 1) {
+        this.noise(t, 0.28, { type: 'bandpass', freq: 350, freqEnd: 3200, q: 1.4, gain: 0.55 * strength, attack: 0.12 });
+        this.noise(t + 0.05, 0.2, { type: 'highpass', freq: 2500, freqEnd: 6000, q: 0.7, gain: 0.18 * strength, attack: 0.08 });
+      }
+
+      // 쇠와 쇠가 부딪히는 "챙―"
+      clang(t, base = 1150, strength = 1) {
+        const partials = [1, 2.32, 3.95, 5.41, 6.8, 8.93];
+        const decays = [1.3, 0.9, 0.65, 0.45, 0.35, 0.25];
+        partials.forEach((r, i) => {
+          const fq = base * r * (1 + (Math.random() - 0.5) * 0.01);
+          const gain = (0.22 / (i + 1)) * strength;
+          this.tone(t, decays[i], { freq: fq, gain, wet: 0.5 });
+          if (i === 0) this.tone(t, decays[i], { freq: fq * 1.004, gain: gain * 0.6, wet: 0.5 });
+        });
+        // 부딪히는 첫 순간의 날카로운 "칙"
+        this.noise(t, 0.04, { type: 'highpass', freq: 3500, q: 0.7, gain: 0.7 * strength, wet: 0.3 });
+        // 칼날이 미끄러지며 긁히는 소리
+        this.noise(t + 0.02, 0.22, { type: 'bandpass', freq: 7000, freqEnd: 4200, q: 6, gain: 0.12 * strength, attack: 0.01 });
+      }
+
+      // 몸통/갑옷을 베는 둔탁한 "퍽!"
+      impact(t, heavy = 1) {
+        this.tone(t, 0.32 * heavy, { freq: 150, freqEnd: 42, sweep: 0.22, gain: 0.9 * Math.min(heavy, 1.3) });
+        this.tone(t, 0.22, { type: 'triangle', freq: 95, freqEnd: 38, gain: 0.45 });
+        this.noise(t, 0.18 * heavy, { type: 'lowpass', freq: 1600, freqEnd: 180, q: 0.8, gain: 0.9 * Math.min(heavy, 1.3) });
+        this.noise(t, 0.05, { type: 'bandpass', freq: 2400, q: 0.9, gain: 0.55 });
+        // 갑옷 비늘이 흔들리는 "찰그랑"
+        [0.03, 0.065, 0.1, 0.14].forEach((d, i) => {
+          this.noise(t + d + Math.random() * 0.015, 0.025, { type: 'bandpass', freq: 4200 + Math.random() * 2500, q: 8, gain: 0.25 / (i + 1), wet: 0.2 });
+        });
+      }
+
+      // 버튼 누를 때 작은 소리
+      playClick() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        this.tone(t, 0.06, { freq: 1500, freqEnd: 900, gain: 0.12 });
+        this.noise(t, 0.025, { type: 'highpass', freq: 4000, gain: 0.08 });
+      }
+
+      // 칼 휘두르기 (내 장군/적장 공통)
+      playSlash() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        this.whoosh(t, 1);
+        // 칼을 뽑아 드는 쇳소리 "스릉"
+        this.noise(t, 0.16, { type: 'bandpass', freq: 5200, freqEnd: 8000, q: 10, gain: 0.08, attack: 0.04 });
+      }
+
+      // 내 공격이 적장에게 명중
+      playHit(isCrit = false) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        this.impact(t, isCrit ? 1.35 : 1);
+        this.clang(t + 0.005, isCrit ? 980 : 1180, isCrit ? 1.2 : 0.75);
+        if (isCrit) {
+          this.clang(t + 0.07, 1620, 0.6);
+          this.tone(t, 0.6, { freq: 60, freqEnd: 30, gain: 0.6 }); // 묵직한 울림
+          this.noise(t + 0.02, 0.5, { type: 'lowpass', freq: 900, freqEnd: 120, gain: 0.4, wet: 0.5 });
+        }
+        this.vibrate(isCrit ? [30, 30, 60] : 40);
+      }
+
+      // 적장의 반격에 내가 맞음 (더 둔하고 아픈 소리)
+      playHurt() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        this.impact(t, 1.2);
+        this.clang(t, 820, 0.5);
+        this.tone(t + 0.02, 0.35, { type: 'sawtooth', freq: 180, freqEnd: 70, gain: 0.12, lowpass: 700 });
+        this.vibrate([60, 40, 40]);
+      }
+
+      // 거북선 총통 일제 사격
+      playExplosion() {
+        if (!this.ready()) return;
+        const t0 = this.ctx.currentTime;
+        [0, 0.22, 0.38, 0.6].forEach((d, i) => {
+          const t = t0 + d;
+          const s = i === 0 ? 1.2 : 0.85;
+          this.noise(t, 0.015, { type: 'highpass', freq: 1500, gain: 0.8 * s }); // 발사 순간 "탕"
+          this.tone(t, 1.1, { freq: 95, freqEnd: 26, sweep: 0.7, gain: 1.0 * s });
+          this.noise(t, 1.6, { type: 'lowpass', freq: 3200, freqEnd: 70, q: 0.6, gain: 1.0 * s, wet: 0.55 });
+          // 파편 튀는 소리
+          for (let k = 0; k < 6; k++) {
+            this.noise(t + 0.08 + Math.random() * 0.6, 0.03, { type: 'bandpass', freq: 1500 + Math.random() * 4000, q: 3, gain: 0.25, wet: 0.3 });
+          }
+        });
+        // 한참 이어지는 우르릉
+        this.noise(t0 + 0.1, 2.6, { type: 'lowpass', freq: 220, freqEnd: 50, q: 0.5, gain: 0.7, attack: 0.3 });
+        this.vibrate([80, 60, 120, 60, 200]);
+      }
+
+      // 오답 (낮은 북소리 "둥… 둥")
+      playWrong() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        this.tone(t, 0.35, { freq: 120, freqEnd: 70, sweep: 0.15, gain: 0.55 });
+        this.tone(t + 0.16, 0.45, { freq: 100, freqEnd: 55, sweep: 0.2, gain: 0.5 });
+        this.tone(t, 0.4, { type: 'triangle', freq: 330, freqEnd: 220, gain: 0.08, lowpass: 1200 });
+      }
+
+      // 결투 시작 북 "둥! 둥! 두둥!"
+      playWarDrum() {
+        if (!this.ready()) return;
+        const t0 = this.ctx.currentTime;
+        [0, 0.38, 0.62, 0.76].forEach((d, i) => {
+          const t = t0 + d;
+          const s = i === 3 ? 1.15 : 0.9;
+          this.tone(t, 0.6, { freq: 95, freqEnd: 52, sweep: 0.25, gain: 0.85 * s, wet: 0.35 });
+          this.noise(t, 0.09, { type: 'lowpass', freq: 600, q: 0.7, gain: 0.5 * s });
+          this.noise(t, 0.02, { type: 'bandpass', freq: 1800, q: 1, gain: 0.25 });
+        });
+      }
+
+      playFanfare() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const notes = [523, 659, 784, 1046, 784, 1046];
+        const times = [0, 0.12, 0.24, 0.38, 0.56, 0.72];
+        notes.forEach((freq, i) => {
+          const last = i === notes.length - 1;
+          this.tone(t + times[i], last ? 1.0 : 0.3, { type: 'triangle', freq, gain: 0.2, wet: 0.4 });
+          this.tone(t + times[i], last ? 1.0 : 0.3, { type: 'sawtooth', freq: freq / 2, gain: 0.05, lowpass: 1800, wet: 0.3 });
+        });
+        this.clang(t + 0.72, 2100, 0.35); // 승리의 징
+      }
+
+      playLevelUp() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        [440, 554, 659, 880].forEach((f, i) => this.tone(t + i * 0.09, 0.35, { freq: f, gain: 0.22, wet: 0.4 }));
+      }
+
+      vibrate(pattern) {
+        try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
+    const sfx = new BattleAudio();
+
+    /* ========================================================================
+       2. TEXT-TO-SPEECH
+       ======================================================================== */
+    class BattleVoice {
+      constructor() {
+        this.enabled = true;
+      }
+      speak(text) {
+        if (!this.enabled || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ko-KR';
+        utter.rate = 1.0;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      }
+      stop() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+    }
+
+    const voice = new BattleVoice();
+
+    /* ========================================================================
+       3. STAGE BOSSES
+       ======================================================================== */
+    const STAGE_BOSSES = [
+      {
+        id: "wakizaka",
+        name: "왜장 와키자카",
+        title: "한산도 앞바다의 왜군 총사령관",
+        hp: 120,
+        taunt: "조선의 바다를 단숨에 집어삼키겠다!",
+        defeatMsg: "학익진에 포위되다니... 내 배가 침몰한다!",
+        category: "조선"
+      },
+      {
+        id: "kato",
+        name: "사무라이 대장 가토",
+        title: "호랑이를 잡으러 온 맹장",
+        hp: 140,
+        taunt: "나의 명검 카타나 앞을 가로막을 자 누구냐!",
+        defeatMsg: "조선의 의병과 승병들의 기백이 이토록 강할 줄이야!",
+        category: "조선"
+      },
+      {
+        id: "konishi",
+        name: "선봉장 고니시",
+        title: "평양성을 점령하려는 선봉 왜장",
+        hp: 150,
+        taunt: "역사 문제를 풀지 못하면 성문을 넘겨주지 않겠다!",
+        defeatMsg: "조선의 지혜와 역사 앞에 무릎을 꿇노라!",
+        category: "고조선/삼국"
+      },
+      {
+        id: "kurushima",
+        name: "해적 사령관 구루시마",
+        title: "울돌목 명량의 복수자",
+        hp: 160,
+        taunt: "단 13척의 배로 어찌 우리 133척 대함대를 막겠느냐!",
+        defeatMsg: "신에게는 아직 12척의 배가... 이순신 장군은 진정 불패인가!",
+        category: "남북국/고려"
+      },
+      {
+        id: "toyotomi_shadow",
+        name: "그림자 왜총대장",
+        title: "침략을 지휘하는 최종 흑막",
+        hp: 180,
+        taunt: "조선의 모든 찬란한 유물과 역사를 불태워 버리겠다!",
+        defeatMsg: "오천년 한국사의 위대한 영웅들이여... 패배를 인정한다!",
+        category: "근현대"
+      }
+    ];
+
+    /* ========================================================================
+       4. QUIZ DATABASE
+       ======================================================================== */
+    const RPG_QUESTIONS = [
+      // 1. 고조선 & 삼국 시대
+      {
+        category: "고조선/삼국",
+        question: "널리 인간을 이롭게 한다는 '홍익인간'의 뜻으로 우리나라 최초의 국가인 고조선을 세운 인물은 누구일까요?",
+        options: ["단군할아버지", "주몽", "박혁거세", "온조왕"],
+        correctIndex: 0,
+        hint: "'아름다운 이 땅에 금수강산에 단군할아버지가 터 잡으시고~' 노래 첫 구절을 떠올려 보세요!",
+        card: { id: "dangun", name: "단군할아버지", era: "고조선/삼국", icon: "👑", desc: "홍익인간의 뜻으로 고조선을 세운 민족의 시조" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "활을 아주 잘 쏘아 알에서 태어나 고구려를 세운 영웅의 이름은 무엇일까요?",
+        options: ["동명왕 주몽", "단군", "온조왕", "김유신"],
+        correctIndex: 0,
+        hint: "'알에서 나온 혁거세, 만주 벌판 달려라 광개토대왕, 백제 온조왕, 알로 낳은 주몽!'",
+        card: { id: "jumong", name: "동명왕 주몽", era: "고조선/삼국", icon: "🏹", desc: "뛰어난 활솜씨로 고구려를 건국한 시조" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "고구려의 광활한 만주 벌판을 넓게 개척하여 가장 큰 영토를 넓힌 고구려의 정복 군주는 누구일까요?",
+        options: ["광개토대왕", "장수왕", "근초고왕", "진흥왕"],
+        correctIndex: 0,
+        hint: "'만주 벌판 달려라 광개토대왕~' 비석으로도 큰 업적이 남아있어요!",
+        card: { id: "gwanggaeto", name: "광개토대왕", era: "고조선/삼국", icon: "🐎", desc: "만주 대륙을 호령하며 영토를 넓힌 정복 군주" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "신라 지증왕 때 나무 사자를 만들어 우산국(울릉도와 독도)을 신라 땅으로 복속시킨 명장은 누구일까요?",
+        options: ["이사부 장군", "김유신", "계백", "강감찬"],
+        correctIndex: 0,
+        hint: "'신라 장군 이사부, 지하에서 웃는다 독도는 우리 땅!' 노래를 기억해 보세요!",
+        card: { id: "isabu", name: "이사부 장군", era: "고조선/삼국", icon: "🦁", desc: "나무 사자를 이용해 우산국(독도·울릉도)을 신라로 편입" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "가난했지만 거문고로 떡방아 찧는 소리를 내어 아내를 위로했던 신라의 유명한 악사는 누구일까요?",
+        options: ["백결선생", "우륵", "왕산악", "박연"],
+        correctIndex: 0,
+        hint: "'거문고 보 백결선생~' 설날 떡을 찧지 못할 때 거문고로 떡방아 소리를 냈어요.",
+        card: { id: "baekgyeol", name: "백결선생", era: "고조선/삼국", icon: "🎵", desc: "거문고로 떡방아 소리를 내며 음악으로 마음을 달랜 악사" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "백제의 마지막 결전인 황산벌 전투에서 5천 결사대를 이끌고 신라군에 맞서 용감하게 싸운 백제의 충신은 누구일까요?",
+        options: ["계백 장군", "을지문덕", "성삼문", "의자왕"],
+        correctIndex: 0,
+        hint: "'싸움 잘하는 을지문덕, 삼국통일 김유신, 말 목 자른 김유신, 황산벌의 계백!'",
+        card: { id: "gyebaek", name: "계백 장군", era: "고조선/삼국", icon: "⚔️", desc: "황산벌에서 5천 결사대와 함께 장렬히 싸운 백제의 명장" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "황산벌 전투에서 신라군의 사기를 북돋우기 위해 단신으로 적진에 뛰어든 어린 신라 화랑은 누구일까요?",
+        options: ["관창", "사다함", "원술", "김유신"],
+        correctIndex: 0,
+        hint: "'황산벌의 계백, 맞서 싸운 관창~' 어린 나이에도 두려움 없이 적진으로 돌진했어요.",
+        card: { id: "gwanchang", name: "화랑 관창", era: "고조선/삼국", icon: "🛡️", desc: "어린 나이에 용감하게 전장에 나서 신라의 사기를 높인 화랑" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "삼국통일의 주역이며, 젊은 시절 술집으로 향하던 자신이 아끼는 말의 목을 베어 엄격하게 수양했던 신라의 장군은?",
+        options: ["김유신 장군", "김춘추", "이사부", "연개소문"],
+        correctIndex: 0,
+        hint: "'말 목 자른 김유신!' 화랑도를 이끌고 신라의 삼국통일을 완성했습니다.",
+        card: { id: "kimyushin", name: "김유신 장군", era: "고조선/삼국", icon: "🏇", desc: "신라의 삼국통일을 이끈 위대한 명장이자 화랑" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "신라 삼국통일을 완성하고 '내가 죽으면 동해의 용이 되어 왜구로부터 나라를 지키겠다'며 바다에 묻힌 임금님은?",
+        options: ["문무왕", "태종 무열왕", "진흥왕", "지증왕"],
+        correctIndex: 0,
+        hint: "경주 앞바다 바위섬에 '대왕암(문무대왕릉)'이 지금도 남아있어요!",
+        card: { id: "munmu", name: "문무대왕", era: "고조선/삼국", icon: "🌊", desc: "죽어서 바다의 용이 되어 나라를 지키고자 한 호국 군주" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "어두운 밤 동굴에서 시원하게 마신 물이 아침에 보니 해골물임을 알고 '모든 것은 마음에 달렸다'는 큰 깨달음을 얻은 신라 스님은?",
+        options: ["원효대사", "의상대사", "혜초", "자장율사"],
+        correctIndex: 0,
+        hint: "'해골물 원효대사~' 백성들에게 불교를 친근하게 노래로 널리 알리셨어요.",
+        card: { id: "wonhyo", name: "원효대사", era: "고조선/삼국", icon: "🧘", desc: "해골물의 깨달음으로 모든 것은 마음먹기에 달렸음을 가르친 스님" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "인도와 중앙아시아 여러 나라를 직접 걸어서 여행한 후 '왕오천축국전'이라는 세계적인 여행기를 쓴 신라의 스님은?",
+        options: ["혜초", "원효", "의상", "일연"],
+        correctIndex: 0,
+        hint: "'인도 다녀온 혜초~' 다섯 천축국(인도)을 두루 순례하고 기록을 남겼어요.",
+        card: { id: "hyecho", name: "혜초 스님", era: "고조선/삼국", icon: "📜", desc: "인도와 중앙아시아를 답사하고 왕오천축국전을 남긴 세계적 여행가" }
+      },
+      {
+        category: "고조선/삼국",
+        question: "완도에 '청해진'을 설치하여 신라, 당나라, 일본을 잇는 동아시아 바다를 호령한 '바다의 왕'은 누구일까요?",
+        options: ["장보고", "이사부", "이순신", "박위"],
+        correctIndex: 0,
+        hint: "'바다의 왕자 장보고~' 해적을 소탕하고 해상 무역을 지배했습니다.",
+        card: { id: "jangbogo", name: "장보고 대사", era: "고조선/삼국", icon: "⛵", desc: "완도 청해진을 중심으로 동아시아 해상 무역을 장악한 해상왕" }
+      },
+
+      // 2. 고려 시대
+      {
+        category: "남북국/고려",
+        question: "고구려의 기상을 이어받아 후삼국을 통일하고 '고려'를 세운 태조 임금님의 이름은 무엇일까요?",
+        options: ["왕건", "궁예", "견훤", "이성계"],
+        correctIndex: 0,
+        hint: "'발해 고왕 대조영, 고려 태조 왕건~' 송악(개성)을 도읍으로 삼았어요.",
+        card: { id: "wanggeon", name: "태조 왕건", era: "남북국/고려", icon: "🏯", desc: "후삼국을 통일하고 고려를 건국한 태조 임금" }
+      },
+      {
+        category: "남북국/고려",
+        question: "거란군이 80만 대군을 이끌고 쳐들어왔을 때, 피 한 방울 흘리지 않고 말솜씨(외교 담판)로 강동 6주를 얻어낸 고려의 명신은?",
+        options: ["서희", "강감찬", "윤관", "최영"],
+        correctIndex: 0,
+        hint: "'거란족 침입을 말로 물리친 서희의 담판!' 칼 대신 지혜로운 말로 영토를 얻었어요.",
+        card: { id: "seohee", name: "서희 외교관", era: "남북국/고려", icon: "🗣️", desc: "뛰어난 말솜씨와 외교 담판으로 강동 6주 영토를 되찾은 충신" }
+      },
+      {
+        category: "남북국/고려",
+        question: "거란의 3차 침략 때 귀주에서 거란 10만 대군을 크게 무찌른 '귀주대첩'의 고려 명장은 누구일까요?",
+        options: ["강감찬 장군", "을지문덕", "최영", "김부식"],
+        correctIndex: 0,
+        hint: "'귀주대첩 강감찬~' 쇠가죽으로 물을 막았다가 터뜨려 적을 물리쳤다는 이야기가 유명해요.",
+        card: { id: "ganggamchan", name: "강감찬 장군", era: "남북국/고려", icon: "⚡", desc: "귀주대첩에서 거란 대군을 물리치고 나라를 구한 고려의 명장" }
+      },
+      {
+        category: "남북국/고려",
+        question: "우리나라 최초로 화약과 화포를 직접 연구하고 발명하여 진포 앞바다에서 왜구를 섬멸한 고려의 과학자는?",
+        options: ["최무선", "장영실", "문익점", "이천"],
+        correctIndex: 0,
+        hint: "'화약 화포 최무선!' 진포대첩에서 화포를 사용하여 왜선 500여 척을 격침했어요.",
+        card: { id: "choimuseon", name: "최무선 장군", era: "남북국/고려", icon: "💣", desc: "화약을 국산화하고 화포 무기를 발명해 왜구를 격파한 선구자" }
+      },
+      {
+        category: "남북국/고려",
+        question: "원나라에 사신으로 갔다가 백성들이 따뜻한 옷을 입을 수 있도록 목화씨를 붓두껍에 숨겨 가져온 고려의 문신은?",
+        options: ["문익점", "정몽주", "이색", "최영"],
+        correctIndex: 0,
+        hint: "'목화씨 문익점!' 목화로 솜이불과 따뜻한 무명옷을 만들 수 있게 되었어요.",
+        card: { id: "munikjeom", name: "문익점", era: "남북국/고려", icon: "🌱", desc: "목화씨를 붓두껍에 숨겨와 백성들에게 따뜻한 솜옷을 선물한 위인" }
+      },
+      {
+        category: "남북국/고려",
+        question: "'이 몸이 죽고 죽어 일백 번 고쳐 죽어...'라는 '단심가'를 남기며 선죽교에서 끝까지 고려를 지킨 충신은?",
+        options: ["정몽주", "정도전", "이방원", "하륜"],
+        correctIndex: 0,
+        hint: "'포은 정몽주 단심가!' 끝까지 변치 않는 충성을 노래하고 선죽교에서 순절했어요.",
+        card: { id: "jeongmongju", name: "정몽주", era: "남북국/고려", icon: "🩸", desc: "단심가를 지으며 끝까지 고려 왕조에 대한 충절을 지킨 충신" }
+      },
+      {
+        category: "남북국/고려",
+        question: "'황금 보기를 돌같이 하라'는 아버지의 가르침을 평생 가슴에 품고 청렴하게 나라를 지킨 고려 말의 명장은?",
+        options: ["최영 장군", "이성계", "최무선", "강감찬"],
+        correctIndex: 0,
+        hint: "'황금을 보기를 돌같이 하라 최영 장군의 말씀이네~'",
+        card: { id: "choiyoung", name: "최영 장군", era: "남북국/고려", icon: "🛡️", desc: "황금 보기를 돌같이 하며 고려를 위해 평생을 바친 명장" }
+      },
+      {
+        category: "남북국/고려",
+        question: "단군 신화부터 삼국의 신비한 이야기들을 한데 모아 '삼국유사'라는 소중한 역사책을 지은 고려의 스님은?",
+        options: ["일연 스님", "원효", "의상", "김부식"],
+        correctIndex: 0,
+        hint: "'삼국사기 김부식, 삼국유사 일연 스님~'",
+        card: { id: "ilyeon", name: "일연 스님", era: "남북국/고려", icon: "📖", desc: "단군 신화와 민족의 고유 설화를 담은 삼국유사를 저술" }
+      },
+
+      // 3. 조선 시대
+      {
+        category: "조선",
+        question: "백성들이 글을 쉽게 읽고 쓰게 하기 위해 1443년 '훈민정음(한글)'을 창제하신 조선의 가장 위대한 성군은 누구일까요?",
+        options: ["세종대왕", "태종", "정조", "영조"],
+        correctIndex: 0,
+        hint: "'나랏말싸미 듕귁에 달아... 만원 지폐의 주인공이신 세종대왕!'",
+        card: { id: "sejong", name: "세종대왕", era: "조선", icon: "👑", desc: "훈민정음을 창제하고 찬란한 문화와 과학을 꽃피운 위대한 성군" }
+      },
+      {
+        category: "조선",
+        question: "세종대왕의 총애를 받아 측우기, 해시계(앙부일구), 물시계(자격루)를 발명한 조선 최고의 천재 과학자는?",
+        options: ["장영실", "최무선", "이천", "정약용"],
+        correctIndex: 0,
+        hint: "'과학자 장영실!' 노비 출신이었지만 뛰어난 재능으로 종3품 벼슬까지 올랐어요.",
+        card: { id: "jangyeongsil", name: "장영실", era: "조선", icon: "🕰️", desc: "자격루, 측우기, 앙부일구를 제작한 조선 최고의 천재 과학자" }
+      },
+      {
+        category: "조선",
+        question: "임진왜란 때 한산도대첩, 명량대첩 등 23번 싸워 23번 모두 이긴 불패의 수군 명장은 누구일까요?",
+        options: ["이순신 장군", "권율", "곽재우", "원균"],
+        correctIndex: 0,
+        hint: "'나의 죽음을 적에게 알리지 마라!' 거북선을 이끌고 조선의 바다를 지켰습니다.",
+        card: { id: "leesoonsin", name: "이순신 장군", era: "조선", icon: "🐢", desc: "거북선과 학익진으로 조선 바다를 수호한 구국의 성웅" }
+      },
+      {
+        category: "조선",
+        question: "임진왜란 행주산성 전투에서 부녀자들의 치마에 돌을 날라 왜군을 대파한 '행주대첩'의 명장은 누구일까요?",
+        options: ["권율 장군", "이순신", "김시민", "유성룡"],
+        correctIndex: 0,
+        hint: "'행주치마 권율!' 행주산성에서 왜군 대군을 상대로 통쾌한 승리를 거두었어요.",
+        card: { id: "kwonyul", name: "권율 장군", era: "조선", icon: "⛰️", desc: "행주산성에서 왜군을 격퇴하고 행주대첩을 승리로 이끈 명장" }
+      },
+      {
+        category: "조선",
+        question: "임진왜란이 일어나자 붉은 옷을 입고 전국 최초로 의병을 일으켜 게릴라 전술로 왜군을 혼내준 '홍의장군'은?",
+        options: ["곽재우", "조헌", "고경명", "사명대사"],
+        correctIndex: 0,
+        hint: "'붉은 옷의 홍의장군 곽재우!' 백마를 타고 붉은 옷을 입어 왜군들이 두려워했어요.",
+        card: { id: "gwakjaewoo", name: "홍의장군 곽재우", era: "조선", icon: "🔴", desc: "붉은 옷을 입고 왜적을 무찌른 임진왜란 최초의 의병장" }
+      },
+      {
+        category: "조선",
+        question: "진주성이 함락된 뒤 왜장을 남강 절벽(의암)으로 유인해 열 손가락에 가락지를 끼고 함께 강물로 뛰어든 의로운 여인은?",
+        options: ["논개", "신사임당", "황진이", "김만덕"],
+        correctIndex: 0,
+        hint: "'진주 남강의 의기 논개!' 왜장을 껴안고 남강에 뛰어들어 조선의 절개를 보여주었어요.",
+        card: { id: "nongae", name: "의기 논개", era: "조선", icon: "💍", desc: "왜장을 끌어안고 남강에 투신하여 절개를 지킨 애국 여인" }
+      },
+      {
+        category: "조선",
+        question: "임진왜란의 참혹했던 전란을 반성하고 대비하자는 뜻으로 징비록(懲毖錄)을 쓴 조선의 영의정은 누구일까요?",
+        options: ["류성룡", "이원익", "이덕형", "이항복"],
+        correctIndex: 0,
+        hint: "'오성과 한음의 친구이자 서애 류성룡!' 이순신과 권율 장군을 적극 천거한 정승입니다.",
+        card: { id: "ryuseongryong", name: "류성룡", era: "조선", icon: "📚", desc: "이순신을 천거하고 임진왜란의 기록인 '징비록'을 남긴 재상" }
+      },
+      {
+        category: "조선",
+        question: "우리나라 땅에서 나는 약초로 백성들의 병을 치료할 수 있도록 세계기록유산인 의학서 '동의보감'을 지은 명의는?",
+        options: ["허준", "이제마", "정약용", "지석영"],
+        correctIndex: 0,
+        hint: "'동의보감 명의 허준!' 동양 의학의 보물인 동의보감을 완성했어요.",
+        card: { id: "heojun", name: "구암 허준", era: "조선", icon: "🌿", desc: "동의보감을 집대성하여 백성의 생명을 구한 조선의 명의" }
+      },
+      {
+        category: "조선",
+        question: "우리나라 팔도강산을 발로 직접 누비며 가장 정밀하고 실용적인 목판 지도인 '대동여지도'를 만든 지리학자는?",
+        options: ["김정호", "정철", "김홍도", "신윤복"],
+        correctIndex: 0,
+        hint: "'대동여지도 지도장이 고산자 김정호!' 백성들이 쉽게 볼 수 있도록 책처럼 접을 수 있게 만들었어요.",
+        card: { id: "kimjeongho", name: "고산자 김정호", era: "조선", icon: "🗺️", desc: "백두산에서 한라산까지 정밀한 대동여지도를 완성한 지리학자" }
+      },
+      {
+        category: "조선",
+        question: "정조 임금의 명으로 수원 화성을 설계하고, 무거운 돌을 쉽게 들어 올리는 '거중기'를 발명한 실학자는 누구일까요?",
+        options: ["정약용", "박지원", "박제가", "홍대용"],
+        correctIndex: 0,
+        hint: "'목민심서 거중기 다산 정약용!' 실용적인 학문으로 백성의 삶을 이롭게 했습니다.",
+        card: { id: "jeongyakyong", name: "다산 정약용", era: "조선", icon: "🏗️", desc: "거중기를 발명하고 수원화성을 설계한 조선 최고의 실학자" }
+      },
+      {
+        category: "조선",
+        question: "씨름, 서당, 대장간 등 서민들의 생생하고 정겨운 삶의 모습을 해학적인 풍속화로 남긴 조선 최고의 화가는?",
+        options: ["단원 김홍도", "혜원 신윤복", "장승업", "안견"],
+        correctIndex: 0,
+        hint: "'씨름도 단원 김홍도!' 씨름판에서 엿을 파는 엿장수와 훈장님께 혼나는 학동을 그렸어요.",
+        card: { id: "kimhongdo", name: "단원 김홍도", era: "조선", icon: "🎨", desc: "조선 백성들의 정겨운 일상을 생동감 있게 담아낸 풍속화의 거장" }
+      },
+      {
+        category: "조선",
+        question: "풀과 곤충을 관찰하여 그린 '초충도'로 유명하며, 현모양처이자 율곡 이이의 어머니인 여류 예술가는 누구일까요?",
+        options: ["신사임당", "허난설헌", "논개", "김만덕"],
+        correctIndex: 0,
+        hint: "5만원권 지폐의 주인공이신 신사임당!",
+        card: { id: "saimdang", name: "신사임당", era: "조선", icon: "🌺", desc: "뛰어난 그림과 서예 실력을 갖춘 예술가이자 율곡 이이의 어머니" }
+      },
+      {
+        category: "조선",
+        question: "불을 끄고 어머니는 떡을 썰고, 자신은 붓으로 글씨를 써서 명필이 된 조선 최고의 서예가는 누구일까요?",
+        options: ["한석봉 (한호)", "김정희", "안평대군", "이황"],
+        correctIndex: 0,
+        hint: "'나는 떡을 썰 터이니 너는 글을 쓰거라!' 한석봉의 어머니 일화가 유명해요.",
+        card: { id: "hanseokbong", name: "한석봉", era: "조선", icon: "🖌️", desc: "피나는 수련으로 명필의 경지에 오른 조선 최고의 서예가" }
+      },
+      {
+        category: "조선",
+        question: "제주도에 큰 흉년이 들었을 때, 전 재산으로 쌀을 사들여 굶주린 제주 백성들을 살려낸 의로운 여성 상인은?",
+        options: ["만덕 (김만덕)", "논개", "신사임당", "바리데기"],
+        correctIndex: 0,
+        hint: "'제주 의녀 김만덕!' 정조 임금도 그녀의 선행에 감동해 벼슬을 내리고 금강산 구경을 허락했어요.",
+        card: { id: "kimmandeok", name: "의녀 김만덕", era: "조선", icon: "🍚", desc: "전 재산을 털어 굶주린 제주 백성을 살려낸 위대한 여성 자선가" }
+      },
+
+      // 4. 근현대 & 독립운동
+      {
+        category: "근현대",
+        question: "1909년 중국 하얼빈역에서 침략의 원흉 이토 히로부미를 저격하여 민족의 자주독립 의지를 세계에 알린 의사는?",
+        options: ["안중근 의사", "윤봉길", "이봉창", "김구"],
+        correctIndex: 0,
+        hint: "'단지동맹'으로 손가락을 자르고 대한독립만세를 외친 안중근 의사!",
+        card: { id: "ahnjoonggun", name: "안중근 의사", era: "근현대", icon: "🎯", desc: "하얼빈역에서 침략의 원흉을 저격하고 당당히 순국한 독립 영웅" }
+      },
+      {
+        category: "근현대",
+        question: "1932년 상하이 훙커우 공원에서 물통과 도시락 모양 폭탄을 던져 일제 침략 군벌들을 처단한 청년 의사는?",
+        options: ["윤봉길 의사", "이봉창", "안중근", "나석주"],
+        correctIndex: 0,
+        hint: "'나에게는 아직 1시간의 청춘이 남아있소!' 김구 선생님과 시계를 바꾸었던 일화가 유명해요.",
+        card: { id: "yunbonggil", name: "윤봉길 의사", era: "근현대", icon: "🍱", desc: "상하이 훙커우 공원에서 도시락 폭탄 의거를 펼친 매헌 윤봉길" }
+      },
+      {
+        category: "근현대",
+        question: "1919년 3·1 만세운동 때 아우내 장터에서 태극기를 나누어 주며 죽음을 두려워 않고 독립만세를 외친 열사는?",
+        options: ["유관순 열사", "남자현", "박차정", "권기옥"],
+        correctIndex: 0,
+        hint: "'나라에 바칠 목숨이 오직 하나밖에 없는 것이 안타깝다' 천안 아우내 장터의 유관순 누나!",
+        card: { id: "yugwansun", name: "유관순 열사", era: "근현대", icon: "🇰🇷", desc: "아우내 장터에서 앞장서서 독립만세를 외친 3·1 운동의 꽃" }
+      },
+      {
+        category: "근현대",
+        question: "대한민국 임시정부의 주석으로 독립운동을 이끌고 '나의 소원은 오직 대한민국의 완전한 자주독립'이라 외친 지도자는?",
+        options: ["백범 김구", "안창호", "이승만", "신채호"],
+        correctIndex: 0,
+        hint: "'백범일지'를 쓰시고 한인애국단을 조직하신 백범 김구 선생님!",
+        card: { id: "kimgu", name: "백범 김구", era: "근현대", icon: "👓", desc: "대한민국 임시정부를 이끌며 평생을 조국 독립에 바친 민족의 지도자" }
+      },
+      {
+        category: "근현대",
+        question: "청산리 계곡에서 일본군 대부대를 상대로 독립군 역사상 가장 위대한 대승을 거둔 '청산리대첩'의 총사령관은?",
+        options: ["김좌진 장군", "홍범도", "이범석", "안중근"],
+        correctIndex: 0,
+        hint: "'북로군정서 총사령관 백야 김좌진 장군!' 청산리 대첩을 이끌었습니다.",
+        card: { id: "kimjwajin", name: "김좌진 장군", era: "근현대", icon: "⭐", desc: "청산리대첩에서 일본군을 대파한 북로군정서 독립군 총사령관" }
+      },
+      {
+        category: "근현대",
+        question: "봉오동 골짜기로 일본군을 유인해 통쾌한 승리를 거둔 '봉오동대첩'의 영웅이자 대한독립군 총사령관은?",
+        options: ["홍범도 장군", "김좌진", "지청천", "양세봉"],
+        correctIndex: 0,
+        hint: "'날으는 홍범도 장군!' 봉오동 전투의 위대한 영웅입니다.",
+        card: { id: "hongbeomdo", name: "홍범도 장군", era: "근현대", icon: "🎖️", desc: "봉오동 전투에서 독립군 최초의 전면전 대승을 거둔 명장" }
+      },
+      {
+        category: "근현대",
+        question: "'어린이는 어른보다 한 시대 새로운 사람입니다'라며 5월 5일 어린이날을 처음 만드신 아동문학가는?",
+        options: ["방정환", "이석영", "주시경", "최남선"],
+        correctIndex: 0,
+        hint: "'소파 방정환 선생님!' 어린이라는 아름다운 말을 널리 퍼뜨렸어요.",
+        card: { id: "bangjeonghwan", name: "소파 방정환", era: "근현대", icon: "🎈", desc: "어린이날을 만들고 어린이의 인권과 꿈을 키워준 어린이의 벗" }
+      },
+      {
+        category: "근현대",
+        question: "'죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를...' 별 헤는 밤, 서시를 쓴 순수하고 아름다운 청년 시인은?",
+        options: ["윤동주 시인", "이육사", "김소월", "한용운"],
+        correctIndex: 0,
+        hint: "'하늘과 바람과 별과 시!' 어둠 속에서도 순결한 양심으로 시를 썼어요.",
+        card: { id: "yundongju", name: "윤동주 시인", era: "근현대", icon: "⭐", desc: "서시와 별 헤는 밤을 남기며 암흑기에도 순수한 양심을 지킨 시인" }
+      },
+      {
+        category: "근현대",
+        question: "일제강점기 1936년 베를린 올림픽 마라톤에서 우승했지만, 시상대에서 월계수 나무로 일장기를 가렸던 마라톤 영웅은?",
+        options: ["손기정 선수", "남승룡", "황영조", "서윤복"],
+        correctIndex: 0,
+        hint: "올림픽 마라톤에서 세계 신기록으로 우승했던 손기정 선수!",
+        card: { id: "sonkijeong", name: "손기정 선수", era: "근현대", icon: "🏃", desc: "베를린 올림픽 마라톤을 제패해 민족의 자긍심을 드높인 영웅" }
+      },
+
+      // 5. 역사 유물 & 문화재
+      {
+        category: "문화재",
+        question: "신라 선덕여왕 때 경주에 세워진 것으로, 동양에서 가장 오래된 하늘의 별과 달을 관측하던 천문대는?",
+        options: ["첨성대", "다보탑", "석가탑", "석굴암"],
+        correctIndex: 0,
+        hint: "병 모양의 돌탑으로 365개의 돌을 쌓아 만든 국보입니다!",
+        card: { id: "chomseongdae", name: "첨성대", era: "문화재", icon: "🔭", desc: "신라 선덕여왕 때 별과 우주를 관측하기 위해 지은 동양 최고의 천문대" }
+      },
+      {
+        category: "문화재",
+        question: "임진왜란 때 왜선의 포탄을 튕겨내고 용머리에서 불과 대포를 뿜으며 돌격한 이순신 장군의 철갑 전함은?",
+        options: ["거북선 (귀선)", "판옥선", "협선", "병선"],
+        correctIndex: 0,
+        hint: "등에 날카로운 쇠송곳을 꽂아 왜군이 올라타지 못하게 만든 무적의 거북이 배!",
+        card: { id: "geobukseon", name: "거북선", era: "문화재", icon: "🐢", desc: "용머리 함포와 철갑 지붕으로 왜선을 압도한 무적의 돌격함" }
+      },
+      {
+        category: "문화재",
+        question: "세종대왕 때 비가 내린 양을 정확하게 재기 위해 장영실 등이 만든 세계 최초의 우량 측정 기구는?",
+        options: ["측우기", "자격루", "앙부일구", "혼천의"],
+        correctIndex: 0,
+        hint: "원통형 그릇에 빗물을 받아 깊이를 쟀어요. 서양보다 약 200년 앞섰습니다!",
+        card: { id: "cheukwoogi", name: "측우기", era: "문화재", icon: "🌧️", desc: "세계 최초로 강우량을 과학적으로 측정했던 조선의 발명품" }
+      },
+      {
+        category: "문화재",
+        question: "가마솥 모양의 오목한 판에 영침(바늘) 그림자로 시각과 계절을 알 수 있게 만든 조선의 해시계는?",
+        options: ["앙부일구", "자격루", "일성정시의", "규표"],
+        correctIndex: 0,
+        hint: "글을 모르는 백성들을 위해 12지신 동물 그림을 그려 넣었어요!",
+        card: { id: "angbuilgu", name: "앙부일구", era: "문화재", icon: "☀️", desc: "백성 누구나 시간을 쉽게 알 수 있도록 동물 그림을 새긴 가마솥 해시계" }
+      },
+      {
+        category: "문화재",
+        question: "서양의 구텐베르크 성서보다 무려 78년이나 앞서 우리나라 고려에서 찍어낸 '세계에서 가장 오래된 금속활자본'은?",
+        options: ["직지심체요절", "무구정광대다라니경", "팔만대장경", "훈민정음"],
+        correctIndex: 0,
+        hint: "청주 흥덕사에서 인쇄된 금속 활자 인쇄본으로 유네스코 세계기록유산이에요!",
+        card: { id: "jikji", name: "직지심체요절", era: "문화재", icon: "🔤", desc: "서양보다 훨씬 앞선 인쇄 기술을 증명하는 현존 세계 최고 금속활자본" }
+      },
+      {
+        category: "문화재",
+        question: "몽골의 침략을 부처님의 힘으로 물리치고자 고려 백성들이 정성을 다해 8만 장이 넘는 나무판에 새긴 보물은?",
+        options: ["팔만대장경", "조선왕조실록", "삼국유사", "동의보감"],
+        correctIndex: 0,
+        hint: "합천 해인사 장경판전에 지금까지 한 글자도 썩지 않고 온전히 보존되어 있어요!",
+        card: { id: "palman", name: "팔만대장경", era: "문화재", icon: "🪵", desc: "나라의 위기를 극복하고자 고려의 온 정성을 다해 판각한 호국 문화재" }
+      },
+      {
+        category: "문화재",
+        question: "방바닥 아래로 불길과 연기가 지나가며 구들장을 데워 추운 겨울을 따뜻하게 지낼 수 있게 만든 고유 난방 방식은?",
+        options: ["온돌 (구들장)", "벽난로", "화로", "온풍기"],
+        correctIndex: 0,
+        hint: "우리나라 조상들의 과학적인 지혜가 담긴 바닥 난방 문화예요!",
+        card: { id: "ondol", name: "전통 온돌", era: "문화재", icon: "🔥", desc: "연기와 열기를 이용해 방바닥을 은은하게 데우는 과학적인 난방 방식" }
+      },
+      {
+        category: "문화재",
+        question: "조선 시대 태조부터 철종까지 472년간의 왕실과 나라의 모든 일을 매일매일 기록한 방대한 기록유산은?",
+        options: ["조선왕조실록", "승정원일기", "일성록", "비변사등록"],
+        correctIndex: 0,
+        hint: "왕조차 함부로 볼 수 없을 정도로 사관들이 엄격하고 공정하게 기록했어요!",
+        card: { id: "sillok", name: "조선왕조실록", era: "문화재", icon: "📚", desc: "세계기록유산에 등재된 500년 조선의 방대하고 정직한 역사 기록" }
+      }
+    ];
+
+    /* ========================================================================
+       5. BATTLE RPG ENGINE
+       ======================================================================== */
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+    class BattleRPG {
+      constructor() {
+        this.player = {
+          level: 1,
+          exp: 0,
+          maxExp: 100,
+          hp: 100,
+          maxHp: 100,
+          atk: 40,
+          skillCombo: 0,
+        };
+
+        this.enemy = { data: null, hp: 120, maxHp: 120 };
+
+        this.battleMode = 'story';
+        this.currentBossIndex = 0;
+        this.currentQuestion = null;
+        this.usedQuestions = new Set();
+        this.collectedCards = new Set();
+        this.currentScreen = null;
+        this.screenToken = 0;
+        this.busy = false;
+
+        this.cacheDom();
+        this.currentScreen = this.screenTitle;
+        this.bindEvents();
+        this.loadSavedCards();
+        this.updatePlayerHUD();
+      }
+
+      cacheDom() {
+        const $ = (id) => document.getElementById(id);
+        this.screenTitle = $('screen-title');
+        this.screenBattle = $('screen-battle');
+        this.screenVictory = $('screen-victory');
+        this.screenDefeat = $('screen-defeat');
+        this.sceneFade = $('scene-fade');
+
+        this.koreanGeneralActor = $('korean-general-actor');
+        this.japaneseGeneralActor = $('japanese-general-actor');
+        this.krBody = $('kr-body');
+        this.jpBody = $('jp-body');
+        this.krSlashArc = $('kr-slash-arc');
+        this.jpSlashArc = $('jp-slash-arc');
+        this.clashCenterFlash = $('clash-center-flash');
+        this.cutinOverlay = $('cutin-overlay');
+        this.hitFlash = $('hit-flash');
+
+        this.hudLevelBadge = $('hud-level-badge');
+        this.hudPlayerTitle = $('hud-player-title');
+        this.hudExpBar = $('hud-exp-bar');
+        this.hudStageName = $('hud-stage-name');
+        this.hudStageTitleText = $('hud-stage-title-text');
+        this.btnSoundBgm = $('btn-sound-bgm');
+        this.btnSoundTts = $('btn-sound-tts');
+        this.btnOpenDex = $('btn-open-dex');
+        this.dexCollectedBadge = $('dex-collected-badge');
+
+        this.battleField = $('battle-field');
+        this.heroHpBar = $('hero-hp-bar');
+        this.heroHpTrail = $('hero-hp-trail');
+        this.heroHpText = $('hero-hp-text');
+        this.heroSkillBar = $('hero-skill-bar');
+        this.heroSkillText = $('hero-skill-text');
+        this.comboBadge = $('combo-badge');
+
+        this.enemyName = $('enemy-name');
+        this.enemyHpBar = $('enemy-hp-bar');
+        this.enemyHpTrail = $('enemy-hp-trail');
+        this.enemyHpText = $('enemy-hp-text');
+        this.enemyLevelTag = $('enemy-level-tag');
+        this.enemySpeechTag = $('enemy-speech-tag');
+
+        this.quizBody = $('quiz-body');
+        this.quizEraTag = $('quiz-era-tag');
+        this.btnBattleRead = $('btn-battle-read');
+        this.battleQuestionText = $('battle-question-text');
+        this.battleHintBox = $('battle-hint-box');
+        this.battleHintText = $('battle-hint-text');
+        this.battleOptionsGrid = $('battle-options-grid');
+        this.btnRequestHint = $('btn-request-hint');
+        this.btnUseUltimate = $('btn-use-ultimate');
+        this.btnRetreat = $('btn-retreat');
+
+        this.victoryTitle = $('victory-title');
+        this.victoryDesc = $('victory-desc');
+        this.victoryCardBox = $('victory-card-box');
+        this.victoryCardIcon = $('victory-card-icon');
+        this.victoryCardName = $('victory-card-name');
+        this.victoryCardEra = $('victory-card-era');
+        this.victoryExpGain = $('victory-exp-gain');
+        this.btnNextBattle = $('btn-next-battle');
+        this.btnViewDexFromWin = $('btn-view-dex-from-win');
+
+        this.btnRetryBattle = $('btn-retry-battle');
+
+        this.modalDex = $('modal-dex');
+        this.dexPanel = $('dex-panel');
+        this.btnCloseDex = $('btn-close-dex');
+        this.btnDexOk = $('btn-dex-ok');
+        this.dexSearch = $('dex-search');
+        this.dexFilter = $('dex-filter');
+        this.dexGrid = $('dex-grid');
+        this.dexRatioText = $('dex-ratio-text');
+
+        this.btnStartBattle = $('btn-start-battle');
+        this.btnStartBossRush = $('btn-start-boss-rush');
+      }
+
+      bindEvents() {
+        this.btnStartBattle.addEventListener('click', () => {
+          sfx.playClick();
+          this.battleMode = 'story';
+          this.currentBossIndex = 0;
+          this.initBattle(STAGE_BOSSES[0]);
+        });
+
+        this.btnStartBossRush.addEventListener('click', () => {
+          sfx.playClick();
+          this.battleMode = 'boss_rush';
+          this.initBattle(STAGE_BOSSES[Math.floor(Math.random() * STAGE_BOSSES.length)]);
+        });
+
+        this.btnBattleRead.addEventListener('click', () => {
+          sfx.playClick();
+          if (this.currentQuestion) voice.speak(this.currentQuestion.question);
+        });
+
+        this.btnRequestHint.addEventListener('click', () => {
+          sfx.playClick();
+          if (this.currentQuestion) {
+            this.battleHintBox.classList.remove('hidden');
+            this.battleHintBox.classList.remove('opt-in');
+            void this.battleHintBox.offsetWidth;
+            this.battleHintBox.classList.add('opt-in');
+            voice.speak("호치의 힌트! " + this.currentQuestion.hint);
+          }
+        });
+
+        this.btnUseUltimate.addEventListener('click', () => {
+          if (this.player.skillCombo >= 3 && !this.busy) this.executeTurtleUltimate();
+        });
+
+        this.btnRetreat.addEventListener('click', () => {
+          sfx.playClick();
+          this.showScreen(this.screenTitle);
+        });
+
+        this.btnNextBattle.addEventListener('click', () => {
+          sfx.playClick();
+          if (this.battleMode === 'story') {
+            this.currentBossIndex = (this.currentBossIndex + 1) % STAGE_BOSSES.length;
+            this.initBattle(STAGE_BOSSES[this.currentBossIndex]);
+          } else {
+            this.initBattle(STAGE_BOSSES[Math.floor(Math.random() * STAGE_BOSSES.length)]);
+          }
+        });
+
+        this.btnViewDexFromWin.addEventListener('click', () => {
+          sfx.playClick();
+          this.openDex();
+        });
+
+        this.btnRetryBattle.addEventListener('click', () => {
+          sfx.playClick();
+          this.player.hp = this.player.maxHp;
+          this.player.skillCombo = 0;
+          this.updateSkillGauge();
+          this.initBattle(this.enemy.data);
+        });
+
+        this.btnSoundBgm.addEventListener('click', () => {
+          sfx.enabled = !sfx.enabled;
+          this.btnSoundBgm.textContent = sfx.enabled ? '🔊' : '🔇';
+          if (sfx.enabled) sfx.playClick();
+        });
+
+        this.btnSoundTts.addEventListener('click', () => {
+          voice.enabled = !voice.enabled;
+          this.btnSoundTts.textContent = voice.enabled ? '🗣️' : '🤐';
+          if (!voice.enabled) voice.stop();
+          else voice.speak("음성 안내를 켰습니다!");
+        });
+
+        this.btnOpenDex.addEventListener('click', () => { sfx.playClick(); this.openDex(); });
+        this.btnCloseDex.addEventListener('click', () => this.closeDex());
+        this.btnDexOk.addEventListener('click', () => this.closeDex());
+        this.modalDex.addEventListener('click', (e) => { if (e.target === this.modalDex) this.closeDex(); });
+
+        this.dexSearch.addEventListener('input', () => this.renderDex());
+        this.dexFilter.addEventListener('change', () => this.renderDex());
+      }
+
+      // 화면 전환: 현재 화면이 흐려지며 사라지고, 다음 화면이 아래에서 부드럽게 올라옴
+      showScreen(target) {
+        voice.stop();
+        const token = ++this.screenToken;
+        const from = this.currentScreen;
+        this.currentScreen = target;
+
+        const reveal = () => {
+          if (token !== this.screenToken) return;
+          [this.screenTitle, this.screenBattle, this.screenVictory, this.screenDefeat].forEach(s => {
+            s.classList.add('hidden');
+            s.classList.remove('screen-leave', 'screen-enter');
+          });
+          target.classList.remove('hidden');
+          void target.offsetWidth;
+          target.classList.add('screen-enter');
+          this.hudStageName.classList.toggle('hidden', target !== this.screenBattle);
+          this.sceneFade.classList.remove('on');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        if (from && from !== target && !from.classList.contains('hidden')) {
+          from.classList.remove('screen-enter');
+          from.classList.add('screen-leave');
+          this.sceneFade.classList.add('on');
+          setTimeout(reveal, 280);
+        } else {
+          reveal();
+        }
+      }
+
+      initBattle(bossData) {
+        this.enemy.data = bossData;
+        this.enemy.maxHp = bossData.hp;
+        this.enemy.hp = bossData.hp;
+        this.busy = false;
+
+        if (this.player.hp <= 0) this.player.hp = this.player.maxHp;
+
+        this.enemyName.textContent = bossData.name;
+        this.enemySpeechTag.textContent = `"${bossData.taunt}"`;
+        this.hudStageTitleText.textContent = `${bossData.title}`;
+
+        // 새 전투는 체력 바가 꽉 찬 상태에서 바로 시작 (잔상 없이)
+        this.setBar(this.enemyHpBar, this.enemyHpTrail, 100, true);
+        this.setBar(this.heroHpBar, this.heroHpTrail, (this.player.hp / this.player.maxHp) * 100, true);
+        this.updateCombatHUD();
+
+        // 문제 카드는 잠시 비워 두기
+        this.battleQuestionText.textContent = '적장이 문제를 준비하고 있어요...';
+        this.battleOptionsGrid.innerHTML = '';
+        this.battleHintBox.classList.add('hidden');
+
+        this.showScreen(this.screenBattle);
+        setTimeout(() => sfx.playWarDrum(), 250);
+
+        voice.speak(`왜장 ${bossData.name}과의 결투입니다! ${bossData.taunt}`);
+
+        setTimeout(() => this.pickNextQuestion(), 1400);
+      }
+
+      pickNextQuestion() {
+        if (this.currentScreen !== this.screenBattle) return;
+        let pool = RPG_QUESTIONS;
+        if (this.enemy.data && this.enemy.data.category && this.battleMode === 'story') {
+          const catPool = RPG_QUESTIONS.filter(q => q.category === this.enemy.data.category);
+          if (catPool.length > 0) pool = catPool;
+        }
+
+        let candidate = pool.find(q => !this.usedQuestions.has(q.question));
+        if (!candidate) {
+          this.usedQuestions.clear();
+          candidate = pool[Math.floor(Math.random() * pool.length)];
+        }
+        this.usedQuestions.add(candidate.question);
+        this.currentQuestion = candidate;
+
+        // 이전 문제가 옆으로 빠지고, 새 문제가 들어오기
+        this.quizBody.classList.remove('quiz-in');
+        this.quizBody.classList.add('quiz-out');
+        setTimeout(() => {
+          this.quizBody.classList.remove('quiz-out');
+          this.renderQuestionCard();
+          void this.quizBody.offsetWidth;
+          this.quizBody.classList.add('quiz-in');
+          this.busy = false;
+        }, 220);
+      }
+
+      renderQuestionCard() {
+        const q = this.currentQuestion;
+        this.quizEraTag.textContent = q.category;
+        this.battleQuestionText.textContent = q.question;
+        this.battleHintText.textContent = q.hint;
+        this.battleHintBox.classList.add('hidden');
+
+        this.battleOptionsGrid.innerHTML = '';
+
+        const choices = q.options.map((optText, index) => ({
+          text: optText,
+          isCorrect: index === q.correctIndex
+        })).sort(() => Math.random() - 0.5);
+
+        choices.forEach((c, i) => {
+          const btn = document.createElement('button');
+          btn.className = "opt-in flex items-center gap-2 p-3 bg-white hover:bg-amber-100 border-2 border-amber-300 rounded-2xl shadow hover:shadow-md transition-colors active:scale-95 text-left";
+          btn.style.animationDelay = `${120 + i * 70}ms`;
+          btn.innerHTML = `
+            <span class="w-7 h-7 rounded-xl bg-amber-500 text-white font-jua text-xs flex items-center justify-center flex-shrink-0 shadow">⚔️</span>
+            <span class="text-sm sm:text-base font-bold text-stone-900"></span>
+          `;
+          btn.lastElementChild.textContent = c.text;
+          btn.addEventListener('click', () => this.handleCombatChoice(c, btn));
+          this.battleOptionsGrid.appendChild(btn);
+        });
+
+        voice.speak(q.question);
+      }
+
+      // 몸통에 애니메이션 한 번 재생 (대기 숨쉬기는 바깥에서 계속됨)
+      playAnim(el, cls, ms) {
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), ms);
+      }
+
+      flashHit(side) {
+        this.hitFlash.style.setProperty('--fx', side === 'right' ? '75%' : '25%');
+        this.playAnim(this.hitFlash, 'go', 300);
+      }
+
+      handleCombatChoice(choice, btn) {
+        if (this.busy) return;
+        this.busy = true;
+        const allBtns = this.battleOptionsGrid.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (choice.isCorrect) {
+          btn.classList.add('bg-emerald-100', 'border-emerald-500', 'ring-4', 'ring-emerald-300');
+          this.player.skillCombo++;
+          this.updateSkillGauge();
+
+          const isCritical = Math.random() > 0.65;
+          const damage = Math.round(this.player.atk * (isCritical ? 1.6 : 1.0));
+
+          sfx.playSlash();
+          this.playAnim(this.krBody, 'korean-attack-swing', 600);
+          this.playAnim(this.krSlashArc, 'arc-active', 600);
+          this.playAnim(this.clashCenterFlash, 'clash-burst', 600);
+
+          setTimeout(() => {
+            sfx.playHit(isCritical);
+            this.flashHit('right');
+            this.triggerScreenShake(isCritical);
+            triggerSparksAt(this.japaneseGeneralActor, isCritical);
+            this.showDamagePopup(this.japaneseGeneralActor, damage, isCritical);
+            this.playAnim(this.jpBody, 'stagger-hurt', 500);
+
+            this.enemy.hp = Math.max(0, this.enemy.hp - damage);
+            this.updateCombatHUD();
+
+            if (this.currentQuestion.card) {
+              this.collectedCards.add(this.currentQuestion.card.id);
+              this.saveCards();
+            }
+
+            voice.speak(isCritical ? "명검의 일격! 치명타 명중!" : "정답입니다! 통쾌한 일격!");
+
+            if (this.enemy.hp <= 0) {
+              setTimeout(() => this.handleVictory(), 900);
+            } else {
+              setTimeout(() => this.pickNextQuestion(), 1300);
+            }
+          }, 260);
+
+        } else {
+          btn.classList.add('bg-rose-100', 'border-rose-400');
+          this.player.skillCombo = 0;
+          this.updateSkillGauge();
+
+          sfx.playWrong();
+          this.enemySpeechTag.textContent = `"빗나갔다! 나의 칼날을 받아라!"`;
+
+          setTimeout(() => {
+            sfx.playSlash();
+            this.playAnim(this.jpBody, 'enemy-attack-swing', 600);
+            this.playAnim(this.jpSlashArc, 'arc-active', 600);
+            this.playAnim(this.clashCenterFlash, 'clash-burst', 600);
+
+            setTimeout(() => {
+              sfx.playHurt();
+              this.flashHit('left');
+              this.triggerScreenShake(false);
+              triggerSparksAt(this.koreanGeneralActor, false);
+              this.showDamagePopup(this.koreanGeneralActor, 25, false);
+              this.playAnim(this.krBody, 'stagger-hurt-left', 500);
+
+              this.player.hp = Math.max(0, this.player.hp - 25);
+              this.updateCombatHUD();
+
+              voice.speak("적장의 반격! 호치의 힌트를 확인해 보세요!");
+
+              if (this.player.hp <= 0) {
+                setTimeout(() => this.handleDefeat(), 800);
+              } else {
+                this.battleHintBox.classList.remove('hidden');
+                allBtns.forEach(b => {
+                  b.disabled = false;
+                  if (b === btn) b.classList.add('opacity-40', 'pointer-events-none');
+                });
+                this.busy = false;
+              }
+            }, 260);
+          }, 380);
+        }
+      }
+
+      executeTurtleUltimate() {
+        this.busy = true;
+        this.player.skillCombo = 0;
+        this.updateSkillGauge();
+        this.battleOptionsGrid.querySelectorAll('button').forEach(b => b.disabled = true);
+
+        this.cutinOverlay.classList.remove('hidden');
+        sfx.playExplosion();
+        this.triggerScreenShake(true);
+
+        setTimeout(() => {
+          this.cutinOverlay.classList.add('hidden');
+          triggerGrandFireExplosion(this.japaneseGeneralActor);
+          this.flashHit('right');
+          this.triggerScreenShake(true);
+          sfx.playHit(true);
+          this.showDamagePopup(this.japaneseGeneralActor, 999, true);
+          this.playAnim(this.jpBody, 'stagger-hurt', 600);
+
+          voice.speak("거북선 총통 일제 포격! 적 함대 궤멸!");
+
+          this.enemy.hp = 0;
+          this.updateCombatHUD();
+
+          setTimeout(() => this.handleVictory(), 1000);
+        }, 1100);
+      }
+
+      updateSkillGauge() {
+        const pct = Math.min(100, (this.player.skillCombo / 3) * 100);
+        this.heroSkillBar.style.width = `${pct}%`;
+        this.heroSkillText.textContent = `${this.player.skillCombo} / 3 ⚡`;
+
+        if (this.player.skillCombo >= 3) {
+          this.comboBadge.classList.remove('hidden');
+          this.btnUseUltimate.disabled = false;
+          this.btnUseUltimate.classList.remove('bg-slate-400', 'opacity-60', 'cursor-not-allowed');
+          this.btnUseUltimate.classList.add('bg-gradient-to-r', 'from-cyan-500', 'to-blue-600', 'animate-pulse');
+        } else {
+          this.comboBadge.classList.add('hidden');
+          this.btnUseUltimate.disabled = true;
+          this.btnUseUltimate.classList.add('bg-slate-400', 'opacity-60', 'cursor-not-allowed');
+          this.btnUseUltimate.classList.remove('bg-gradient-to-r', 'from-cyan-500', 'to-blue-600', 'animate-pulse');
+        }
+      }
+
+      // 체력 바: 앞쪽 바는 바로 줄고, 노란 잔상이 뒤늦게 따라옴
+      setBar(fill, trail, pct, instant = false) {
+        if (instant) {
+          fill.style.transition = 'none';
+          trail.style.transition = 'none';
+        }
+        fill.style.width = `${pct}%`;
+        trail.style.width = `${pct}%`;
+        if (instant) {
+          void fill.offsetWidth;
+          fill.style.transition = '';
+          trail.style.transition = '';
+        }
+      }
+
+      updateCombatHUD() {
+        const heroHpPct = Math.max(0, (this.player.hp / this.player.maxHp) * 100);
+        this.setBar(this.heroHpBar, this.heroHpTrail, heroHpPct);
+        this.heroHpText.textContent = `HP ${this.player.hp}/${this.player.maxHp}`;
+
+        const enemyHpPct = Math.max(0, (this.enemy.hp / this.enemy.maxHp) * 100);
+        this.setBar(this.enemyHpBar, this.enemyHpTrail, enemyHpPct);
+        this.enemyHpText.textContent = `HP ${this.enemy.hp}/${this.enemy.maxHp}`;
+      }
+
+      updatePlayerHUD() {
+        this.hudLevelBadge.textContent = `Lv.${this.player.level}`;
+        const titles = ["호국 별기군", "삼도 수군통제사", "조선 도원수", "대제학 도총관", "구국 성웅"];
+        const tIdx = Math.min(titles.length - 1, Math.floor(this.player.level / 2));
+        this.hudPlayerTitle.textContent = titles[tIdx];
+
+        const expPct = Math.min(100, (this.player.exp / this.player.maxExp) * 100);
+        this.hudExpBar.style.width = `${expPct}%`;
+        this.dexCollectedBadge.textContent = this.collectedCards.size;
+      }
+
+      gainExperience(amt) {
+        this.player.exp += amt;
+        if (this.player.exp >= this.player.maxExp) {
+          this.player.exp -= this.player.maxExp;
+          this.player.level++;
+          this.player.maxHp += 20;
+          this.player.hp = this.player.maxHp;
+          this.player.atk += 10;
+          this.player.maxExp = Math.round(this.player.maxExp * 1.3);
+          setTimeout(() => sfx.playLevelUp(), 900);
+          voice.speak(`무공 상승! 레벨 ${this.player.level}로 승급했습니다!`);
+        }
+        this.updatePlayerHUD();
+      }
+
+      handleVictory() {
+        sfx.playFanfare();
+        triggerGrandConfetti();
+
+        const boss = this.enemy.data;
+        this.victoryTitle.textContent = `${boss.name} 격파 성공!`;
+        this.victoryDesc.textContent = `"${boss.defeatMsg}"`;
+
+        const droppedCard = this.currentQuestion.card || {
+          name: "승전 훈장",
+          era: "한국사 원정대",
+          icon: "🎖️",
+          desc: "왜군을 물리치고 나라를 지킨 승리의 증표"
+        };
+
+        this.victoryCardIcon.textContent = droppedCard.icon;
+        this.victoryCardName.textContent = droppedCard.name;
+        this.victoryCardEra.textContent = droppedCard.era;
+
+        this.showScreen(this.screenVictory);
+        // 화면이 나타난 뒤 카드가 빙글 뒤집히며 등장
+        setTimeout(() => this.playAnim(this.victoryCardBox, 'card-reveal', 1300), 280);
+        this.gainExperience(60);
+      }
+
+      handleDefeat() {
+        sfx.playWrong();
+        this.showScreen(this.screenDefeat);
+      }
+
+      triggerScreenShake(big = false) {
+        const cls = big ? 'screen-shake-big' : 'screen-shake';
+        this.playAnim(this.battleField, cls, big ? 620 : 380);
+      }
+
+      showDamagePopup(targetEl, damage, isCrit) {
+        const rect = targetEl.getBoundingClientRect();
+        const popup = document.createElement('div');
+        popup.className = `dmg-popup ${isCrit ? 'dmg-crit' : ''}`;
+        popup.textContent = isCrit ? `CRITICAL! -${damage}` : `-${damage}`;
+        popup.style.left = `${rect.left + rect.width / 2}px`;
+        popup.style.top = `${rect.top + 10}px`;
+        popup.style.translate = '-50% 0';
+        document.body.appendChild(popup);
+        setTimeout(() => popup.remove(), 950);
+      }
+
+      loadSavedCards() {
+        try {
+          const saved = localStorage.getItem('korean_battle_rpg_cards');
+          if (saved) this.collectedCards = new Set(JSON.parse(saved));
+        } catch (e) {}
+        this.updatePlayerHUD();
+      }
+
+      saveCards() {
+        try {
+          localStorage.setItem('korean_battle_rpg_cards', JSON.stringify([...this.collectedCards]));
+        } catch (e) {}
+        this.updatePlayerHUD();
+      }
+
+      openDex() {
+        this.modalDex.classList.remove('hidden', 'modal-out');
+        this.modalDex.classList.add('modal-in');
+        this.playAnim(this.dexPanel, 'modal-panel-in', 450);
+        this.renderDex();
+      }
+
+      closeDex() {
+        sfx.playClick();
+        this.modalDex.classList.remove('modal-in');
+        this.modalDex.classList.add('modal-out');
+        setTimeout(() => {
+          this.modalDex.classList.add('hidden');
+          this.modalDex.classList.remove('modal-out');
+        }, 200);
+      }
+
+      renderDex() {
+        this.dexGrid.innerHTML = '';
+        const search = this.dexSearch.value.trim().toLowerCase();
+        const filter = this.dexFilter.value;
+
+        const allCards = [];
+        RPG_QUESTIONS.forEach(q => {
+          if (q.card && !allCards.some(c => c.id === q.card.id)) allCards.push(q.card);
+        });
+
+        const collectedCount = allCards.filter(c => this.collectedCards.has(c.id)).length;
+        this.dexRatioText.textContent = `${collectedCount} / ${allCards.length} 영웅 구출`;
+
+        const filtered = allCards.filter(c => {
+          const matchQuery = c.name.toLowerCase().includes(search) || c.desc.toLowerCase().includes(search);
+          const matchFilter = filter === 'ALL' || c.era === filter;
+          return matchQuery && matchFilter;
+        });
+
+        filtered.forEach((card, i) => {
+          const isCollected = this.collectedCards.has(card.id);
+          const cardEl = document.createElement('div');
+          cardEl.style.animationDelay = `${Math.min(i, 12) * 30}ms`;
+
+          if (isCollected) {
+            cardEl.className = "opt-in bg-slate-800 border-2 border-amber-400 rounded-2xl p-2.5 flex flex-col items-center text-center shadow";
+            cardEl.innerHTML = `
+              <div class="text-3xl my-1">${card.icon}</div>
+              <h4 class="font-jua text-sm text-amber-300">${card.name}</h4>
+              <p class="text-[10px] text-stone-300 mt-0.5 line-clamp-2">${card.desc}</p>
+              <span class="mt-1.5 text-[9px] bg-emerald-900 text-emerald-300 px-2 py-0.5 rounded-full font-bold">구출 완료</span>
+            `;
+          } else {
+            cardEl.className = "opt-in bg-slate-950 border border-dashed border-slate-700 rounded-2xl p-2.5 flex flex-col items-center text-center opacity-50";
+            cardEl.innerHTML = `
+              <div class="text-3xl my-1 text-slate-600">❓</div>
+              <h4 class="font-jua text-sm text-slate-400">${card.name}</h4>
+              <p class="text-[10px] text-slate-500 mt-0.5">${card.era} 퀴즈로 구출!</p>
+              <span class="mt-1.5 text-[9px] bg-slate-800 text-slate-500 px-2 py-0.5 rounded-full">잠김</span>
+            `;
+          }
+          this.dexGrid.appendChild(cardEl);
+        });
+      }
+    }
+
+    /* ========================================================================
+       6. PARTICLE CANVAS
+       ======================================================================== */
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class RpgParticle {
+      constructor(x, y, color, size, speedX, speedY, life = 1, isEmber = false, streak = false) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = size;
+        this.speedX = speedX;
+        this.speedY = speedY;
+        this.life = life;
+        this.isEmber = isEmber;
+        this.streak = streak;
+        this.decay = isEmber ? (Math.random() * 0.008 + 0.004) : (Math.random() * 0.03 + 0.02);
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (!this.isEmber) {
+          this.speedY += 0.2;
+          this.speedX *= 0.98;
+        } else {
+          this.speedX += (Math.random() - 0.5) * 0.1;
+        }
+        this.life -= this.decay;
+      }
+      draw() {
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, Math.min(1, this.life));
+        if (this.streak) {
+          // 불꽃이 선처럼 길게 튀는 모양
+          fxCtx.strokeStyle = this.color;
+          fxCtx.lineWidth = this.size * 0.7;
+          fxCtx.lineCap = 'round';
+          fxCtx.beginPath();
+          fxCtx.moveTo(this.x, this.y);
+          fxCtx.lineTo(this.x - this.speedX * 2.2, this.y - this.speedY * 2.2);
+          fxCtx.stroke();
+        } else {
+          fxCtx.fillStyle = this.color;
+          fxCtx.beginPath();
+          fxCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+    }
+
+    function triggerSparksAt(element, big = false) {
+      const rect = element.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height * 0.45;
+      const colors = ['#fde047', '#fb923c', '#f87171', '#ffffff', '#38bdf8'];
+      const n = big ? 48 : 30;
+      for (let i = 0; i < n; i++) {
+        const speed = Math.random() * (big ? 12 : 9) + 3;
+        const angle = Math.random() * Math.PI * 2;
+        particles.push(new RpgParticle(
+          centerX, centerY,
+          colors[Math.floor(Math.random() * colors.length)],
+          Math.random() * 3.5 + 2,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed - 2,
+          1, false, i % 2 === 0
+        ));
+      }
+    }
+
+    function triggerGrandFireExplosion(element) {
+      let centerX = window.innerWidth * 0.72;
+      let centerY = window.innerHeight * 0.35;
+      if (element) {
+        const r = element.getBoundingClientRect();
+        centerX = r.left + r.width / 2;
+        centerY = r.top + r.height * 0.45;
+      }
+      const colors = ['#f59e0b', '#dc2626', '#06b6d4', '#eab308', '#ffffff'];
+      for (let i = 0; i < 80; i++) {
+        const speed = Math.random() * 14 + 4;
+        const angle = Math.random() * Math.PI * 2;
+        particles.push(new RpgParticle(
+          centerX, centerY,
+          colors[Math.floor(Math.random() * colors.length)],
+          Math.random() * 6 + 3,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          1.2, false, i % 3 === 0
+        ));
+      }
+    }
+
+    function triggerGrandConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#eab308'];
+      for (let i = 0; i < 80; i++) {
+        particles.push(new RpgParticle(
+          Math.random() * window.innerWidth,
+          window.innerHeight * 0.4,
+          colors[Math.floor(Math.random() * colors.length)],
+          Math.random() * 6 + 4,
+          (Math.random() - 0.5) * 8,
+          Math.random() * -10 - 2,
+          1.2, false
+        ));
+      }
+    }
+
+    let emberCooldown = 0;
+    function loopFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+      emberCooldown++;
+      if (emberCooldown > 4) {
+        emberCooldown = 0;
+        particles.push(new RpgParticle(
+          Math.random() * fxCanvas.width,
+          fxCanvas.height + 10,
+          Math.random() > 0.5 ? '#f97316' : '#ef4444',
+          Math.random() * 2.5 + 1.2,
+          (Math.random() - 0.5) * 1.5,
+          -(Math.random() * 1.8 + 1.0),
+          1.0, true
+        ));
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    /* ========================================================================
+       7. APP BOOTSTRAP
+       ======================================================================== */
+    window.addEventListener('load', () => {
+      window.gameRpg = new BattleRPG();
+    });
+  </script>
+</body>
+</html>

@@ -107,6 +107,9 @@ body.inbattle .mpbtn,body.inbattle #mpPanel{display:none!important}
 #swell{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 46% 80% at 12% 50%,rgba(30,12,12,.97) 0,rgba(40,14,14,.93) 55%,rgba(60,20,20,0) 100%)}
 #swell::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 30% 60% at 30% 50%,rgba(240,120,120,.18),transparent 70%)}
 #buildBar{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:5px 8px;box-shadow:0 3px 0 var(--line);z-index:5;flex-wrap:wrap;justify-content:center;max-width:94%}
+#placeBar{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:5px 8px;box-shadow:0 3px 0 var(--line);z-index:5;flex-wrap:wrap;justify-content:center;max-width:94%}
+#placeBar .bt{font-family:var(--display);font-size:14px;padding:0 6px}#placeBar .btn{padding:6px 12px;font-size:13px}
+html.mob body[data-view=island] #placeBar{bottom:96px}
 #buildBar .bt{font-family:var(--display);font-size:14px;padding:0 6px}#buildBar .btn{padding:6px 12px;font-size:13px}
 html.mob body[data-view=island] #buildBar{bottom:96px}
 .bc{display:flex;flex-direction:column;gap:10px}.bc-head{display:flex;gap:12px;align-items:center}.bc-head h2{margin:0}.bc p{margin:0}
@@ -409,7 +412,8 @@ html.mob .bag-card{max-height:92vh}
     <div id="joy" hidden><i></i></div>
     <div id="clock"></div>
     <div id="swell" hidden></div>
-    <div id="buildBar" hidden><span class="bt">🏗 공사</span><button class="btn" data-b="raise">⛰ 언덕 올리기</button><button class="btn" data-b="dig">🌊 땅 파기</button><button class="btn" data-b="flat">▭ 평평하게</button><button class="btn" data-b="">끝내기</button></div>
+    <div id="buildBar" hidden><span class="bt">🏗 공사</span><button class="btn" data-b="up">⛰ 절벽 올리기</button><button class="btn" data-b="down">⛏ 절벽 내리기</button><button class="btn" data-b="water">🌊 물길 만들기</button><button class="btn" data-b="fill">🟫 메우기 · 되돌리기</button><button class="btn" data-b="">끝내기</button></div>
+    <div id="placeBar" hidden><span class="bt" id="plTitle">놓기</span><button class="btn primary" id="plOk">여기에 놓기</button><button class="btn" id="plRot">↻ 방향 (R)</button><button class="btn" id="plCancel">취소</button></div>
     <button id="mpBtn" class="mpbtn" hidden aria-label="함께 놀기">👥 함께<b id="mpCount"></b></button>
     <div id="mpLog" hidden></div>
     <div id="mpPanel" hidden>
@@ -522,4 +526,5 @@ html.mob .bag-card{max-height:92vh}
 <script src="js/battle.js"></script>
 <script src="js/travel.js"></script>
 <script src="js/sail.js"></script>
+<script src="js/town.js"></script>
 <script src="js/loop.js"></script>

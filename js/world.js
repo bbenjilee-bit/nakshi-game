@@ -25,12 +25,12 @@ const BUGS=[
   {id:'embercricket',name:'숯불 귀뚜라미',price:300,col:0xff5a2a,col2:0x2a0a05,zone:'any',w:3,size:.3,kind:'hopper',glow:true,islands:['volcano'],desc:'몸이 숯불처럼 은은하게 빛난다.'}
 ];
 const BUGBY=Object.fromEntries(BUGS.map(b=>[b.id,b]));
-const RIVER=[[-4,-22],[-14,-19],[-24,-22],[-33,-17],[-44,-14],[-60,-11]];
+const RIVER=[[-4,-22],[-14,-19],[-24,-22],[-33,-17],[-44,-14],[-60,-11],[-82,-9]];
 // 마을 한가운데를 동서로 가로지르는 긴 강. 가운데(x=0)에 다리가 있어요.
-const RIVER2=[[-48,12],[-36,13],[-26,15.5],[-16,13.5],[-6,15],[0,15],[6,15],[14,17.5],[24,16],[36,18],[50,19]];
+const RIVER2=[[-80,11],[-62,13],[-48,12],[-36,13],[-26,15.5],[-16,13.5],[-6,15],[0,15],[6,15],[14,17.5],[24,16],[36,18],[50,19],[64,18],[82,20]];
 const ISLANDS={
-  home:{id:'home',name:'우리 섬',seed:20261121,R:33,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6},pond:{x:-4,z:-22,r:4.6},home:true,
-    trees:46,mix:{hard:.5,cedar:.22,blossom:.28},palms:12,rocks:20,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:6,
+  home:{id:'home',name:'우리 섬',seed:20261121,R:52,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6},pond:{x:-4,z:-22,r:4.6},home:true,
+    trees:100,mix:{hard:.5,cedar:.22,blossom:.28},palms:22,rocks:36,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:9,
     zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):(riverD(x,z)<5||pondD(x,z)<7.5||islandR(x,z)<CUR.R-3&&!(Math.abs(x)<12&&z>CUR.pier0-6))?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
   tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
     trees:12,mix:{hard:1,cedar:0,blossom:0},palms:34,rocks:6,ore:.2,fruitTypes:['orange','peach'],animals:['turtle','rabbit'],animalN:4,zone:(x,z,boat)=>boat?'deep':'tropical'},
@@ -58,11 +58,11 @@ function hgt(x,z){
   if(CUR.cone)h+=coneH(x,z);
   const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));
   if(rd<1.3&&r<R+14)h=Math.min(h,lerp(-1.15,h,sstep(-.1,1.3,rd)));
-  return h+terraD(x,z);
+  return h+terraD(x,z)+tileOff(x,z);
 }
 const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1;
-const onBridge=(x,z)=>{const b=CUR.bridge;return!!b&&Math.abs(x-b.x)<.75&&Math.abs(z-b.z)<b.half;};
-const bridgeY=(x,z)=>{const b=CUR.bridge,t=clamp((z-b.z)/b.half,-1,1);return LAND+.05+.75*Math.cos(t*Math.PI/2);};
+const onBridge=(x,z)=>!!bridgeAt(x,z);
+const bridgeY=(x,z)=>bridgeYAt(x,z);
 // 파도 높이: 셰이더와 같은 식이라 배가 물결을 따라 출렁여요
 function waveH(x,z,t){return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+Math.sin((x+z)*.8+t*2.2)*.15;}
 function waveAmp(x,z){const h=hgt(x,z);return islandR(x,z)<CUR.R?.02:.04+.24*sstep(-.3,-2.4,h);}
@@ -72,7 +72,7 @@ function fenceHit(x,z){if(!CUR||!CUR.home||!S.penBuilt)return false;const P=PEN_
   if(Math.abs(lx)>hw+1||Math.abs(lz)>hd+1)return false;
   const segs=[[-hw,-hd,hw,-hd],[-hw,-hd,-hw,hd],[hw,-hd,hw,hd],[-hw,hd,-.9,hd],[.9,hd,hw,hd]];if(!IS.gateOpen)segs.push([-.9,hd,.9,hd]);
   return segs.some(s=>segD(lx,lz,...s)<r);}
-const walkable=(x,z)=>onPier(x,z)||onBridge(x,z)||onBoat(x,z)||hgt(x,z)>-.18&&!fenceHit(x,z);
+const walkable=(x,z)=>onPier(x,z)||onBridge(x,z)||onBoat(x,z)||hgt(x,z)>-.18&&!fenceHit(x,z)&&!bridgeSide(x,z);
 const isWater=(x,z)=>!onPier(x,z)&&!onBridge(x,z)&&!onBoat(x,z)&&hgt(x,z)<-.22;
 const zoneAt=(x,z,boat)=>CUR.zone(x,z,boat);
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -147,21 +147,16 @@ function clearWorld(){
   IS.objs=[];IS.bugs=[];IS.animals=[];IS.npcs=[];IS.lampLights=[];
 }
 function buildWorld(id){
-  clearWorld();CUR=ISLANDS[id];S.island=id;
+  clearWorld();CUR=ISLANDS[id];S.island=id;applyLayout();IS.bridges=[];
   IS.world=new THREE.Group();IS.sc.add(IS.world);
   const M=IS.M,rnd=mulberry(CUR.seed);
-  let cz=0;for(let z=0;z<80;z+=.25){if(hgt(0,z)<-.1&&islandR(0,z)>CUR.R-3){cz=z;break;}}
+  let cz=0;for(let z=0;z<120;z+=.25){if(hgt(0,z)<-.1&&islandR(0,z)>CUR.R-3){cz=z;break;}}
   CUR.pier0=cz-4.5;CUR.pier1=cz+20;
   // 지형
-  const geo=new THREE.PlaneGeometry(140,140,170,170);geo.rotateX(-Math.PI/2);
+  const SZ=Math.max(140,CUR.R*2+60),geo=new THREE.PlaneGeometry(SZ,SZ,Math.round(SZ*1.2),Math.round(SZ*1.2));geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,n=pos.count;IS.terType=new Uint8Array(n);IS.terAlt=new Uint8Array(n);
   for(let i=0;i<n;i++){const x=pos.getX(i),z=pos.getZ(i),h=hgt(x,z);pos.setY(i,h);
-    const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));let t;
-    if(h<LAND-.03&&rd<1.4&&islandR(x,z)<CUR.R+11)t=rd<.2?5:2;
-    else if(CUR.cone&&coneH(x,z)>.15)t=4;
-    else if(h<LAND-.02||islandR(x,z)>CUR.R)t=1;
-    else if(CUR.home&&Math.hypot(x,z)<5.2||Math.abs(x)<1.3&&z>5&&z<CUR.pier0+1)t=3;
-    else t=0;
+    const t=terTypeAt(x,z,h);
     IS.terType[i]=t;IS.terAlt[i]=Math.sin(x*.32+Math.sin(z*.21)*1.6)*Math.sin(z*.3+Math.sin(x*.17))>.15?0:1;}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));geo.computeVertexNormals();
   IS.ter=wadd(new THREE.Mesh(geo,lam(0xffffff,{vertexColors:true})));IS.ter.receiveShadow=true;
@@ -175,16 +170,16 @@ function buildWorld(id){
     const smoke=wadd(new THREE.Group());for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1+i*.3,10,8),lam(0xbfb8b0,{transparent:true,opacity:.5}));s.position.set(Math.sin(i)*.6,i*1.4,Math.cos(i)*.6);smoke.add(s);}
     smoke.position.set(CUR.cone.x,LAND+CUR.cone.h+1,CUR.cone.z);IS.smoke=smoke;}else IS.smoke=null;
   // 꽃
-  const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),420);const fc=[0xffffff,0xfff07a,0xffa8c8,0xff8a7a,0xc8a8ff];
+  const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),CUR.home?1000:420);const fc=[0xffffff,0xfff07a,0xffa8c8,0xff8a7a,0xc8a8ff];
   const dm=new THREE.Object3D();let fi=0;
-  for(let k=0;k<3000&&fi<420;k++){const x=(rnd()-.5)*70,z=(rnd()-.5)*70;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>CUR.R-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
+  const FN=CUR.home?1000:420;for(let k=0;k<8000&&fi<FN;k++){const x=(rnd()-.5)*CUR.R*2.2,z=(rnd()-.5)*CUR.R*2.2;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>CUR.R-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
     dm.position.set(x,LAND+.05,z);dm.scale.set(1,.6,1);dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}
   fl.count=fi;IS.flowers=wadd(fl);
   // 부두
   const pier=wadd(new THREE.Group());
   for(let z=CUR.pier0;z<=CUR.pier1;z+=.95){const pl=new THREE.Mesh(new THREE.BoxGeometry(3.2,.2,.88),Math.round(z)%2?M.wood:M.wood2);pl.position.set(0,.9,z);pl.castShadow=pl.receiveShadow=true;pier.add(pl);}
   for(let z=CUR.pier0+2;z<=CUR.pier1;z+=4)for(const x of[-1.5,1.5]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,3.4,8),M.wood2);po.position.set(x,-.5,z);pier.add(po);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.12,8),M.white);cap.position.set(x,1.2,z);pier.add(cap);}
-  if(CUR.bridge)wadd(makeBridge(M,CUR.bridge));
+  buildBridges(M);
   // 탈것
   IS.boatPos={x:2.9,z:CUR.pier1-3.6};IS.boatYaw=0;IS.sailing=false;IS.planePos={x:-3.9,z:CUR.pier1-4.5};
   const arrived=IS.arrivedBy;
@@ -195,7 +190,7 @@ function buildWorld(id){
   if(IS.planeOn){IS.objs.push({kind:'vehicle',v:'plane',x:-1.2,z:IS.planePos.z,y:1,alive:true});addLabel('수상 비행기 · 섬 여행',IS.planePos.x,3,IS.planePos.z);}
   if(CUR.home)buildHomeVillage(M,rnd);
   // 자원
-  const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*90,z=(rnd()-.5)*90;const h=hgt(x,z);if(!test(x,z,h))continue;
+  const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*CUR.R*2.75,z=(rnd()-.5)*CUR.R*2.75;const h=hgt(x,z);if(!test(x,z,h))continue;
     if(CUR.home&&Math.hypot(x,z)<6.5||Math.abs(x)<2.6&&z>3)continue;if(IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+minD:minD)))continue;return{x,z,h};}return null;};
   const land=(x,z,h)=>h>=LAND-.01&&h<LAND+.4&&islandR(x,z)<CUR.R-1.5&&(!CUR.river.length||riverD(x,z)>4.5)&&pondD(x,z)>(CUR.pond?CUR.pond.r+3:0);
   const beach=(x,z,h)=>h>.1&&h<LAND-.05&&islandR(x,z)<CUR.R+7;
@@ -208,9 +203,9 @@ function buildWorld(id){
     IS.objs.push({kind:'rock',ore,mesh:g,x:p.x,z:p.z,y:p.h,alive:true,col:1,hits:0,shake:0,grow:1,respawn:0});}
   const addPick=(mat,n,test)=>{for(let i=0;i<n;i++){const p=place(test,1.8);if(!p)continue;const g=wadd(makePickup(mat,rnd,M));g.position.set(p.x,p.h,p.z);g.rotation.y=rnd()*6;
     IS.objs.push({kind:'pick',mat,mesh:g,x:p.x,z:p.z,y:p.h,alive:true,respawn:0,bend:mat==='herb'||mat==='fiber'?'uproot':'pick'});}};
-  const sc=CUR.home?1:.6;
+  const sc=CUR.home?1.8:.6;
   addPick('branch',Math.round(24*sc),land);addPick('stone',Math.round(20*sc*(CUR.cone?2:1)),rockOk);addPick('fiber',Math.round(26*sc),land);addPick('herb',Math.round(14*sc),land);addPick('shell',Math.round(18*sc*(CUR.id==='tropical'?2:1)),beach);
-  for(let i=0;i<11;i++)spawnBug(rnd);
+  for(let i=0;i<(CUR.home?18:11);i++)spawnBug(rnd);
   spawnAnimals(rnd);buildSnowmen();for(const s of IS.swarms||[])IS.sc.remove(s.g);IS.swarms=[];for(const s of IS.spiders||[])IS.sc.remove(s.mesh);spawnSpiders();
   TIME.lastSeason=null;applySeason();refreshIslandWorld();
 }
@@ -250,7 +245,7 @@ function buildHomeVillage(M,rnd){
     {const nm=(RESIDENTS[id]&&RESIDENTS[id].name)||'';const sg=makeSign(`${nm}네 집`,1.1,.34,'#fff8ea','#5a4632');sg.position.set(.55,1.62,1.36);g.add(sg);}
     IS.objs.push({kind:'deco',x:h.x,z:h.z,col:2,alive:true});h.door={x:h.x+Math.sin(g.rotation.y)*2.2,z:h.z+Math.cos(g.rotation.y)*2.2};h.ry=g.rotation.y;
     IS.objs.push({kind:'resdoor',id,x:h.x+Math.sin(g.rotation.y)*1.75,z:h.z+Math.cos(g.rotation.y)*1.75,y:LAND,alive:true});}
-  addShopBuilding(M);
+  addShopBuilding(M);addHallBuilding(M);
   // 가로등
   for(const [x,z] of[[2.6,4],[-2.6,-4.2],[2.2,24],[-2.2,9.6],[2.2,20.6],[8.2,1.5],[-11,-.5],[15.5,3],[-17,-9],[8,-11],[20,-8],[-19,3],[12,21],[-6,22],[4,-17],[-9,-16],[-26,-1],[26,4]]){const lp=wadd(new THREE.Group());const po=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.4,8),M.dark);po.position.y=1.2;lp.add(po);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),glowMat(0xfff4d0,0xffd070));bulb.position.y=2.5;lp.add(bulb);const cap=new THREE.Mesh(new THREE.ConeGeometry(.3,.2,8),M.dark);cap.position.y=2.75;lp.add(cap);

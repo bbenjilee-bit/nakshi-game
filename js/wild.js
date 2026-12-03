@@ -100,9 +100,9 @@ const TERRA_C=1;
 function terraD(x,z){const m=S.terra&&CUR&&S.terra[CUR.id];if(!m)return 0;
   const fx=x/TERRA_C,fz=z/TERRA_C,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>m[a+','+b]||0;
   return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v;}
-const BUILD_KINDS={raise:'언덕 올리기',dig:'땅 파기 (물이 차요)',flat:'평평하게'};
+const BUILD_KINDS={up:'절벽 올리기 (한 칸)',down:'절벽 내리기',water:'물길 만들기',fill:'메우기 · 원래대로'};
 function setBuild(k){IS.build=k||null;const bar=$('#buildBar');if(bar){bar.hidden=!IS.build;bar.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('primary',b.dataset.b===IS.build));}
-  if(IS.build)toast('공사 중이에요! 앞쪽 땅을 클릭(도구 버튼)할 때마다 바뀌어요. G로 끝내요.');}
+  if(IS.build)toast('공사 중이에요! 노란 네모 칸을 클릭(도구 버튼)하면 바뀌어요. 절벽은 시청에서 비탈길을 놓아야 오를 수 있어요. G로 끝내요.');}
 function buildTarget(){if(!IS.build||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;const x=P.x+Math.sin(a)*2.4,z=P.z+Math.cos(a)*2.4;return{kind:'build',x,z,y:Math.max(hgt(x,z),0),alive:true};}
 function doBuild(){
   const o=buildTarget();if(!o)return;if(onPier(o.x,o.z)||onBridge(o.x,o.z)){pop('여기는 공사할 수 없어요','#5a4632');return;}
@@ -118,6 +118,7 @@ function doBuild(){
   refreshTerrain(o.x,o.z,5);save();
 }
 function terTypeAt(x,z,h){
+  if(S.tiles&&S.tiles[CUR.id]){const i=Math.floor(x/TILE_W),j=Math.floor(z/TILE_W);if(rampAt(i,j))return 3;const sl=Math.max(Math.abs(hgt(x+.35,z)-hgt(x-.35,z)),Math.abs(hgt(x,z+.35)-hgt(x,z-.35)))/.7;if(sl>1.1&&h>-.4)return 4;if(tileLevel(i,j)==='w'&&h<LAND-.2)return 2;}
   const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));
   if(h<LAND-.03&&rd<1.4&&islandR(x,z)<CUR.R+11)return rd<.2?5:2;
   if(CUR.cone&&coneH(x,z)>.15)return 4;

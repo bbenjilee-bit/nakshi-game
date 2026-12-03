@@ -48,7 +48,9 @@ function bindIslandInput(){
     const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
     if(B){if(e.repeat)return;if((k==='Space'||k==='KeyE')&&B.turn==='timing')strike();
       if(B.turn==='player'){const map={Digit1:'attack',Digit2:'bind',Digit3:'defend',Digit4:'potion',Digit5:'flee'};if(map[k])act(map[k]);}return;}
-    if(k==='KeyG'&&!e.repeat&&F.mode==='idle'&&IS.mode!=='interior'){setBuild(IS.build?null:'raise');return;}
+    if(k==='KeyG'&&!e.repeat&&F.mode==='idle'&&IS.mode!=='interior'){endPlace();setBuild(IS.build?null:'up');return;}
+    if(IS.place&&k==='KeyR'&&!e.repeat){rotatePlace();return;}
+    if(k==='Escape'&&(IS.place||IS.build)){endPlace();setBuild(null);return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
     if(bagOpen){if(k==='Escape')toggleBag(false);return;}
     if(/^Digit[1-6]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
@@ -69,7 +71,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -77,11 +79,12 @@ function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
-  IS.tcur=IS.build?buildTarget():nearest(IS.objs,o=>o.kind==='tree'||o.kind==='rock'||o.kind==='spider'||o.kind==='bug'||o.kind==='animal'&&o.state==='wild',P,face);
+  if(IS.place){IS.tcur={kind:'place',x:0,z:0,alive:true};return;}
+  IS.tcur=IS.build?tileTarget():nearest(IS.objs,o=>o.kind==='tree'||o.kind==='rock'||o.kind==='spider'||o.kind==='bug'||o.kind==='animal'&&o.state==='wild',P,face);
   if(S.equip==='rod'&&!IS.build)IS.tcur=findCast(IS.charge?3.2+chargeP()*8.3:undefined)||IS.tcur;
 }
 function eInfo(o){
@@ -98,6 +101,7 @@ function eInfo(o){
     case'resident':return{t:`${RESIDENTS[o.id].name}와 이야기하기`,ok:true};
     case'ride':return{t:`${o.name}의 배에 함께 타기`,ok:true};
     case'unride':return o.ok?{t:'배에서 내리기',ok:true}:{t:`${o.name}의 배에 타는 중 · 뭍 가까이에서 내려요`,ok:false};
+    case'cityhall':return{t:'시청 창구 (섬 꾸미기)',ok:true};
     case'gate':return{t:IS.gateOpen?'울타리 문 닫기':'울타리 문 열기',ok:true};
     case'snow':return{t:invCount('snowball')>=3?'눈사람 만들기 ☃️ (눈덩이 3개)':`눈 뭉치기 (눈덩이 ${invCount('snowball')}/3)`,ok:true};
     case'snowman':return{t:'눈사람',ok:true};
@@ -121,6 +125,7 @@ const tInfoName=o=>o.kind==='rock'?{t:o.ore?'광석 바위':'돌',ok:true,name:t
 const NEED={spider:'net',tree:'axe',rock:'pick',bug:'net',animal:'rope',cast:'rod'};
 function tInfo(o){
   if(!o)return null;
+  if(o.kind==='place')return placeInfo();
   if(o.kind==='build')return{t:BUILD_KINDS[IS.build]||'공사',ok:true};
   if(o.kind==='spider')return{t:'타란튤라',ok:true,name:true};
   if(o.kind==='rock'||o.kind==='tree')return tInfoName(o);
@@ -162,6 +167,7 @@ function interact(){
     case'resident':{const n=IS.npcs.find(k=>k.id===o.id);if(n)openTalk(n);break;}
     case'ride':startRide(o);break;
     case'unride':if(o.ok)endRide(o);break;
+    case'cityhall':openHall();break;
     case'gate':toggleGate();break;
     case'snow':snowAction();break;
     case'snowman':{const L=['눈사람이 방긋 웃고 있어요.','차가운 코가 반짝여요.','눈사람에게 인사했어요!'];toast(L[Math.floor(Math.random()*L.length)]);break;}
@@ -197,7 +203,8 @@ function shakeTree(o){
 /* ================= 클릭: 도구 쓰기 ================= */
 function toolUse(){
   if(!canAct())return;
-  if(IS.build&&IS.mode!=='interior'){doBuild();return;}
+  if(IS.place&&IS.mode!=='interior'){confirmPlace();return;}
+  if(IS.build&&IS.mode!=='interior'){doTileBuild();return;}
   if(IS.mode==='interior'){pop('집 안에서는 E로 가구를 만져요','#5a4632');return;}
   if(!S.equip){pop('숫자키 1~6으로 도구를 골라요','#5a4632');return;}
   const o=IS.tcur;

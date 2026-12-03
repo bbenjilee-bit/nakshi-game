@@ -71,7 +71,7 @@ function makeAnimal(id){
 }
 function spawnAnimals(rnd){
   for(let i=0;i<CUR.animalN;i++){const id=CUR.animals[Math.floor(rnd()*CUR.animals.length)];
-    for(let k=0;k<200;k++){const x=(rnd()-.5)*60,z=(rnd()-.5)*60;if(hgt(x,z)<LAND-.05||islandR(x,z)>CUR.R-2||Math.hypot(x,z)<8||CUR.cone&&coneH(x,z)>.5)continue;addAnimal(id,x,z,'wild');break;}}
+    for(let k=0;k<200;k++){const x=(rnd()-.5)*CUR.R*1.8,z=(rnd()-.5)*CUR.R*1.8;if(hgt(x,z)<LAND-.05||islandR(x,z)>CUR.R-2||Math.hypot(x,z)<8||CUR.cone&&coneH(x,z)>.5)continue;addAnimal(id,x,z,'wild');break;}}
   if(CUR.home)S.pen.forEach((p,i)=>addAnimal(p.id,PEN_POS.x+rand(-2,2),PEN_POS.z+rand(-1.5,1.5),'pen',p));
   if(IS.follower){const f=IS.follower;const P=IS.pl.g.position;const a=addAnimal(f.id,P.x+1,P.z+1,f.state);a.trust=f.trust;IS.follower=a;}
 }
@@ -131,7 +131,7 @@ function updAnimals(dt){
     if(a.state==='pen'){// 우리 안의 동물은 울타리 밖으로 못 나가요
       const hw=PEN_POS.w/2-.55,hd=PEN_POS.d/2-.55;a.tx=clamp(a.tx,PEN_POS.x-hw,PEN_POS.x+hw);a.tz=clamp(a.tz,PEN_POS.z-hd,PEN_POS.z+hd);a.x=clamp(a.x,PEN_POS.x-hw,PEN_POS.x+hw);a.z=clamp(a.z,PEN_POS.z-hd,PEN_POS.z+hd);}
     const dx=a.tx-a.x,dz=a.tz-a.z,dl=Math.hypot(dx,dz);
-    if(sp>0&&dl>.2){let nx=a.x+dx/dl*sp*dt,nz=a.z+dz/dl*sp*dt;if(walkable(nx,nz)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)){a.x=nx;a.z=nz;}else{a.tx=a.x;a.tz=a.z;}
+    if(sp>0&&dl>.2){let nx=a.x+dx/dl*sp*dt,nz=a.z+dz/dl*sp*dt;if(walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)){a.x=nx;a.z=nz;}else{a.tx=a.x;a.tz=a.z;}
       a.g.rotation.y=Math.atan2(dx,dz);a.walk+=dt*sp*4;}
     a.g.position.set(a.x,(onPier(a.x,a.z)?.99:onBridge(a.x,a.z)?bridgeY(a.x,a.z):Math.max(hgt(a.x,a.z),.0))+Math.abs(Math.sin(a.walk))*(d.shell?0:.06),a.z);
     a.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(a.walk+(i%2?Math.PI:0))*.5*(sp>0?1:0));
@@ -179,7 +179,7 @@ function updNPCs(dt){
     else{
       if(!goHome){n.wait-=dt;if(n.wait<=0&&Math.hypot(n.tx-n.x,n.tz-n.z)<.3){for(let k=0;k<10;k++){const tx=n.home.x+rand(-9,9),tz=n.home.z+rand(-9,9);if(walkable(tx,tz)&&hgt(tx,tz)>LAND-.1&&Math.hypot(tx-n.home.x,tz-n.home.z)>2.6){n.tx=tx;n.tz=tz;break;}}n.wait=rand(2,5);}}
       const dx=n.tx-n.x,dz=n.tz-n.z,dl=Math.hypot(dx,dz);
-      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;let nx=n.x+dx/dl*sp*dt,nz=n.z+dz/dl*sp*dt;if(walkable(nx,nz)&&hgt(nx,nz)>LAND-.3){n.x=nx;n.z=nz;}else{n.tx=n.x;n.tz=n.z;}n.m.g.rotation.y=Math.atan2(dx,dz);n.walk+=dt*8;}
+      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;let nx=n.x+dx/dl*sp*dt,nz=n.z+dz/dl*sp*dt;if(walkable(nx,nz)&&stepOK(n.x,n.z,nx,nz)&&!solidBlock(n.x,n.z,nx,nz,.35)&&hgt(nx,nz)>LAND-.3){n.x=nx;n.z=nz;}else{n.tx=n.x;n.tz=n.z;}n.m.g.rotation.y=Math.atan2(dx,dz);n.walk+=dt*8;}
       else if(dp<3.5&&!goHome)n.m.g.rotation.y+=(Math.atan2(P.x-n.x,P.z-n.z)-n.m.g.rotation.y)*Math.min(1,dt*4);
       if(goHome&&dl<.4&&!n.inside){n.inside=true;n.m.g.visible=false;}
     }
@@ -307,7 +307,7 @@ function spawnBug(rnd=Math.random,force,fx,fz){
   let b=force;
   if(!b){const pool=bugEligible();if(!pool.length)return;const tw=pool.reduce((a,x)=>a+x.w,0);let r=rnd()*tw;b=pool[0];for(const x of pool){r-=x.w;if(r<=0){b=x;break;}}}
   let p=fx!=null?{x:fx,z:fz}:null;
-  for(let k=0;k<300&&!p;k++){const x=(rnd()-.5)*70,z=(rnd()-.5)*70,h=hgt(x,z);if(h<LAND-.05||islandR(x,z)>CUR.R-1)continue;
+  for(let k=0;k<300&&!p;k++){const x=(rnd()-.5)*CUR.R*2.1,z=(rnd()-.5)*CUR.R*2.1,h=hgt(x,z);if(h<LAND-.05||islandR(x,z)>CUR.R-1)continue;
     const nearW=Math.min(CUR.river.length?riverD(x,z):1e9,pondD(x,z)-3)<8,nearT=IS.objs.some(o=>o.kind==='tree'&&Math.hypot(o.x-x,o.z-z)<4);
     if(b.zone==='water'&&!nearW||b.zone==='forest'&&!nearT||b.zone==='meadow'&&(nearT||nearW))continue;p={x,z};}
   if(!p)p={x:rand(-15,15),z:rand(-15,15)};

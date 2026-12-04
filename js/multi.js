@@ -160,7 +160,7 @@ function updRide(dt){
 }
 function renderMpList(){
   const el=$('#mpList');if(!el)return;const others=MP.peers.filter(p=>!p.isMe&&p.kind==='viewer');
-  $('#mpCount').textContent=others.length?`${others.length+1}`:'';
+  $('#mpCount').textContent=others.length?`${others.length+1}`:'';if($('#mMpN'))$('#mMpN').textContent=others.length?`${others.length+1}`:'';
   if(!MP.open)return;el.innerHTML='';
   const h=document.createElement('div');h.className='mph';h.textContent=others.length?`지금 함께하는 사람 ${others.length+1}명`:'아직 나 혼자예요. 링크를 친구에게 보내 봐요!';el.appendChild(h);
   const row=(name,pr,isMe,p)=>{const d=document.createElement('div');d.className='mpr';const n=document.createElement('b');n.textContent=name+(isMe?' (나)':'');

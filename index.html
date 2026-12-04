@@ -320,6 +320,9 @@ html.mob body[data-view=island] .bagbtn{top:8px;right:max(8px,env(safe-area-inse
 html.mob body[data-view=island] #hotbar{top:46px;right:max(8px,env(safe-area-inset-right,0px));gap:4px}
 html.mob body[data-view=island] .hb{width:36px;height:36px;border-radius:10px;padding:2px}
 html.mob body[data-view=island] #joy{bottom:14px;width:104px;height:104px}
+html.touch body[data-view=island] #joy{width:156px;height:156px;bottom:18px}html.touch body[data-view=island] #joy i{width:64px;height:64px;margin:-32px 0 0 -32px}
+html.mob body[data-view=island] .mpbtn{display:none!important}html.mob body[data-view=island] #mpPanel{top:auto;bottom:70px;right:12px;max-height:60%}
+#mhud button.on{background:#ffe9a8}#mMp b{color:#3a8fbc;font-weight:400}
 html.mob body[data-view=island] #pIsland{position:fixed;right:calc(max(8px,env(safe-area-inset-right,0px)) + 46px);bottom:12px;z-index:35;background:none;border:0;box-shadow:none;padding:0;width:auto}
 html.mob body[data-view=island] #pIsland .btnrow{display:flex;flex-direction:column-reverse;gap:10px;align-items:flex-end}
 html.mob body[data-view=island] #pIsland .castbtn{width:132px;font-size:14px;padding:12px 8px;opacity:.95}
@@ -427,7 +430,7 @@ html.mob .bag-card{max-height:92vh}
     </div>
     <div id="mhud">
       <div class="mrow"><span class="mst"><i style="background:#f0b53a">G</i><span id="mGold">0</span></span><span class="mst"><i style="background:var(--coral)">♥</i><span id="mHp">100</span><span class="mhp"><b id="mHpBar"></b></span></span><span class="mst"><i style="background:var(--sky)">Lv</i><span id="mLv">1</span></span></div>
-      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mBuild">🏗 공사</button><button id="mBcBtn">📢 방송</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
+      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mRun">🚶 걷기</button><button id="mMp">👥 함께 <b id="mMpN"></b></button><button id="mBuild">🏗 공사</button><button id="mBcBtn">📢 방송</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
     </div>
     <div id="hotbar" aria-label="도구 고르기"></div>
     <div id="charge" hidden><span id="chargeLbl">힘</span><div class="bar2"><i id="chargeFill"></i></div></div>

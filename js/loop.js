@@ -3,7 +3,7 @@
 function moveInput(){
   let fx=0,fz=0;const K=IS.keys;
   if(K.has('KeyW')||K.has('ArrowUp'))fz+=1;if(K.has('KeyS')||K.has('ArrowDown'))fz-=1;if(K.has('KeyA')||K.has('ArrowLeft'))fx-=1;if(K.has('KeyD')||K.has('ArrowRight'))fx+=1;
-  fx+=IS.joy.x;fz-=IS.joy.y;return{fx,fz,mag:Math.min(1,Math.hypot(fx,fz)),run:K.has('ShiftLeft')||K.has('ShiftRight')};
+  fx+=IS.joy.x;fz-=IS.joy.y;return{fx,fz,mag:Math.min(1,Math.hypot(fx,fz)),run:K.has('ShiftLeft')||K.has('ShiftRight')||!!S.autoRun||Math.hypot(IS.joy.x,IS.joy.y)>.92};// 조이스틱을 끝까지 밀어도 달려요
 }
 function updIsland(dt){
   if(!IS.ready)return;
@@ -179,6 +179,8 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   document.documentElement.classList.add('mob');if(touch)document.documentElement.classList.add('touch');
   $('#mBuild').onclick=()=>{if(IS.mode==='interior'||F.mode!=='idle')return;endPlace();setBuild(IS.build?null:'up');};
   $('#mBcBtn').onclick=()=>morningBroadcast(true);
+  $('#mMp').onclick=()=>$('#mpBtn').click();
+  const rb=$('#mRun'),ur=()=>{rb.textContent=S.autoRun?'🏃 달리는 중':'🚶 걷기';rb.classList.toggle('on',!!S.autoRun);};ur();rb.onclick=()=>{S.autoRun=!S.autoRun;save();ur();toast(S.autoRun?'이제 계속 달려요! (Shift를 눌러도 달려요)':'다시 걸어요');};
   document.querySelectorAll('#buildBar [data-b]').forEach(b=>b.onclick=()=>setBuild(b.dataset.b||null));
   $('#plOk').onclick=()=>confirmPlace();$('#plRot').onclick=()=>rotatePlace();$('#plCancel').onclick=()=>endPlace();
   setTimeout(()=>{if(S.stings)setSwell(true);morningBroadcast();},2500);

@@ -35,7 +35,7 @@ function updGifts(dt){
     if(!b.popped){b.x+=b.dx*2.6*dt;b.z+=b.dz*2.6*dt;b.y=5.6+Math.sin(b.t*1.3)*.5;b.g.rotation.y=Math.sin(b.t*.7)*.4;b.g.userData.bal.rotation.z=Math.sin(b.t*1.7)*.12;
       if(Math.hypot(b.x,b.z)>CUR.R+22&&b.t>10)removeBalloon();else b.g.position.set(b.x,b.y,b.z);}
     else{// 떨어지는 선물: 물 위면 가까운 땅으로 바람에 밀려가요
-      b.vy=Math.min(b.vy+dt*4,3.2);b.y-=b.vy*dt;if(b.land){b.x=lerp(b.x,b.land.x,Math.min(1,dt*1.5));b.z=lerp(b.z,b.land.z,Math.min(1,dt*1.5));}
+      b.vy=Math.min(b.vy+dt*4,3.2);b.y-=b.vy*dt;if(b.land){b.x=lerp(b.x,b.land.x,Math.min(1,dt*3.5));b.z=lerp(b.z,b.land.z,Math.min(1,dt*3.5));}
       b.g.rotation.y+=dt*2;const gy=Math.max(hgt(b.x,b.z),0);b.g.position.set(b.x,Math.max(b.y,gy),b.z);
       if(b.y<=gy+.02){IS.sc.remove(b.g);IS.balloon=null;addPresent(b.x,b.z,b.col);}}}
   // 화면에 풍선 위치 표시 (화면 밖이면 가장자리에 화살표)
@@ -52,7 +52,10 @@ function popBalloon(){
   const b=IS.balloon;b.popped=true;b.vy=0;sfx('crit');shakeCam(.08);
   const bal=b.g.userData.bal;const bp=new THREE.Vector3();bal.getWorldPosition(bp);splash3(bp.x,bp.z,22,false,1.2,bp.y);b.g.remove(bal);
   pop('펑! 선물이 떨어져요!','#ffe066',b.x,b.y+1,b.z,true);
-  let land=null;if(!(walkable(b.x,b.z)&&hgt(b.x,b.z)>-.1)){let bd=1e9;for(let r=2;r<=40&&!land;r+=2)for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;if(walkable(x,z)&&hgt(x,z)>.1&&!onPier(x,z)){const d=r;if(d<bd){bd=d;land={x,z};}}}}
+  // 건물 · 나무 · 바위 위나 물 위면 가까운 빈 땅으로 떨어져요
+  const blocked=(x,z)=>IS.objs.some(o=>o.alive&&o.col&&['deco','tree','rock','bench','snowman','present'].includes(o.kind)&&Math.hypot(o.x-x,o.z-z)<o.col+.9);
+  const okLand=(x,z)=>walkable(x,z)&&hgt(x,z)>.1&&!onPier(x,z)&&!onBridge(x,z)&&!blocked(x,z);
+  let land=null;if(!okLand(b.x,b.z)){let bd=1e9;for(let r=1.5;r<=40&&!land;r+=1.5)for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;if(okLand(x,z)){const d=r;if(d<bd){bd=d;land={x,z};}}}}
   b.land=land;
 }
 function balloonTarget(){const b=IS.balloon;if(!b||b.popped||IS.mode==='interior')return null;const P=IS.pl.g.position;return Math.hypot(b.x-P.x,b.z-P.z)<26?b:null;}

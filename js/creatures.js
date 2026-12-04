@@ -131,8 +131,10 @@ function updAnimals(dt){
     if(a.state==='pen'){// 우리 안의 동물은 울타리 밖으로 못 나가요
       const hw=PEN_POS.w/2-.55,hd=PEN_POS.d/2-.55;a.tx=clamp(a.tx,PEN_POS.x-hw,PEN_POS.x+hw);a.tz=clamp(a.tz,PEN_POS.z-hd,PEN_POS.z+hd);a.x=clamp(a.x,PEN_POS.x-hw,PEN_POS.x+hw);a.z=clamp(a.z,PEN_POS.z-hd,PEN_POS.z+hd);}
     const dx=a.tx-a.x,dz=a.tz-a.z,dl=Math.hypot(dx,dz);
-    if(sp>0&&dl>.2){let nx=a.x+dx/dl*sp*dt,nz=a.z+dz/dl*sp*dt;if(walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)){a.x=nx;a.z=nz;}else{a.tx=a.x;a.tz=a.z;}
-      a.g.rotation.y=Math.atan2(dx,dz);a.walk+=dt*sp*4;}
+    if(sp>0&&dl>.2){const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6);
+      const ang=steerMove(a,dx,dz,sp*dt,ok);
+      if(ang===null&&(a.stuck||0)>1.2){a.stuck=0;if(a.state==='wild'||a.state==='pen'){a.tx=a.x;a.tz=a.z;a.wait=rand(.5,1.5);}}
+      a.g.rotation.y=ang===null?Math.atan2(dx,dz):ang;a.walk+=dt*sp*4;}
     a.g.position.set(a.x,(onPier(a.x,a.z)?.99:onBridge(a.x,a.z)?bridgeY(a.x,a.z):Math.max(hgt(a.x,a.z),.0))+Math.abs(Math.sin(a.walk))*(d.shell?0:.06),a.z);
     a.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(a.walk+(i%2?Math.PI:0))*.5*(sp>0?1:0));
     // 꼬리 흔들기 · 고개 끄덕임 (멈춰 있을 때도 살짝)
@@ -179,7 +181,10 @@ function updNPCs(dt){
     else{
       if(!goHome){n.wait-=dt;if(n.wait<=0&&Math.hypot(n.tx-n.x,n.tz-n.z)<.3){for(let k=0;k<10;k++){const tx=n.home.x+rand(-9,9),tz=n.home.z+rand(-9,9);if(walkable(tx,tz)&&hgt(tx,tz)>LAND-.1&&Math.hypot(tx-n.home.x,tz-n.home.z)>2.6){n.tx=tx;n.tz=tz;break;}}n.wait=rand(2,5);}}
       const dx=n.tx-n.x,dz=n.tz-n.z,dl=Math.hypot(dx,dz);
-      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;let nx=n.x+dx/dl*sp*dt,nz=n.z+dz/dl*sp*dt;if(walkable(nx,nz)&&stepOK(n.x,n.z,nx,nz)&&!solidBlock(n.x,n.z,nx,nz,.35)&&hgt(nx,nz)>LAND-.3){n.x=nx;n.z=nz;}else{n.tx=n.x;n.tz=n.z;}n.m.g.rotation.y=Math.atan2(dx,dz);n.walk+=dt*8;}
+      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(n.x,n.z,nx,nz)&&!solidBlock(n.x,n.z,nx,nz,.35)&&hgt(nx,nz)>LAND-.3;
+        const ang=steerMove(n,dx,dz,sp*dt,ok);
+        if(ang===null&&(n.stuck||0)>2.5){n.stuck=0;if(goHome){n.x=n.home.door.x;n.z=n.home.door.z;}else{n.tx=n.x;n.tz=n.z;n.wait=rand(.5,2);}}// 정말 갇히면 집 앞으로
+        n.m.g.rotation.y=ang===null?Math.atan2(dx,dz):ang;n.walk+=dt*8;}
       else if(dp<3.5&&!goHome)n.m.g.rotation.y+=(Math.atan2(P.x-n.x,P.z-n.z)-n.m.g.rotation.y)*Math.min(1,dt*4);
       if(goHome&&dl<.4&&!n.inside){n.inside=true;n.m.g.visible=false;}
     }

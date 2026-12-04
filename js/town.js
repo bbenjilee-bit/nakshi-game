@@ -187,3 +187,14 @@ function updTileMark(){
   const o=IS.build?tileTarget():null;IS.tileMark.visible=!!o;if(!o)return;IS.tileMark.position.set(o.x,o.y+.08,o.z);IS.tileMark.scale.setScalar(.98);
 }
 function updTown(dt){updPlace();updTileMark();if(IS.hallFlag)IS.hallFlag.rotation.y=Math.sin(IS.t*2)*.25;}
+
+/* ---------- 주민 · 동물 길 찾기: 막히면 옆으로 돌아서 가요 ---------- */
+// 똑바로 못 가면 같은 쪽(오른쪽 · 왼쪽)으로 조금씩 꺾어 빈 방향을 찾아요. 오래 막히면 새 목적지를 골라요.
+function steerMove(e,dx,dz,step,ok){
+  const base=Math.atan2(dx,dz),s=e.det||(Math.random()<.5?1:-1);
+  if(e.detT>0)e.detT-=step;else if(e.detT<=0&&e.det)e.det=0;
+  const tries=[0,.45,-.45,.9,-.9,1.35,-1.35,1.85,-1.85,2.4,-2.4];
+  for(const t of tries){const a=base+t*s,nx=e.x+Math.sin(a)*step,nz=e.z+Math.cos(a)*step;
+    if(ok(nx,nz)){if(t!==0){e.det=s;e.detT=.9;}e.x=nx;e.z=nz;e.stuck=0;return a;}}
+  e.stuck=(e.stuck||0)+step;return null;
+}

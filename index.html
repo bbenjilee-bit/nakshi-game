@@ -317,7 +317,9 @@ html.mob body[data-view=island] #clock{left:max(8px,env(safe-area-inset-left,0px
 html.mob body[data-view=island] #toast{top:8px;max-width:56%;font-size:13px}
 html.mob body[data-view=island] #reel{width:min(340px,46%);top:8px;padding:6px 10px;gap:3px}
 html.mob body[data-view=island] .bagbtn{top:8px;right:max(8px,env(safe-area-inset-right,0px))}
-html.mob body[data-view=island] #hotbar{top:46px;right:max(8px,env(safe-area-inset-right,0px));gap:4px}
+html.mob body[data-view=island] #hotbar{top:62px;right:max(8px,env(safe-area-inset-right,0px));gap:5px}
+@media (max-height:430px){html.mob body[data-view=island] #hotbar{top:58px;gap:4px}html.mob body[data-view=island] .hb{width:32px;height:32px}}
+/* 예전 함께 버튼은 늘 숨겨요 (왼쪽 메뉴에 있어요) */#mpBtn{display:none!important}
 html.mob body[data-view=island] .hb{width:36px;height:36px;border-radius:10px;padding:2px}
 html.mob body[data-view=island] #joy{bottom:14px;width:104px;height:104px}
 html.touch body[data-view=island] #joy{width:156px;height:156px;bottom:18px}html.touch body[data-view=island] #joy i{width:64px;height:64px;margin:-32px 0 0 -32px}
@@ -349,7 +351,7 @@ html.mob .bag-card{max-height:92vh}
 @media (orientation:portrait){
   html.mob body[data-view=island] #clock{font-size:11px;padding:2px 9px;max-width:calc(100% - 120px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html.mob body[data-view=island] .mpbtn{top:46px;right:max(8px,env(safe-area-inset-right,0px))}
-  html.mob body[data-view=island] #hotbar{top:84px}
+  html.mob body[data-view=island] #hotbar{top:62px}
   html.mob body[data-view=island] #mhud{top:38px;max-width:calc(100% - 70px)}
   html.mob body[data-view=island] #toast{top:176px;max-width:86%;font-size:12.5px}
   html.mob body[data-view=island] #reel{top:176px;width:calc(100% - 70px);left:8px;transform:none}

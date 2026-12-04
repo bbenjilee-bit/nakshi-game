@@ -41,13 +41,15 @@ function updIsland(dt){
     else if(fm==='cast'){aR=F.t<.15?lerp(-.9,-2.6,F.t/.15):lerp(-2.6,-1.1,clamp((F.t-.15)/.2,0,1));aL=-.6;}
     else if(fm!=='idle'){aR=-1.15+(fm==='reel'&&F.thrash?Math.sin(IS.t*30)*.08:0)+(fm==='bite'?.15:0);aL=-.9;}
     else if(IS.charge){const p=chargeP();aR=IS.charge.k==='rod'?lerp(-1.1,-2.75,p):lerp(-1,-3,p);aL=IS.charge.k==='rod'?-.7:-.3;}
-    else if(S.equip&&IS.toolShown===S.equip){aR=(S.equip==='rope'||S.equip==='sling')?sw*.5:-2.45;aL=-sw*.8;carrying=true;}
+    else if(S.equip&&IS.toolShown===S.equip){aR=(S.equip==='rope'||S.equip==='sling')?sw*.5:S.equip==='axe'?-1.8+sw*.06:-2.45;aL=-sw*.8;carrying=true;}
     else{aR=sw*.8;aL=-sw*.8;}
     pl.armR.rotation.x=lerp(pl.armR.rotation.x,aR,Math.min(1,dt*18));pl.armL.rotation.x=lerp(pl.armL.rotation.x,aL,Math.min(1,dt*18));
     pl.armL.rotation.z=fm==='hold'?-.35:0;pl.armR.rotation.z=fm==='hold'?.35:(fm==='idle'&&!B&&!IS.charge&&S.equip&&S.equip!=='rope'&&S.equip!=='sling'?-.35:0);
   }
   // 어깨에 멜 때는 잠자리채를 뒤집어 그물주머니가 아래로 늘어지게
   pl.tools.net.rotation.z=carrying?Math.PI:0;
+  // 도끼는 어깨에 걸쳐 메요: 손은 가슴 앞, 날은 어깨 뒤
+  if(carrying&&S.equip==='axe')pl.tools.axe.rotation.set(2.15,Math.PI,-.25,'YXZ');else pl.tools.axe.rotation.set(0,0,0);
   // 잠자리채 그물주머니는 휘두르거나 들어 올려도 늘 아래로 늘어져요 (뒤집히지 않게)
   {const net=pl.tools.net,bag=net.userData.bag;if(bag&&net.visible){net.updateWorldMatrix(true,false);const q=net.getWorldQuaternion(IS._nq||(IS._nq=new THREE.Quaternion())).invert();
     const down=(IS._nd||(IS._nd=new THREE.Vector3())).set(0,-.3,0).applyQuaternion(q);bag.position.copy(net.userData.ring).add(down);

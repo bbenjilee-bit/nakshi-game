@@ -360,8 +360,18 @@
       100% { opacity: 0; transform: scale(1.2); }
     }
 
+    /* 새 기능: 알림 · 순서/짝 맞추기 · 연표 */
+    .toast { animation: toastIn 0.35s ease-out, toastOut 0.4s ease-in 2.8s forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(0.95); } to { opacity: 1; transform: none; } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
+    .pick-num { min-width: 1.75rem; height: 1.75rem; }
+    .match-on { box-shadow: 0 0 0 3px #f59e0b; }
+    .tl-line { position: absolute; left: 1.05rem; top: 0; bottom: 0; width: 4px; background: linear-gradient(#f59e0b, #b45309); border-radius: 4px; }
+    .bar-track { background: #0f172a; border-radius: 9999px; overflow: hidden; height: 0.6rem; border: 1px solid #334155; }
+    .bar-fill { height: 100%; border-radius: 9999px; }
+
     @media (prefers-reduced-motion: reduce) {
-      .screen-enter, .screen-leave, .quiz-in, .quiz-out, .opt-in, .card-reveal { animation-duration: 0.01s !important; }
+      .screen-enter, .screen-leave, .quiz-in, .quiz-out, .opt-in, .card-reveal, .toast { animation-duration: 0.01s !important; }
     }
   </style>
 </head>
@@ -369,6 +379,7 @@
 
   <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
   <div id="scene-fade"></div>
+  <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-[90vw] max-w-sm"></div>
 
   <!-- Turtle Ship Ultimate Cut-in Overlay -->
   <div id="cutin-overlay" class="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center pointer-events-none hidden">
@@ -415,6 +426,9 @@
       </button>
       <button id="btn-sound-tts" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="음성 읽어주기">
         🗣️
+      </button>
+      <button id="btn-open-records" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="기록 & 배지">
+        📊
       </button>
       <button id="btn-open-dex" class="px-2.5 h-8 sm:h-9 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 border border-amber-300 text-white font-jua text-xs sm:text-sm shadow flex items-center gap-1 active:scale-90 transition">
         <span>📜</span>
@@ -467,6 +481,23 @@
           <span>👹</span>
           <span>무한 보스 토벌전 (랜덤 100+)</span>
         </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-start-daily" class="py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-jua rounded-2xl border-b-4 border-emerald-950 shadow-lg active:translate-y-1 transition leading-tight">
+            <span class="block text-base">📅 오늘의 도전</span>
+            <span id="daily-info" class="block text-[10px] font-sans font-bold opacity-90">하루 10문제</span>
+          </button>
+          <button id="btn-start-review" class="py-2 bg-gradient-to-r from-rose-600 to-pink-600 hover:brightness-110 text-white font-jua rounded-2xl border-b-4 border-rose-950 shadow-lg active:translate-y-1 transition leading-tight">
+            <span class="block text-base">📕 복습 전투</span>
+            <span class="block text-[10px] font-sans font-bold opacity-90">틀린 문제 <span id="review-count">0</span>개</span>
+          </button>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl px-2 py-1.5">
+          <p class="text-[11px] text-emerald-300 font-bold mb-1">🔥 도전 도장 <span id="daily-streak-text" class="text-amber-300"></span></p>
+          <div id="daily-stamps" class="grid grid-cols-7 gap-1"></div>
+        </div>
+        <button id="btn-title-records" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-200 font-jua text-sm rounded-2xl border border-slate-600 transition">
+          📊 기록 & 배지 보기 (부모님용 기록 포함)
+        </button>
       </div>
 
       <div class="mt-3 bg-slate-800/80 border border-slate-700 rounded-2xl p-2.5 max-w-sm text-left text-xs text-stone-300">
@@ -474,6 +505,7 @@
         <p>1. 몬스터가 내는 역사 문제를 읽고 정답을 고르세요.</p>
         <p>2. 정답을 맞히면 주인공이 검을 휘둘러 몬스터를 타격합니다!</p>
         <p>3. 3연속 정답 시 <span class="text-cyan-400 font-bold">‘거북선 포격’ 초특급 필살기</span> 발동!</p>
+        <p>4. <span class="text-amber-300 font-bold">순서 맞추기</span>·<span class="text-amber-300 font-bold">짝 맞추기</span> 문제도 나와요. 틀린 문제는 <span class="text-rose-300 font-bold">복습 전투</span>에 모여요.</p>
       </div>
     </section>
 
@@ -626,7 +658,7 @@
                 <div id="enemy-hp-bar" class="hp-fill bg-gradient-to-r from-rose-500 to-red-600" style="width:100%"></div>
               </div>
               <div class="text-[10px] text-stone-300 text-left flex items-center justify-between">
-                <span class="text-rose-300 font-semibold">왜군 총대장</span>
+                <span id="enemy-rank" class="text-rose-300 font-semibold">왜군 총대장</span>
                 <span id="enemy-level-tag" class="text-amber-400 font-bold">적장 Lv.1</span>
               </div>
             </div>
@@ -652,17 +684,18 @@
       <!-- QUIZ CARD -->
       <div class="w-full bg-amber-50 rounded-3xl p-3.5 sm:p-5 border-4 border-amber-400 shadow-2xl text-stone-900 relative overflow-hidden">
         <div id="quiz-body">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-1.5">
+          <div class="flex items-center justify-between gap-1 mb-2">
+            <div class="flex flex-wrap items-center gap-1">
               <span id="quiz-era-tag" class="bg-amber-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow">
                 고조선 & 삼국
               </span>
               <span id="quiz-level-tag" class="text-white text-xs font-bold px-2 py-0.5 rounded-full shadow bg-emerald-500">쉬움</span>
               <span id="quiz-topic-tag" class="bg-stone-200 text-stone-700 text-xs font-bold px-2 py-0.5 rounded-full">🧑 인물</span>
+              <span id="quiz-mode-tag" class="hidden bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow"></span>
             </div>
             <button id="btn-battle-read" class="flex items-center gap-1 bg-amber-200 hover:bg-amber-300 text-amber-900 text-xs px-2.5 py-1 rounded-xl border border-amber-400 active:scale-95 transition">
               <span>🗣️</span>
-              <span>문제 듣기</span>
+              <span>읽어 주기</span>
             </button>
           </div>
 
@@ -765,6 +798,10 @@
       </div>
 
       <div class="p-2.5 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center gap-2">
+        <div class="flex gap-1 w-full sm:w-auto">
+          <button id="dex-tab-cards" class="dex-tab flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-bold">🃏 카드</button>
+          <button id="dex-tab-timeline" class="dex-tab flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-bold">📅 연표</button>
+        </div>
         <input id="dex-search" type="text" placeholder="영웅 또는 유물 검색 (예: 이순신, 거북선)"
                class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400">
         <select id="dex-filter" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-amber-300 font-bold">
@@ -780,6 +817,7 @@
 
       <div class="p-3 overflow-y-auto flex-1">
         <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        <div id="dex-timeline" class="hidden relative pl-10"></div>
       </div>
 
       <div class="p-2.5 bg-slate-800 border-t border-slate-700 flex justify-between items-center text-xs text-stone-400">
@@ -788,6 +826,24 @@
           닫기
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 기록 & 배지 -->
+  <div id="modal-records" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div id="records-panel" class="bg-slate-900 w-full max-w-2xl rounded-3xl border-4 border-emerald-500 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 flex items-center justify-between border-b-2 border-emerald-800">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📊</span>
+          <h3 class="text-base sm:text-lg font-jua">기록 & 배지</h3>
+        </div>
+        <button id="btn-close-records" class="text-white hover:text-emerald-200 text-2xl font-bold">&times;</button>
+      </div>
+      <div class="p-2.5 bg-slate-800 border-b border-slate-700 flex gap-1">
+        <button data-rtab="badges" class="rec-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-bold">🏅 배지 · 칭호</button>
+        <button data-rtab="parent" class="rec-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-bold">👪 학습 기록 (부모님용)</button>
+      </div>
+      <div id="records-body" class="p-3 overflow-y-auto flex-1 text-sm"></div>
     </div>
   </div>
 
@@ -1076,7 +1132,7 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'ko-KR';
-        utter.rate = 1.0;
+        utter.rate = this.rate || 1.0;
         utter.pitch = 1.05;
         window.speechSynthesis.speak(utter);
       }
@@ -1094,10 +1150,41 @@
        ======================================================================== */
     const STAGE_BOSSES = [
       {
+        id: "woojungmun",
+        name: "수나라 장수 우중문",
+        title: "살수로 쳐들어온 수나라 대군",
+        rank: "수나라 별동대장",
+        hp: 100,
+        taunt: "고구려의 성을 모두 무너뜨리겠다!",
+        defeatMsg: "을지문덕의 꾀에 넘어가 살수에서 무너지다니...",
+        category: "고조선/삼국"
+      },
+      {
+        id: "sobaeap",
+        name: "거란 장수 소배압",
+        title: "귀주로 쳐들어온 거란 10만 대군",
+        rank: "거란 총사령관",
+        hp: 115,
+        taunt: "고려의 땅을 모두 내놓아라!",
+        defeatMsg: "강감찬의 귀주 벌판에서 살아 돌아간 자가 몇 없구나...",
+        category: "남북국/고려"
+      },
+      {
+        id: "salita",
+        name: "몽골 장수 살리타",
+        title: "처인성을 노리는 몽골 원정군",
+        rank: "몽골 원정군 대장",
+        hp: 125,
+        taunt: "몽골 기마병 앞에 무릎을 꿇어라!",
+        defeatMsg: "처인성에서 날아온 화살 한 발에 원정이 끝나다니...",
+        category: "남북국/고려"
+      },
+      {
         id: "wakizaka",
         name: "왜장 와키자카",
         title: "한산도 앞바다의 왜군 총사령관",
-        hp: 120,
+        rank: "왜군 수군 장수",
+        hp: 130,
         taunt: "조선의 바다를 단숨에 집어삼키겠다!",
         defeatMsg: "학익진에 포위되다니... 내 배가 침몰한다!",
         category: "조선"
@@ -1106,6 +1193,7 @@
         id: "kato",
         name: "사무라이 대장 가토",
         title: "호랑이를 잡으러 온 맹장",
+        rank: "왜군 선봉장",
         hp: 140,
         taunt: "나의 명검 카타나 앞을 가로막을 자 누구냐!",
         defeatMsg: "조선의 의병과 승병들의 기백이 이토록 강할 줄이야!",
@@ -1115,25 +1203,38 @@
         id: "konishi",
         name: "선봉장 고니시",
         title: "평양성을 점령하려는 선봉 왜장",
+        rank: "왜군 선봉장",
         hp: 150,
         taunt: "역사 문제를 풀지 못하면 성문을 넘겨주지 않겠다!",
         defeatMsg: "조선의 지혜와 역사 앞에 무릎을 꿇노라!",
-        category: "고조선/삼국"
+        category: "조선"
       },
       {
         id: "kurushima",
         name: "해적 사령관 구루시마",
         title: "울돌목 명량의 복수자",
+        rank: "왜군 수군 장수",
         hp: 160,
         taunt: "단 13척의 배로 어찌 우리 133척 대함대를 막겠느냐!",
         defeatMsg: "신에게는 아직 12척의 배가... 이순신 장군은 진정 불패인가!",
-        category: "남북국/고려"
+        category: "조선"
+      },
+      {
+        id: "yonggoldae",
+        name: "청나라 장수 용골대",
+        title: "남한산성을 에워싼 청나라 군대",
+        rank: "청나라 선봉장",
+        hp: 170,
+        taunt: "산성의 문을 열고 항복하라!",
+        defeatMsg: "조선 사람들의 굳센 마음은 꺾을 수 없구나...",
+        category: "조선"
       },
       {
         id: "toyotomi_shadow",
         name: "그림자 왜총대장",
         title: "침략을 지휘하는 최종 흑막",
-        hp: 180,
+        rank: "침략군 총대장",
+        hp: 190,
         taunt: "조선의 모든 찬란한 유물과 역사를 불태워 버리겠다!",
         defeatMsg: "오천년 한국사의 위대한 영웅들이여... 패배를 인정한다!",
         category: "근현대"
@@ -1144,6 +1245,38 @@
        3-1. 적장마다 다른 모습 (갑옷 색 · 투구 · 무기 · 등 깃발)
        ======================================================================== */
     const ENEMY_LOOKS = {
+      // 우중문(수나라): 황금빛 갑옷, 높은 투구, 긴 창
+      woojungmun: {
+        armor: ['#ca8a04', '#a16207', '#422006'], trim: ['#fef9c3', '#facc15', '#854d0e'],
+        cord1: '#dc2626', cord2: '#fde047', shoulder: '#a16207', cloak: '#7f1d1d',
+        legs: ['#422006', '#713f12'], thigh: '#291403',
+        helmet: 'tall', face: 'beard', beard: '#1c1917',
+        weapon: 'yari', flag: { color: '#fde047', mark: 'circle', markColor: '#b91c1c' }
+      },
+      // 소배압(거란): 녹색 가죽 갑옷, 초승달 투구, 언월도
+      sobaeap: {
+        armor: ['#4d7c0f', '#365314', '#1a2e05'], trim: ['#ecfccb', '#a3e635', '#3f6212'],
+        cord1: '#a3e635', cord2: '#78350f', shoulder: '#57534e', cloak: '#44403c',
+        legs: ['#292524', '#44403c'], thigh: '#1c1917',
+        helmet: 'crescent', face: 'beard', beard: '#3f2a1a',
+        weapon: 'naginata', flag: { color: '#ecfccb', mark: 'wave', markColor: '#365314' }
+      },
+      // 살리타(몽골): 청록 갑옷, 높은 투구, 휘어진 칼
+      salita: {
+        armor: ['#0e7490', '#155e75', '#083344'], trim: ['#cffafe', '#22d3ee', '#164e63'],
+        cord1: '#f97316', cord2: '#fde68a', shoulder: '#7c2d12', cloak: '#431407',
+        legs: ['#431407', '#7c2d12'], thigh: '#2a0e04',
+        helmet: 'tall', face: 'beard', beard: '#292524',
+        weapon: 'katana', flag: { color: '#f8fafc', mark: 'circle', markColor: '#0e7490' }
+      },
+      // 용골대(청나라): 파랑·노랑 갑옷, 깃털 투구, 긴 창
+      yonggoldae: {
+        armor: ['#1d4ed8', '#1e3a8a', '#0b1330'], trim: ['#fef9c3', '#eab308', '#713f12'],
+        cord1: '#fde047', cord2: '#dc2626', shoulder: '#1e40af', cloak: '#713f12',
+        legs: ['#1e293b', '#334155'], thigh: '#0f172a',
+        helmet: 'kr', face: 'beard', beard: '#1c1917',
+        weapon: 'yari', flag: { color: '#facc15', mark: 'wave', markColor: '#1d4ed8' }
+      },
       // 와키자카: 남색 갑옷, 초승달 투구, 일본도
       wakizaka: {
         armor: ['#1e3a8a', '#172554', '#0b1330'], trim: ['#e0f2fe', '#7dd3fc', '#0c4a6e'],
@@ -2966,6 +3099,94 @@
         { id: "parkyeon", name: "박연(벨테브레이)", icon: "🌷", desc: "조선에 귀화한 네덜란드인" }),
     );
 
+    /* ========================================================================
+       새 문제 형식: 순서 맞추기(O) · 짝 맞추기(M)
+       - O: items 를 일어난(만들어진) 순서대로 적어 둠 → 화면에서는 섞여 나옴
+       - M: pairs 의 [왼쪽, 오른쪽] 이 정답 짝 → 오른쪽 칸만 섞여 나옴
+       ======================================================================== */
+    const O = (level, category, question, items, hint) =>
+      ({ type: 'order', level, topic: '사건', category, question, items, options: items.slice(), correctIndex: 0, hint });
+    const M = (level, topic, category, question, pairs, hint) =>
+      ({ type: 'match', level, topic, category, question, pairs, options: pairs.map(p => p[0] + ' - ' + p[1]), correctIndex: 0, hint });
+
+    RPG_QUESTIONS.push(
+      /* ----- 순서 맞추기 ----- */
+      O('easy', '여러 시대', "나라가 세워진 순서대로 눌러 보세요!",
+        ["고조선", "고려", "조선"], "단군 → 왕건 → 이성계 순서예요."),
+      O('easy', '여러 시대', "먼저 태어난 사람부터 차례로 눌러 보세요!",
+        ["세종대왕", "이순신", "안중근"], "한글을 만든 왕이 가장 먼저, 독립운동가가 가장 나중이에요."),
+      O('easy', '여러 시대', "만들어진 순서대로 눌러 보세요!",
+        ["첨성대 (신라)", "팔만대장경 (고려)", "거북선 (조선)"], "신라 → 고려 → 조선 순서예요."),
+      O('normal', '여러 시대', "우리 역사의 시대를 오래된 순서대로 눌러 보세요!",
+        ["고조선", "삼국 시대", "남북국 시대", "고려", "조선"], "삼국 다음엔 신라와 발해가 함께 있던 남북국 시대예요."),
+      O('normal', '여러 시대', "외적을 물리친 큰 싸움을 일어난 순서대로 눌러 보세요!",
+        ["살수 대첩 (을지문덕)", "귀주 대첩 (강감찬)", "한산도 대첩 (이순신)"], "고구려 → 고려 → 조선 순서예요."),
+      O('normal', '조선', "임진왜란 때의 싸움을 일어난 순서대로 눌러 보세요!",
+        ["한산도 대첩", "행주 대첩", "명량 대첩"], "명량 대첩은 정유재란(1597) 때예요."),
+      O('normal', '조선', "조선에서 일어난 일을 순서대로 눌러 보세요!",
+        ["훈민정음 창제", "임진왜란", "병자호란"], "세종 → 선조 → 인조 순서예요."),
+      O('normal', '근현대', "일어난 순서대로 눌러 보세요!",
+        ["3·1 운동", "8·15 광복", "6·25 전쟁"], "1919년 → 1945년 → 1950년이에요."),
+      O('normal', '여러 시대', "왕이 다스린 순서대로 눌러 보세요!",
+        ["광개토대왕", "세종대왕", "정조"], "고구려 왕이 가장 먼저예요."),
+      O('normal', '근현대', "일어난 순서대로 눌러 보세요!",
+        ["동학 농민 운동", "을사늑약", "3·1 운동"], "1894년 → 1905년 → 1919년이에요."),
+      O('hard', '근현대', "개항 무렵의 사건을 일어난 순서대로 눌러 보세요!",
+        ["강화도 조약", "임오군란", "갑신정변", "동학 농민 운동"], "1876 → 1882 → 1884 → 1894년이에요."),
+      O('hard', '근현대', "일제 강점기 전후의 일을 순서대로 눌러 보세요!",
+        ["을사늑약", "국권 피탈", "3·1 운동", "광주 학생 항일 운동"], "1905 → 1910 → 1919 → 1929년이에요."),
+      O('hard', '여러 시대', "삼국 통일 무렵의 일을 순서대로 눌러 보세요!",
+        ["신라의 삼국 통일", "발해 건국", "고려 건국", "후삼국 통일"], "676 → 698 → 918 → 936년이에요."),
+      O('hard', '근현대', "민주주의를 지킨 운동을 일어난 순서대로 눌러 보세요!",
+        ["4·19 혁명", "5·18 민주화 운동", "6월 민주 항쟁"], "1960 → 1980 → 1987년이에요."),
+      O('hard', '남북국/고려', "고려 때의 일을 순서대로 눌러 보세요!",
+        ["귀주 대첩", "별무반 편성", "강화도 천도", "공민왕의 개혁"], "거란 → 여진 → 몽골 → 원 간섭기 순서예요."),
+      O('hard', '조선', "조선 때의 일을 순서대로 눌러 보세요!",
+        ["임진왜란", "병자호란", "탕평비 건립", "수원 화성 완성"], "선조 → 인조 → 영조 → 정조 순서예요."),
+      O('hard', '조선', "조선이 세워지던 무렵의 일을 순서대로 눌러 보세요!",
+        ["위화도 회군", "조선 건국", "한양 천도", "훈민정음 반포"], "1388 → 1392 → 1394 → 1446년이에요."),
+      O('hard', '근현대', "광복 뒤의 일을 순서대로 눌러 보세요!",
+        ["8·15 광복", "대한민국 정부 수립", "6·25 전쟁", "4·19 혁명"], "1945 → 1948 → 1950 → 1960년이에요."),
+      O('hard', '근현대', "서양 나라와 부딪힌 일을 순서대로 눌러 보세요!",
+        ["병인양요", "신미양요", "강화도 조약"], "프랑스(1866) → 미국(1871) → 일본(1876)이에요."),
+
+      /* ----- 짝 맞추기 ----- */
+      M('easy', '인물', '여러 시대', "인물과 관계있는 것을 짝지어 보세요!",
+        [["세종대왕", "훈민정음"], ["이순신", "거북선"], ["단군왕검", "고조선"]], "한글을 만든 왕, 거북선을 만든 장군을 떠올려 보세요."),
+      M('easy', '인물', '여러 시대', "인물과 한 일을 짝지어 보세요!",
+        [["김홍도", "씨름 그림"], ["장영실", "측우기"], ["유관순", "3·1 만세 운동"]], "장영실은 비의 양을 재는 기구를 만들었어요."),
+      M('easy', '사건', '여러 시대', "명절과 먹는 음식을 짝지어 보세요!",
+        [["설날", "떡국"], ["추석", "송편"], ["동지", "팥죽"]], "밤이 가장 긴 날엔 빨간 죽을 먹어요."),
+      M('easy', '유물', '여러 시대', "문화유산과 나라를 짝지어 보세요!",
+        [["첨성대", "신라"], ["팔만대장경", "고려"], ["경복궁", "조선"]], "별을 보던 곳은 경주에 있어요."),
+      M('normal', '인물', '고조선/삼국', "왕과 나라를 짝지어 보세요!",
+        [["광개토대왕", "고구려"], ["근초고왕", "백제"], ["진흥왕", "신라"]], "가장 넓은 땅을 차지한 왕은 고구려예요."),
+      M('normal', '전쟁', '여러 시대', "장군과 이긴 싸움을 짝지어 보세요!",
+        [["을지문덕", "살수 대첩"], ["강감찬", "귀주 대첩"], ["권율", "행주 대첩"]], "행주산성에서는 부녀자들이 행주치마로 돌을 날랐대요."),
+      M('normal', '인물', '여러 시대', "나라를 세운 사람과 나라를 짝지어 보세요!",
+        [["왕건", "고려"], ["이성계", "조선"], ["대조영", "발해"]], "발해는 고구려 사람이 세웠어요."),
+      M('normal', '인물', '조선', "인물과 업적을 짝지어 보세요!",
+        [["정약용", "거중기"], ["허준", "동의보감"], ["김정호", "대동여지도"]], "허준은 의원이었어요."),
+      M('normal', '인물', '근현대', "독립운동가와 한 일을 짝지어 보세요!",
+        [["안중근", "하얼빈 의거"], ["윤봉길", "훙커우 공원 의거"], ["김좌진", "청산리 대첩"]], "안중근은 이토 히로부미를 처단했어요."),
+      M('normal', '유물', '여러 시대', "유물과 나라를 짝지어 보세요!",
+        [["금동 대향로", "백제"], ["천마도", "신라"], ["상감 청자", "고려"]], "청자는 고려의 자랑이에요."),
+      M('hard', '인물', '여러 시대', "인물과 쓴 책·글을 짝지어 보세요!",
+        [["최치원", "시무 10여 조"], ["정도전", "조선경국전"], ["박지원", "열하일기"], ["정약용", "목민심서"]], "박지원은 청나라 열하에 다녀왔어요."),
+      M('hard', '인물', '여러 시대', "스님과 한 일을 짝지어 보세요!",
+        [["원효", "불교 대중화"], ["의상", "부석사 창건"], ["지눌", "수선사 결사"]], "'나무아미타불'만 외워도 된다고 가르친 스님은 원효예요."),
+      M('hard', '인물', '남북국/고려', "고려의 왕과 한 일을 짝지어 보세요!",
+        [["광종", "노비안검법"], ["성종", "시무 28조 수용"], ["공민왕", "반원 개혁"]], "공민왕은 원나라에서 벗어나려 했어요."),
+      M('hard', '인물', '조선', "조선의 왕과 한 일을 짝지어 보세요!",
+        [["태종", "호패법"], ["세종", "훈민정음"], ["영조", "균역법"], ["정조", "규장각"]], "영조는 군포를 1필로 줄였어요."),
+      M('hard', '인물', '근현대', "인물과 한 일을 짝지어 보세요!",
+        [["신채호", "조선상고사"], ["주시경", "한글 연구"], ["방정환", "어린이날"]], "어린이날을 만든 사람은 '어린이'라는 말도 널리 퍼뜨렸어요."),
+      M('hard', '인물', '근현대', "대통령과 그 시기의 일을 짝지어 보세요!",
+        [["이승만", "대한민국 정부 수립"], ["박정희", "경부 고속 도로 개통"], ["김대중", "남북 정상 회담"]], "노벨 평화상을 받은 대통령은 김대중이에요."),
+      M('hard', '전쟁', '근현대', "독립군 지도자와 싸움을 짝지어 보세요!",
+        [["홍범도", "봉오동 전투"], ["김좌진", "청산리 대첩"], ["지청천", "대전자령 전투"]], "봉오동 전투가 독립군의 첫 큰 승리예요."),
+    );
+
     preloadPhotos();
 
     /* ========================================================================
@@ -4030,6 +4251,71 @@
        ======================================================================== */
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
+    /* ========================================================================
+       5-1. 저장 · 학습 기록 · 배지
+            (모두 이 브라우저의 localStorage 에만 저장돼요)
+       ======================================================================== */
+    const STATS_KEY = 'korean_battle_stats';
+    const WRONG_KEY = 'korean_battle_wrong';
+    const DAILY_KEY = 'korean_battle_daily';
+    const DAILY_SIZE = 10;
+
+    const store = {
+      get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+    const dayKey = (d = new Date()) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
+    const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function loadStats() {
+      const base = { n: 0, c: 0, best: 0, photo: 0, order: 0, match: 0, kills: 0, beaten: [], fixed: 0,
+        era: {}, topic: {}, days: {}, badges: {}, title: null };
+      const saved = store.get(STATS_KEY, {});
+      return Object.assign(base, saved);
+    }
+
+    // 날짜로 정해지는 난수 (오늘의 도전 문제가 하루 동안 같게)
+    function seededRandom(seedText) {
+      let h = 2166136261;
+      for (const ch of seedText) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+      return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+    }
+
+    const ERAS = [
+      { key: '고조선/삼국', icon: '🏹', label: '고조선 · 삼국', years: '기원전 2333년 ~ 676년' },
+      { key: '남북국/고려', icon: '🏯', label: '남북국 · 고려', years: '676년 ~ 1392년' },
+      { key: '조선', icon: '👑', label: '조선', years: '1392년 ~ 1876년' },
+      { key: '근현대', icon: '🇰🇷', label: '근현대', years: '1876년 개항 ~ 오늘' }
+    ];
+
+    const eraC = (st, k) => (st.era[k] || {}).c || 0;
+    const topicC = (st, k) => (st.topic[k] || {}).c || 0;
+    const BADGES = [
+      { id: 'win1', icon: '🎖️', name: '첫 승리', desc: '적장을 처음 물리쳤어요', test: (st) => st.kills >= 1 },
+      { id: 'c50', icon: '🌱', name: '역사 새싹', desc: '한 번에 맞힌 문제 50개', test: (st) => st.c >= 50 },
+      { id: 'c200', icon: '🧭', name: '역사 탐험가', desc: '한 번에 맞힌 문제 200개', test: (st) => st.c >= 200 },
+      { id: 'c500', icon: '🎓', name: '역사 박사', desc: '한 번에 맞힌 문제 500개', test: (st) => st.c >= 500 },
+      { id: 'e_sam', icon: '🏹', name: '삼국 박사', desc: '고조선·삼국 문제 30개 맞히기', test: (st) => eraC(st, '고조선/삼국') >= 30 },
+      { id: 'e_gor', icon: '🏯', name: '고려 박사', desc: '남북국·고려 문제 30개 맞히기', test: (st) => eraC(st, '남북국/고려') >= 30 },
+      { id: 'e_jos', icon: '👑', name: '조선 박사', desc: '조선 문제 50개 맞히기', test: (st) => eraC(st, '조선') >= 50 },
+      { id: 'e_mod', icon: '🇰🇷', name: '근현대 박사', desc: '근현대 문제 50개 맞히기', test: (st) => eraC(st, '근현대') >= 50 },
+      { id: 't_per', icon: '🧑', name: '인물 탐정', desc: '인물 문제 40개 맞히기', test: (st) => topicC(st, '인물') >= 40 },
+      { id: 't_rel', icon: '🏺', name: '유물 감정사', desc: '유물 문제 40개 맞히기', test: (st) => topicC(st, '유물') >= 40 },
+      { id: 't_war', icon: '⚔️', name: '전쟁 전략가', desc: '전쟁 문제 20개 맞히기', test: (st) => topicC(st, '전쟁') >= 20 },
+      { id: 't_evt', icon: '📜', name: '사건 기록관', desc: '사건 문제 40개 맞히기', test: (st) => topicC(st, '사건') >= 40 },
+      { id: 'photo', icon: '📷', name: '사진 탐정', desc: '사진 문제 30개 맞히기', test: (st) => st.photo >= 30 },
+      { id: 'order', icon: '🔢', name: '순서 박사', desc: '순서 맞추기 10개 성공', test: (st) => st.order >= 10 },
+      { id: 'match', icon: '🧩', name: '짝꿍 박사', desc: '짝 맞추기 10개 성공', test: (st) => st.match >= 10 },
+      { id: 'streak10', icon: '🔥', name: '불꽃 10연속', desc: '쉬지 않고 10문제 연속 정답', test: (st) => st.best >= 10 },
+      { id: 'd3', icon: '📅', name: '꾸준한 도전자', desc: '오늘의 도전 3일 연속', test: (st, g) => g.dailyStreak() >= 3 },
+      { id: 'd7', icon: '🗓️', name: '일주일 개근', desc: '오늘의 도전 7일 연속', test: (st, g) => g.dailyStreak() >= 7 },
+      { id: 'fix20', icon: '📕', name: '오답 정복자', desc: '틀렸던 문제 20개 다시 맞히기', test: (st) => st.fixed >= 20 },
+      { id: 'dexhalf', icon: '📜', name: '도감 수집가', desc: '영웅 카드 절반 모으기', test: (st, g) => g.dexProgress().got * 2 >= g.dexProgress().all },
+      { id: 'allboss', icon: '🛡️', name: '원정대 대장군', desc: `적장 ${STAGE_BOSSES.length}명을 모두 물리치기`, test: (st) => st.beaten.length >= STAGE_BOSSES.length }
+    ];
+
     class BattleRPG {
       constructor() {
         this.player = {
@@ -4053,10 +4339,23 @@
         this.screenToken = 0;
         this.busy = false;
 
+        this.stats = loadStats();
+        this.wrong = store.get(WRONG_KEY, {});
+        this.daily = store.get(DAILY_KEY, { done: {} });
+        if (!this.daily.done) this.daily.done = {};
+        this.streakNow = 0;
+        this.qFirst = true;
+        this.dexTab = 'cards';
+        this.recTab = 'badges';
+        this.dailyQueue = [];
+        this.dailyIdx = 0;
+        this.dailyGood = 0;
+
         this.cacheDom();
         this.currentScreen = this.screenTitle;
         this.bindEvents();
         this.loadSavedCards();
+        this.refreshTitle();
         this.updatePlayerHUD();
         this.stage = new Stage3D(this.battleField, this.screenBattle);
         if (this.stage.ok) this.battleField.classList.add('has-3d');
@@ -4148,6 +4447,26 @@
 
         this.btnStartBattle = $('btn-start-battle');
         this.btnStartBossRush = $('btn-start-boss-rush');
+
+        this.enemyRank = $('enemy-rank');
+        this.quizModeTag = $('quiz-mode-tag');
+        this.toastBox = $('toast-box');
+        this.btnStartDaily = $('btn-start-daily');
+        this.btnStartReview = $('btn-start-review');
+        this.dailyInfo = $('daily-info');
+        this.reviewCount = $('review-count');
+        this.dailyStamps = $('daily-stamps');
+        this.dailyStreakText = $('daily-streak-text');
+        this.btnTitleRecords = $('btn-title-records');
+        this.btnOpenRecords = $('btn-open-records');
+        this.modalRecords = $('modal-records');
+        this.recordsPanel = $('records-panel');
+        this.recordsBody = $('records-body');
+        this.btnCloseRecords = $('btn-close-records');
+        this.recTabs = document.querySelectorAll('.rec-tab');
+        this.dexTabCards = $('dex-tab-cards');
+        this.dexTabTimeline = $('dex-tab-timeline');
+        this.dexTimeline = $('dex-timeline');
       }
 
       bindEvents() {
@@ -4166,8 +4485,19 @@
 
         this.btnBattleRead.addEventListener('click', () => {
           sfx.playClick();
-          if (this.currentQuestion) voice.speak(this.currentQuestion.question);
+          this.readAloud();
         });
+
+        this.btnStartDaily.addEventListener('click', () => { sfx.playClick(); this.startDaily(); });
+        this.btnStartReview.addEventListener('click', () => { sfx.playClick(); this.startReview(); });
+        this.btnTitleRecords.addEventListener('click', () => { sfx.playClick(); this.openRecords(); });
+        this.btnOpenRecords.addEventListener('click', () => { sfx.playClick(); this.openRecords(); });
+        this.btnCloseRecords.addEventListener('click', () => this.closeRecords());
+        this.modalRecords.addEventListener('click', (e) => { if (e.target === this.modalRecords) this.closeRecords(); });
+        this.recTabs.forEach(b => b.addEventListener('click', () => { sfx.playClick(); this.recTab = b.dataset.rtab; this.renderRecords(); }));
+        this.recordsBody.addEventListener('click', (e) => this.onRecordsClick(e));
+        this.dexTabCards.addEventListener('click', () => { sfx.playClick(); this.dexTab = 'cards'; this.renderDex(); });
+        this.dexTabTimeline.addEventListener('click', () => { sfx.playClick(); this.dexTab = 'timeline'; this.renderDex(); });
 
         this.btnRequestHint.addEventListener('click', () => {
           sfx.playClick();
@@ -4191,6 +4521,15 @@
 
         this.btnNextBattle.addEventListener('click', () => {
           sfx.playClick();
+          if (this.battleMode === 'daily') {
+            this.showScreen(this.screenTitle);
+            return;
+          }
+          if (this.battleMode === 'review') {
+            if (this.reviewPool().length) this.initBattle(STAGE_BOSSES[Math.floor(Math.random() * STAGE_BOSSES.length)]);
+            else { this.toast('📕 복습할 문제를 모두 정복했어요!'); this.showScreen(this.screenTitle); }
+            return;
+          }
           if (this.battleMode === 'story') {
             this.currentBossIndex = (this.currentBossIndex + 1) % STAGE_BOSSES.length;
             this.initBattle(STAGE_BOSSES[this.currentBossIndex]);
@@ -4209,7 +4548,8 @@
           this.player.hp = this.player.maxHp;
           this.player.skillCombo = 0;
           this.updateSkillGauge();
-          this.initBattle(this.enemy.data);
+          if (this.battleMode === 'daily') this.initBattle(this.dailyBoss());
+          else this.initBattle(this.enemy.data);
         });
 
         this.btnSoundBgm.addEventListener('click', () => {
@@ -4253,6 +4593,7 @@
             s.classList.remove('screen-leave', 'screen-enter');
           });
           target.classList.remove('hidden');
+          if (target === this.screenTitle) this.refreshTitle();
           void target.offsetWidth;
           target.classList.add('screen-enter');
           this.hudStageName.classList.toggle('hidden', target !== this.screenBattle);
@@ -4279,6 +4620,8 @@
         if (this.player.hp <= 0) this.player.hp = this.player.maxHp;
 
         this.enemyName.textContent = bossData.name;
+        this.enemyRank.textContent = bossData.rank || '적군 장수';
+        voice.rate = this.level === 'easy' ? 0.9 : 1.0;
         this.renderEnemy(bossData);
         this.enemySpeechTag.textContent = `"${bossData.taunt}"`;
         this.hudStageTitleText.textContent = `${bossData.title}`;
@@ -4287,6 +4630,7 @@
         this.setBar(this.enemyHpBar, this.enemyHpTrail, 100, true);
         this.setBar(this.heroHpBar, this.heroHpTrail, (this.player.hp / this.player.maxHp) * 100, true);
         this.updateCombatHUD();
+        this.updateSkillGauge();
 
         // 문제 카드는 잠시 비워 두기
         this.battleQuestionText.textContent = '적장이 문제를 준비하고 있어요...';
@@ -4296,7 +4640,9 @@
         this.showScreen(this.screenBattle);
         setTimeout(() => sfx.playWarDrum(), 250);
 
-        voice.speak(`왜장 ${bossData.name}과의 결투입니다! ${bossData.taunt}`);
+        const intro = this.battleMode === 'daily' ? '오늘의 도전 시작! 10문제를 풀어 보세요! '
+          : this.battleMode === 'review' ? '복습 전투 시작! 틀렸던 문제를 다시 풀어 봐요! ' : '';
+        voice.speak(`${intro}${bossData.name}! 결투를 시작합니다! ${bossData.taunt}`);
 
         setTimeout(() => this.pickNextQuestion(), 1400);
       }
@@ -4334,8 +4680,18 @@
       pickNextQuestion() {
         if (this.currentScreen !== this.screenBattle) return;
         // 1) 고른 난이도의 문제만  2) 스토리 모드면 보스 시대 문제를 먼저
+        if (this.battleMode === 'daily') {
+          this.currentQuestion = this.dailyQueue[this.dailyIdx] || this.dailyQueue[0];
+          this.swapQuestionCard();
+          return;
+        }
         const levelPool = RPG_QUESTIONS.filter(q => q.level === this.level && questionReady(q));
         let pool = levelPool.length ? levelPool : RPG_QUESTIONS;
+        if (this.battleMode === 'review') {
+          const rp = this.reviewPool();
+          if (rp.length) pool = rp;
+          else if (!this.reviewDoneToast) { this.reviewDoneToast = true; this.toast('📕 복습 끝! 이제 새 문제가 나와요.'); }
+        }
         if (this.enemy.data && this.enemy.data.category && this.battleMode === 'story') {
           const catPool = pool.filter(q => q.category === this.enemy.data.category);
           if (catPool.filter(q => !this.usedQuestions.has(q.question)).length > 0) pool = catPool;
@@ -4350,8 +4706,11 @@
         const candidate = fresh[Math.floor(Math.random() * fresh.length)];
         this.usedQuestions.add(candidate.question);
         this.currentQuestion = candidate;
+        this.swapQuestionCard();
+      }
 
-        // 이전 문제가 옆으로 빠지고, 새 문제가 들어오기
+      // 이전 문제가 옆으로 빠지고, 새 문제가 들어오기
+      swapQuestionCard() {
         this.quizBody.classList.remove('quiz-in');
         this.quizBody.classList.add('quiz-out');
         setTimeout(() => {
@@ -4381,8 +4740,13 @@
         }
         this.battleHintText.textContent = q.hint;
         this.battleHintBox.classList.add('hidden');
+        this.qFirst = true;
+        this.updateModeTag();
 
         this.battleOptionsGrid.innerHTML = '';
+        this.battleOptionsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 my-1';
+        if (q.type === 'order') { this.renderOrder(q); voice.speak('순서 맞추기! ' + q.question); return; }
+        if (q.type === 'match') { this.renderMatch(q); voice.speak('짝 맞추기! ' + q.question); return; }
 
         const choices = q.options.map((optText, index) => ({
           text: optText,
@@ -4394,13 +4758,14 @@
           btn.className = "opt-in flex items-center gap-2 p-3 bg-white hover:bg-amber-100 border-2 border-amber-300 rounded-2xl shadow hover:shadow-md transition-colors active:scale-95 text-left";
           btn.style.animationDelay = `${120 + i * 70}ms`;
           btn.innerHTML = `
-            <span class="w-7 h-7 rounded-xl bg-amber-500 text-white font-jua text-xs flex items-center justify-center flex-shrink-0 shadow">⚔️</span>
+            <span class="w-7 h-7 rounded-xl bg-amber-500 text-white font-jua text-sm flex items-center justify-center flex-shrink-0 shadow">${i + 1}</span>
             <span class="text-sm sm:text-base font-bold text-stone-900"></span>
           `;
           btn.lastElementChild.textContent = c.text;
           btn.addEventListener('click', () => this.handleCombatChoice(c, btn));
           this.battleOptionsGrid.appendChild(btn);
         });
+        this.shownOptions = choices.map(c => c.text);
 
         voice.speak(q.question);
       }
@@ -4430,18 +4795,26 @@
       }
 
       handleCombatChoice(choice, btn) {
+        this.resolveAnswer(choice.isCorrect, btn, null);
+      }
+
+      // 정답/오답 공통 처리 (객관식 · 순서 맞추기 · 짝 맞추기)
+      //  retry: 오답 뒤 다시 풀 수 있게 화면을 되돌리는 함수 (객관식은 null)
+      resolveAnswer(isCorrect, btn, retry) {
         if (this.busy) return;
         this.busy = true;
         const allBtns = this.battleOptionsGrid.querySelectorAll('button');
         allBtns.forEach(b => b.disabled = true);
+        this.recordAnswer(isCorrect);
+        const daily = this.battleMode === 'daily';
 
-        if (choice.isCorrect) {
-          btn.classList.add('bg-emerald-100', 'border-emerald-500', 'ring-4', 'ring-emerald-300');
+        if (isCorrect) {
+          if (btn) btn.classList.add('bg-emerald-100', 'border-emerald-500', 'ring-4', 'ring-emerald-300');
           this.player.skillCombo++;
           this.updateSkillGauge();
 
-          const isCritical = Math.random() > 0.65;
-          const damage = Math.round(this.player.atk * (isCritical ? 1.6 : 1.0));
+          const isCritical = !daily && Math.random() > 0.65;
+          const damage = daily ? this.dailyHit : Math.round(this.player.atk * (isCritical ? 1.6 : 1.0));
 
           sfx.playSlash();
           this.s3(st => st.attack('kr'));
@@ -4468,6 +4841,11 @@
 
             voice.speak(isCritical ? "명검의 일격! 치명타 명중!" : "정답입니다! 통쾌한 일격!");
 
+            if (daily) {
+              this.dailyIdx++;
+              if (this.dailyIdx >= this.dailyQueue.length) this.enemy.hp = 0;
+              this.updateCombatHUD();
+            }
             if (this.enemy.hp <= 0) {
               setTimeout(() => this.handleVictory(), 1300);
             } else {
@@ -4476,7 +4854,7 @@
           }, 260);
 
         } else {
-          btn.classList.add('bg-rose-100', 'border-rose-400');
+          if (btn) btn.classList.add('bg-rose-100', 'border-rose-400');
           this.player.skillCombo = 0;
           this.updateSkillGauge();
 
@@ -4495,10 +4873,11 @@
               this.flashHit('left');
               this.triggerScreenShake(false);
               triggerSparksAt(this.pointOf('kr'), false);
-              this.showDamagePopup(this.pointOf('kr', 2.4), 25, false);
+              const hurt = daily ? 10 : 25;
+              this.showDamagePopup(this.pointOf('kr', 2.4), hurt, false);
               this.playAnim(this.krBody, 'stagger-hurt-left', 500);
 
-              this.player.hp = Math.max(0, this.player.hp - 25);
+              this.player.hp = Math.max(0, this.player.hp - hurt);
               this.s3(st => this.player.hp <= 0 ? st.die('kr') : st.hurt('kr'));
               this.updateCombatHUD();
 
@@ -4508,7 +4887,8 @@
                 setTimeout(() => this.handleDefeat(), 1300);
               } else {
                 this.battleHintBox.classList.remove('hidden');
-                allBtns.forEach(b => {
+                if (retry) retry();
+                else allBtns.forEach(b => {
                   b.disabled = false;
                   if (b === btn) b.classList.add('opacity-40', 'pointer-events-none');
                 });
@@ -4554,7 +4934,9 @@
         this.heroSkillBar.style.width = `${pct}%`;
         this.heroSkillText.textContent = `${this.player.skillCombo} / 3 ⚡`;
 
-        if (this.player.skillCombo >= 3) {
+        const label = this.btnUseUltimate.lastElementChild;
+        if (label) label.textContent = this.battleMode === 'daily' ? '오늘의 도전엔 필살기 쉬어요' : '거북선 일격포 (3콤보 필요)';
+        if (this.player.skillCombo >= 3 && this.battleMode !== 'daily') {
           this.comboBadge.classList.remove('hidden');
           this.btnUseUltimate.disabled = false;
           this.btnUseUltimate.classList.remove('bg-slate-400', 'opacity-60', 'cursor-not-allowed');
@@ -4596,7 +4978,8 @@
         this.hudLevelBadge.textContent = `Lv.${this.player.level}`;
         const titles = ["호국 별기군", "삼도 수군통제사", "조선 도원수", "대제학 도총관", "구국 성웅"];
         const tIdx = Math.min(titles.length - 1, Math.floor(this.player.level / 2));
-        this.hudPlayerTitle.textContent = titles[tIdx];
+        const chosen = this.stats && this.stats.title && BADGES.find(b => b.id === this.stats.title);
+        this.hudPlayerTitle.textContent = chosen && this.stats.badges[chosen.id] ? `${chosen.icon} ${chosen.name}` : titles[tIdx];
 
         const expPct = Math.min(100, (this.player.exp / this.player.maxExp) * 100);
         this.hudExpBar.style.width = `${expPct}%`;
@@ -4626,6 +5009,13 @@
         const boss = this.enemy.data;
         this.victoryTitle.textContent = `${boss.name} 격파 성공!`;
         this.victoryDesc.textContent = `"${boss.defeatMsg}"`;
+        this.stats.kills++;
+        if (!this.stats.beaten.includes(boss.id)) this.stats.beaten.push(boss.id);
+        this.btnNextBattle.textContent = this.battleMode === 'daily' ? '처음 화면으로 🏠'
+          : this.battleMode === 'review' ? '복습 계속하기 📕' : '다음 적과 대결! ⚔️';
+        if (this.battleMode === 'daily') this.finishDaily();
+        this.saveStats();
+        this.checkBadges();
 
         const droppedCard = this.currentQuestion.card || {
           name: "승전 훈장",
@@ -4698,6 +5088,15 @@
       }
 
       renderDex() {
+        const tl = this.dexTab === 'timeline';
+        const on = 'bg-amber-500 text-slate-950', off = 'bg-slate-900 text-stone-300 border border-slate-600';
+        this.dexTabCards.className = 'dex-tab flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-bold ' + (tl ? off : on);
+        this.dexTabTimeline.className = 'dex-tab flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-bold ' + (tl ? on : off);
+        this.dexGrid.classList.toggle('hidden', tl);
+        this.dexTimeline.classList.toggle('hidden', !tl);
+        this.dexSearch.classList.toggle('hidden', tl);
+        this.dexFilter.classList.toggle('hidden', tl);
+        if (tl) { this.renderTimeline(); return; }
         this.dexGrid.innerHTML = '';
         const search = this.dexSearch.value.trim().toLowerCase();
         const filter = this.dexFilter.value;
@@ -4741,6 +5140,464 @@
           this.dexGrid.appendChild(cardEl);
         });
       }
+
+      /* ---------------- 기록 · 오답 노트 · 배지 ---------------- */
+      saveStats() { store.set(STATS_KEY, this.stats); }
+
+      // 한 문제에 대한 첫 대답만 기록 (힌트 보고 다시 맞힌 건 '한 번에 정답'이 아님)
+      recordAnswer(ok) {
+        const q = this.currentQuestion;
+        if (!q || !this.qFirst) return;
+        this.qFirst = false;
+        const st = this.stats;
+        const bump = (obj, k) => { const o = obj[k] || (obj[k] = { n: 0, c: 0 }); o.n++; if (ok) o.c++; };
+        st.n++;
+        if (ok) st.c++;
+        bump(st.era, q.category || '기타');
+        bump(st.topic, q.topic || '기타');
+        bump(st.days, dayKey());
+        if (ok) {
+          this.streakNow++;
+          st.best = Math.max(st.best, this.streakNow);
+          if (q.img) st.photo++;
+          if (q.type === 'order') st.order++;
+          if (q.type === 'match') st.match++;
+          if (this.wrong[q.question]) { delete this.wrong[q.question]; st.fixed++; }
+          if (this.battleMode === 'daily') this.dailyGood++;
+        } else {
+          this.streakNow = 0;
+          this.wrong[q.question] = (this.wrong[q.question] || 0) + 1;
+        }
+        store.set(WRONG_KEY, this.wrong);
+        this.saveStats();
+        this.checkBadges();
+      }
+
+      reviewPool() { return RPG_QUESTIONS.filter(q => this.wrong[q.question] && questionReady(q)); }
+      reviewTotal() { return RPG_QUESTIONS.filter(q => this.wrong[q.question] && q.imgOk !== false).length; }
+
+      toast(text) {
+        const t = document.createElement('div');
+        t.className = 'toast bg-slate-900/95 border-2 border-amber-400 text-amber-100 rounded-2xl px-4 py-2 shadow-2xl text-sm font-bold text-center';
+        t.textContent = text;
+        this.toastBox.appendChild(t);
+        setTimeout(() => t.remove(), 3300);
+      }
+
+      checkBadges() {
+        let got = false;
+        BADGES.forEach(b => {
+          if (this.stats.badges[b.id]) return;
+          let ok = false;
+          try { ok = b.test(this.stats, this); } catch (e) {}
+          if (ok) {
+            this.stats.badges[b.id] = dayKey();
+            this.toast(`🏅 새 배지! ${b.icon} ${b.name}`);
+            got = true;
+          }
+        });
+        if (got) { this.saveStats(); setTimeout(() => sfx.playLevelUp(), 250); }
+      }
+
+      dexProgress() {
+        const ids = new Set();
+        RPG_QUESTIONS.forEach(q => { if (q.card && questionReady(q)) ids.add(q.card.id); });
+        let got = 0;
+        ids.forEach(id => { if (this.collectedCards.has(id)) got++; });
+        return { got, all: ids.size || 1 };
+      }
+
+      /* ---------------- 오늘의 도전 ---------------- */
+      dailyStreak() {
+        const done = this.daily.done;
+        let i = done[dayKey()] !== undefined ? 0 : 1, n = 0;
+        while (done[dayKey(daysAgo(i))] !== undefined) { n++; i++; }
+        return n;
+      }
+
+      refreshTitle() {
+        if (!this.reviewCount) return;
+        this.reviewCount.textContent = this.reviewTotal();
+        const today = this.daily.done[dayKey()];
+        this.dailyInfo.textContent = today !== undefined ? `오늘 완료! ✅ ${today}/${DAILY_SIZE}` : `하루 ${DAILY_SIZE}문제`;
+        const streak = this.dailyStreak();
+        this.dailyStreakText.textContent = streak ? `· ${streak}일 연속!` : '· 오늘 첫 도장을 찍어 봐요';
+        const wd = ['일', '월', '화', '수', '목', '금', '토'];
+        this.dailyStamps.innerHTML = '';
+        for (let i = 6; i >= 0; i--) {
+          const d = daysAgo(i);
+          const ok = this.daily.done[dayKey(d)] !== undefined;
+          const el = document.createElement('div');
+          el.className = 'flex flex-col items-center rounded-lg py-0.5 ' + (ok ? 'bg-emerald-700/60' : 'bg-slate-800') + (i === 0 ? ' ring-2 ring-amber-400' : '');
+          el.innerHTML = `<span class="text-[9px] text-stone-300">${i === 0 ? '오늘' : wd[d.getDay()]}</span><span class="text-sm leading-none pb-0.5">${ok ? '✅' : '⬜'}</span>`;
+          this.dailyStamps.appendChild(el);
+        }
+        this.updatePlayerHUD();
+      }
+
+      startDaily() {
+        // 날짜 + 난이도로 섞어서, 같은 날엔 같은 10문제가 나와요
+        const rnd = seededRandom(dayKey() + this.level);
+        const arr = RPG_QUESTIONS.filter(q => q.level === this.level && questionReady(q));
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rnd() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        this.dailyQueue = arr.slice(0, DAILY_SIZE);
+        this.dailyIdx = 0;
+        this.dailyGood = 0;
+        this.dailyHit = 10;
+        this.dailyBossData = STAGE_BOSSES[Math.floor(rnd() * STAGE_BOSSES.length)];
+        this.battleMode = 'daily';
+        this.player.hp = this.player.maxHp;
+        this.player.skillCombo = 0;
+        this.initBattle(this.dailyBoss());
+      }
+
+      // 남은 문제 수만큼 적장 체력 (쓰러졌다가 다시 해도 이어서 풀기)
+      dailyBoss() {
+        return { ...this.dailyBossData, hp: this.dailyHit * Math.max(1, this.dailyQueue.length - this.dailyIdx) };
+      }
+
+      finishDaily() {
+        const k = dayKey();
+        const again = this.daily.done[k] !== undefined;
+        this.daily.done[k] = Math.max(this.daily.done[k] || 0, this.dailyGood);
+        store.set(DAILY_KEY, this.daily);
+        const streak = this.dailyStreak();
+        this.victoryTitle.textContent = '오늘의 도전 완료! 🎉';
+        this.victoryDesc.textContent = `${this.dailyQueue.length}문제 중 ${this.dailyGood}문제를 한 번에 맞혔어요. 🔥 ${streak}일 연속 도전 중!` +
+          (again ? ' (오늘 도장은 이미 찍혀 있어요)' : '');
+      }
+
+      startReview() {
+        if (!this.reviewPool().length) {
+          this.toast('📕 아직 틀린 문제가 없어요! 먼저 전투를 해 보세요.');
+          return;
+        }
+        this.battleMode = 'review';
+        this.reviewDoneToast = false;
+        this.initBattle(STAGE_BOSSES[Math.floor(Math.random() * STAGE_BOSSES.length)]);
+      }
+
+      updateModeTag() {
+        let txt = '';
+        if (this.battleMode === 'daily') txt = `📅 ${Math.min(this.dailyIdx + 1, this.dailyQueue.length)} / ${this.dailyQueue.length}`;
+        else if (this.battleMode === 'review') txt = `📕 남은 복습 ${this.reviewPool().length}`;
+        this.quizModeTag.textContent = txt;
+        this.quizModeTag.classList.toggle('hidden', !txt);
+      }
+
+      /* ---------------- 읽어 주기 (문제 + 보기) ---------------- */
+      readAloud() {
+        const q = this.currentQuestion;
+        if (!q) return;
+        if (!voice.enabled) { voice.enabled = true; this.btnSoundTts.textContent = '🗣️'; }
+        const opts = this.shownOptions || [];
+        const parts = [q.question];
+        if (q.type === 'order') parts.push('보기는 ' + opts.join(', ') + '. 먼저인 것부터 차례로 눌러 보세요');
+        else if (q.type === 'match') parts.push('왼쪽은 ' + q.pairs.map(p => p[0]).join(', ') + '. 오른쪽은 ' + opts.join(', ') + '. 짝을 지어 보세요');
+        else parts.push(...opts.map((o, i) => `${i + 1}번, ${o}`));
+        voice.speak(parts.join('. '));
+      }
+
+      /* ---------------- 순서 맞추기 ---------------- */
+      renderOrder(q) {
+        const grid = this.battleOptionsGrid;
+        grid.className = 'flex flex-col gap-2 my-1';
+        const items = q.items.slice().sort(() => Math.random() - 0.5);
+        if (items.every((t, i) => t === q.items[i])) items.reverse();
+        this.shownOptions = items;
+        const picked = [];
+        let locked = false;
+
+        const guide = document.createElement('p');
+        guide.className = 'text-xs font-bold text-amber-800';
+        guide.textContent = '🔢 먼저인 것부터 차례로 눌러요. 한 번 더 누르면 취소돼요.';
+        grid.appendChild(guide);
+        const wrap = document.createElement('div');
+        wrap.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+        grid.appendChild(wrap);
+
+        const paint = () => btns.forEach(b => {
+          const k = picked.indexOf(b.dataset.text);
+          const num = b.firstElementChild;
+          num.textContent = k >= 0 ? k + 1 : '?';
+          num.className = 'pick-num rounded-xl font-jua text-sm flex items-center justify-center flex-shrink-0 ' +
+            (k >= 0 ? 'bg-amber-500 text-white shadow' : 'bg-stone-200 text-stone-500');
+          b.classList.toggle('border-amber-500', k >= 0);
+          b.classList.toggle('bg-amber-50', k >= 0);
+        });
+        const btns = items.map((text, i) => {
+          const b = document.createElement('button');
+          b.dataset.text = text;
+          b.className = 'opt-in flex items-center gap-2 p-3 bg-white hover:bg-amber-100 border-2 border-amber-300 rounded-2xl shadow transition-colors active:scale-95 text-left';
+          b.style.animationDelay = `${120 + i * 70}ms`;
+          b.innerHTML = `<span class="pick-num rounded-xl bg-stone-200 text-stone-500 font-jua text-sm flex items-center justify-center flex-shrink-0">?</span><span class="text-sm sm:text-base font-bold text-stone-900"></span>`;
+          b.lastElementChild.textContent = text;
+          b.addEventListener('click', () => {
+            if (locked || this.busy) return;
+            sfx.playClick();
+            const at = picked.indexOf(text);
+            if (at >= 0) picked.splice(at, 1); else picked.push(text);
+            paint();
+            if (picked.length === items.length) {
+              locked = true;
+              const ok = picked.every((t, k) => t === q.items[k]);
+              if (ok) btns.forEach(x => x.classList.add('border-emerald-500', 'bg-emerald-50'));
+              setTimeout(() => this.resolveAnswer(ok, null, () => {
+                picked.length = 0;
+                locked = false;
+                paint();
+                btns.forEach(x => { x.disabled = false; });
+              }), 300);
+            }
+          });
+          wrap.appendChild(b);
+          return b;
+        });
+      }
+
+      /* ---------------- 짝 맞추기 ---------------- */
+      renderMatch(q) {
+        const grid = this.battleOptionsGrid;
+        grid.className = 'flex flex-col gap-2 my-1';
+        const lefts = q.pairs.map(p => p[0]);
+        const rights = q.pairs.map(p => p[1]).sort(() => Math.random() - 0.5);
+        if (rights.every((t, i) => t === q.pairs[i][1])) rights.push(rights.shift());
+        this.shownOptions = rights;
+        const COLORS = ['bg-sky-500', 'bg-rose-500', 'bg-emerald-500', 'bg-violet-500'];
+        const link = {};          // 왼쪽 번호 → 오른쪽 번호
+        let sel = null, locked = false;
+
+        const guide = document.createElement('p');
+        guide.className = 'text-xs font-bold text-amber-800';
+        guide.textContent = '🧩 왼쪽을 누르고, 짝이 되는 오른쪽을 눌러요.';
+        grid.appendChild(guide);
+        const cols = document.createElement('div');
+        cols.className = 'grid grid-cols-2 gap-2';
+        const lc = document.createElement('div'), rc = document.createElement('div');
+        lc.className = rc.className = 'flex flex-col gap-2';
+        cols.append(lc, rc);
+        grid.appendChild(cols);
+
+        const mk = (text, i, col) => {
+          const b = document.createElement('button');
+          b.className = 'opt-in flex items-center gap-2 p-2.5 bg-white hover:bg-amber-100 border-2 border-amber-300 rounded-2xl shadow transition-colors active:scale-95 text-left';
+          b.style.animationDelay = `${120 + i * 70}ms`;
+          b.innerHTML = `<span class="pick-num rounded-xl bg-stone-200 text-stone-500 font-jua text-xs flex items-center justify-center flex-shrink-0">·</span><span class="text-xs sm:text-sm font-bold text-stone-900"></span>`;
+          b.lastElementChild.textContent = text;
+          col.appendChild(b);
+          return b;
+        };
+        const lb = lefts.map((t, i) => mk(t, i, lc));
+        const rb = rights.map((t, j) => mk(t, j, rc));
+
+        const badge = (b, k) => {
+          const num = b.firstElementChild;
+          num.textContent = k === null ? '·' : k + 1;
+          num.className = 'pick-num rounded-xl font-jua text-xs flex items-center justify-center flex-shrink-0 ' +
+            (k === null ? 'bg-stone-200 text-stone-500' : COLORS[k % COLORS.length] + ' text-white shadow');
+        };
+        const paint = () => {
+          lb.forEach((b, i) => { badge(b, link[i] !== undefined || sel === i ? i : null); b.classList.toggle('match-on', sel === i); });
+          rb.forEach((b, j) => {
+            const k = Object.keys(link).find(x => link[x] === j);
+            badge(b, k === undefined ? null : Number(k));
+          });
+        };
+        const tryFinish = () => {
+          if (Object.keys(link).length < lefts.length) return;
+          locked = true;
+          const ok = lefts.every((t, i) => rights[link[i]] === q.pairs[i][1]);
+          if (ok) [...lb, ...rb].forEach(x => x.classList.add('border-emerald-500', 'bg-emerald-50'));
+          setTimeout(() => this.resolveAnswer(ok, null, () => {
+            Object.keys(link).forEach(k => delete link[k]);
+            sel = null;
+            locked = false;
+            paint();
+            [...lb, ...rb].forEach(x => { x.disabled = false; });
+          }), 300);
+        };
+        lb.forEach((b, i) => b.addEventListener('click', () => {
+          if (locked || this.busy) return;
+          sfx.playClick();
+          if (link[i] !== undefined) { delete link[i]; sel = i; }
+          else sel = sel === i ? null : i;
+          paint();
+        }));
+        rb.forEach((b, j) => b.addEventListener('click', () => {
+          if (locked || this.busy) return;
+          sfx.playClick();
+          if (sel === null) { this.toast('👈 왼쪽을 먼저 골라 주세요!'); return; }
+          Object.keys(link).forEach(k => { if (link[k] === j) delete link[k]; });
+          link[sel] = j;
+          sel = null;
+          paint();
+          tryFinish();
+        }));
+        paint();
+      }
+
+      /* ---------------- 시대별 연표 도감 ---------------- */
+      renderTimeline() {
+        const byEra = {};
+        const seen = new Set();
+        RPG_QUESTIONS.forEach(q => {
+          if (!q.card || !questionReady(q) || seen.has(q.card.id)) return;
+          seen.add(q.card.id);
+          const era = ERAS.some(e => e.key === q.card.era) ? q.card.era : q.category;
+          (byEra[era] || (byEra[era] = [])).push(q.card);
+        });
+        let allN = 0, allGot = 0;
+        const html = ERAS.map(e => {
+          const cards = byEra[e.key] || [];
+          const got = cards.filter(c => this.collectedCards.has(c.id));
+          allN += cards.length; allGot += got.length;
+          const pct = cards.length ? Math.round(got.length / cards.length * 100) : 0;
+          const left = cards.length - got.length;
+          return `<section class="relative mb-4">
+            <div class="absolute -left-10 top-0 w-9 h-9 rounded-full bg-amber-500 border-4 border-slate-900 flex items-center justify-center text-base">${e.icon}</div>
+            <div class="flex items-baseline justify-between gap-2"><h4 class="font-jua text-amber-300 text-base">${e.label}</h4><span class="text-[11px] text-stone-400">${e.years}</span></div>
+            <div class="bar-track my-1"><div class="bar-fill bg-gradient-to-r from-amber-400 to-orange-500" style="width:${pct}%"></div></div>
+            <p class="text-[11px] text-stone-300 mb-1">${got.length} / ${cards.length} 칸 채움${pct === 100 ? ' · 🎉 완성!' : ''}</p>
+            <div class="flex flex-wrap gap-1">${got.map(c => `<span class="bg-slate-800 border border-amber-500/60 rounded-full px-2 py-0.5 text-[11px]">${c.icon} ${escapeHtml(c.name)}</span>`).join('')}${left ? `<span class="bg-slate-950 border border-dashed border-slate-700 rounded-full px-2 py-0.5 text-[11px] text-slate-500">❓ × ${left}</span>` : ''}</div>
+          </section>`;
+        }).join('');
+        this.dexTimeline.innerHTML = '<div class="tl-line"></div>' + html;
+        this.dexRatioText.textContent = `${allGot} / ${allN} 연표 채움`;
+      }
+
+      /* ---------------- 기록 & 배지 창 ---------------- */
+      openRecords() {
+        this.modalRecords.classList.remove('hidden', 'modal-out');
+        this.modalRecords.classList.add('modal-in');
+        this.playAnim(this.recordsPanel, 'modal-panel-in', 450);
+        this.resetArmed = false;
+        this.renderRecords();
+      }
+
+      closeRecords() {
+        sfx.playClick();
+        this.modalRecords.classList.remove('modal-in');
+        this.modalRecords.classList.add('modal-out');
+        setTimeout(() => {
+          this.modalRecords.classList.add('hidden');
+          this.modalRecords.classList.remove('modal-out');
+        }, 200);
+      }
+
+      onRecordsClick(e) {
+        const t = e.target.closest('[data-title],[data-act]');
+        if (!t) return;
+        sfx.playClick();
+        if (t.dataset.title) {
+          this.stats.title = this.stats.title === t.dataset.title ? null : t.dataset.title;
+          this.saveStats();
+          this.updatePlayerHUD();
+          this.renderRecords();
+        } else if (t.dataset.act === 'reset') {
+          if (!this.resetArmed) { this.resetArmed = true; this.renderRecords(); return; }
+          store.set(STATS_KEY, {});
+          this.stats = loadStats();
+          this.streakNow = 0;
+          this.wrong = {};
+          this.daily = { done: {} };
+          this.saveStats();
+          store.set(WRONG_KEY, this.wrong);
+          store.set(DAILY_KEY, this.daily);
+          this.resetArmed = false;
+          this.refreshTitle();
+          this.renderRecords();
+          this.toast('🧹 학습 기록을 지웠어요. (영웅 카드는 그대로예요)');
+        }
+      }
+
+      renderRecords() {
+        this.recTabs.forEach(b => {
+          b.className = 'rec-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-bold ' +
+            (b.dataset.rtab === this.recTab ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-stone-300 border border-slate-600');
+        });
+        this.recordsBody.innerHTML = this.recTab === 'badges' ? this.badgesHtml() : this.parentHtml();
+      }
+
+      badgesHtml() {
+        const st = this.stats;
+        const got = BADGES.filter(b => st.badges[b.id]).length;
+        const cur = BADGES.find(b => b.id === st.title && st.badges[b.id]);
+        const cards = BADGES.map(b => {
+          const on = !!st.badges[b.id];
+          const chosen = st.title === b.id && on;
+          return on
+            ? `<button data-title="${b.id}" class="rounded-2xl p-2 flex flex-col items-center text-center border-2 ${chosen ? 'border-emerald-400 bg-emerald-900/50' : 'border-amber-400 bg-slate-800'} active:scale-95 transition">
+                 <span class="text-3xl">${b.icon}</span><span class="font-jua text-sm text-amber-300">${b.name}</span>
+                 <span class="text-[10px] text-stone-300">${b.desc}</span>
+                 <span class="text-[9px] mt-1 ${chosen ? 'text-emerald-300' : 'text-stone-400'}">${chosen ? '✔ 칭호로 쓰는 중' : '눌러서 칭호로 쓰기'}</span>
+               </button>`
+            : `<div class="rounded-2xl p-2 flex flex-col items-center text-center border border-dashed border-slate-700 bg-slate-950 opacity-60">
+                 <span class="text-3xl grayscale">🔒</span><span class="font-jua text-sm text-slate-400">${b.name}</span>
+                 <span class="text-[10px] text-slate-500">${b.desc}</span>
+               </div>`;
+        }).join('');
+        return `<p class="text-xs text-stone-300 mb-2">모은 배지 <b class="text-amber-300">${got} / ${BADGES.length}</b> · 지금 칭호: <b class="text-emerald-300">${cur ? cur.icon + ' ' + cur.name : '레벨 칭호'}</b><br>받은 배지를 누르면 화면 위쪽 이름표(칭호)로 쓸 수 있어요.</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${cards}</div>`;
+      }
+
+      parentHtml() {
+        const st = this.stats;
+        const pct = (o) => o && o.n ? Math.round(o.c / o.n * 100) : 0;
+        const daysPlayed = Object.keys(st.days).length;
+        const box = (label, val) => `<div class="bg-slate-800 rounded-2xl p-2 text-center"><div class="text-lg font-black text-amber-300">${val}</div><div class="text-[10px] text-stone-400">${label}</div></div>`;
+
+        // 최근 14일 막대
+        const days = [];
+        for (let i = 13; i >= 0; i--) { const d = daysAgo(i); days.push({ d, v: st.days[dayKey(d)] || { n: 0, c: 0 } }); }
+        const max = Math.max(5, ...days.map(x => x.v.n));
+        const bars = days.map(x => `<div class="flex-1 flex flex-col items-center justify-end h-full" title="${dayKey(x.d)}: ${x.v.n}문제 중 ${x.v.c}개 정답">
+            <span class="text-[9px] text-stone-400">${x.v.n || ''}</span>
+            <div class="w-full rounded-t bg-slate-700 relative" style="height:${Math.round(x.v.n / max * 100)}%">
+              <div class="absolute bottom-0 left-0 right-0 rounded-t bg-emerald-500" style="height:${x.v.n ? Math.round(x.v.c / x.v.n * 100) : 0}%"></div>
+            </div>
+            <span class="text-[9px] text-stone-500 mt-0.5">${x.d.getDate()}</span>
+          </div>`).join('');
+
+        const row = (label, o) => `<div class="mb-1.5">
+            <div class="flex justify-between text-[11px]"><span class="text-stone-200">${label}</span><span class="text-stone-400">${o ? o.c : 0} / ${o ? o.n : 0} · <b class="text-amber-300">${pct(o)}%</b></span></div>
+            <div class="bar-track"><div class="bar-fill ${pct(o) >= 80 ? 'bg-emerald-500' : pct(o) >= 50 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${pct(o)}%"></div></div>
+          </div>`;
+        const eraRows = [...ERAS.map(e => row(`${e.icon} ${e.label}`, st.era[e.key])), row('🔀 여러 시대 (순서·짝)', st.era['여러 시대'])].join('');
+        const topicRows = Object.keys(TOPIC_ICONS).map(k => row(`${TOPIC_ICONS[k]} ${k}`, st.topic[k])).join('');
+
+        // 약한 부분 찾기 (5문제 이상 푼 것 중 정답률이 가장 낮은 것)
+        const cands = [...ERAS.map(e => [e.label + ' 시대', st.era[e.key]]), ...Object.keys(TOPIC_ICONS).map(k => [k + ' 문제', st.topic[k]])]
+          .filter(([, o]) => o && o.n >= 5).sort((a, b) => pct(a[1]) - pct(b[1]));
+        const tip = !st.n ? '아직 푼 문제가 없어요. 전투를 시작하면 기록이 쌓여요.'
+          : cands.length && pct(cands[0][1]) < 70 ? `<b class="text-rose-300">${cands[0][0]}</b>의 정답률이 ${pct(cands[0][1])}%로 가장 낮아요. 복습 전투나 이 시대 위주로 연습하면 좋아요.`
+          : '고르게 잘하고 있어요! 난이도를 한 단계 올려 봐도 좋아요.';
+
+        const wrongList = Object.entries(this.wrong).sort((a, b) => b[1] - a[1]).slice(0, 8)
+          .map(([qt, n]) => `<li class="flex gap-2 text-[11px] py-1 border-b border-slate-800"><span class="text-rose-300 font-bold flex-shrink-0">${n}번</span><span class="text-stone-300">${escapeHtml(qt)}</span></li>`).join('');
+
+        return `
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            ${box('푼 문제', st.n)}${box('한 번에 정답', st.c)}${box('정답률', (st.n ? Math.round(st.c / st.n * 100) : 0) + '%')}
+            ${box('공부한 날', daysPlayed + '일')}${box('도전 연속', this.dailyStreak() + '일')}${box('물리친 적장', st.kills)}
+          </div>
+          <div class="bg-slate-800/60 rounded-2xl p-2.5 mb-3 text-xs text-stone-200">💡 ${tip}</div>
+          <h4 class="font-jua text-emerald-300 mb-1">최근 14일 <span class="text-[10px] text-stone-400 font-sans">(회색: 푼 문제 · 초록: 한 번에 정답)</span></h4>
+          <div class="flex items-end gap-1 h-28 bg-slate-800/60 rounded-2xl p-2 mb-3">${bars}</div>
+          <h4 class="font-jua text-emerald-300 mb-1">시대별 정답률</h4>
+          <div class="mb-3">${eraRows}</div>
+          <h4 class="font-jua text-emerald-300 mb-1">주제별 정답률</h4>
+          <div class="mb-3">${topicRows}</div>
+          <h4 class="font-jua text-emerald-300 mb-1">자주 틀린 문제 <span class="text-[10px] text-stone-400 font-sans">(다시 맞히면 목록에서 빠져요 · 지금 ${Object.keys(this.wrong).length}개)</span></h4>
+          <ul class="mb-3">${wrongList || '<li class="text-[11px] text-stone-500">아직 없어요.</li>'}</ul>
+          <p class="text-[10px] text-stone-500 mb-2">기록은 이 기기의 이 브라우저에만 저장돼요. 다른 기기와는 연결되지 않아요.</p>
+          <button data-act="reset" class="w-full py-2 rounded-2xl text-xs font-bold ${this.resetArmed ? 'bg-rose-600 text-white' : 'bg-slate-800 text-stone-400 border border-slate-600'}">
+            ${this.resetArmed ? '정말 지울까요? 한 번 더 누르면 지워져요' : '🧹 학습 기록 · 배지 · 오답 노트 지우기 (영웅 카드는 남아요)'}
+          </button>`;
+      }
+
     }
 
     /* ========================================================================

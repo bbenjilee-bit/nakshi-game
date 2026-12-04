@@ -259,17 +259,17 @@ function chargeEnd(cancel){
   if(c.k==='rod'){const o=findCast(3.2+p*8.3);if(!o){pop('물 쪽을 보고 던져요','#5a4632');return;}startCast(o);if(p>.8)pop('멀리 던졌다!','#fff',o.x,1.4,o.z);}
   else netSwing(p);
 }
+// 잠자리채: 꾹 누른 힘만큼 앞쪽 한 지점(링)을 덮어요. 곤충이 링 안에 있어야 잡혀요.
+function netSpot(p){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,d=1.3+p*1.6;return{x:P.x+Math.sin(a)*d,z:P.z+Math.cos(a)*d,r:S.tools.net>=2?1:.72};}
+function netHitAt(s){let best=null,bd=1e9;for(const b of[...IS.bugs,...(IS.spiders||[])]){if(!b.alive)continue;const d=Math.hypot(b.x-s.x,b.z-s.z);if(d<s.r&&d<bd){bd=d;best=b;}}return best;}
 function netSwing(p){
-  const P=IS.pl.g.position,reach=(S.tools.net>=2?4:3)+p*.8;
-  let tgt=null,bd=1e9;for(const b of[...IS.bugs,...(IS.spiders||[])]){if(!b.alive)continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<reach&&d<bd){bd=d;tgt=b;}}
-  if(tgt)faceTo(tgt);
-  playAnim('net',()=>{const o=tgt;if(!o||!o.alive){pop('허탕!','#fff',P.x,P.y+2.4,P.z);sfx('miss');return;}
-    if(o.kind==='spider'){catchSpider(o,p);return;}
-    if(Math.random()<(S.tools.net>=2?1:.5+.45*p)){if(!freeSlots()){toast('가방이 가득 차서 놓아줬어요');return;}
-      o.alive=false;IS.sc.remove(o.mesh);IS.objs.splice(IS.objs.indexOf(o),1);IS.bugs.splice(IS.bugs.indexOf(o),1);
-      S.bugdex[o.bug.id]=(S.bugdex[o.bug.id]||0)+1;const first=S.bugdex[o.bug.id]===1;invAdd('bug',1,{id:o.bug.id});
-      pop(`${o.bug.name} 잡았다!${first?' (도감 등록)':''}`,'#fff',o.x,o.y+.6,o.z);sfx('catch');gainXp(3);afterChange();}
-    else{o.flee=1.2;pop('놓쳤다! 더 꾹 눌렀다 놓아 봐요','#fff',o.x,o.y+.6,o.z);sfx('miss');}});
+  playAnim('net',()=>{const s=netSpot(p),o=netHitAt(s),P=IS.pl.g.position;
+    if(!o){pop('허탕!','#fff',s.x,P.y+1.6,s.z);sfx('miss');for(const b of IS.bugs)if(b.alive&&Math.hypot(b.x-s.x,b.z-s.z)<2.2)b.flee=1.2;return;}
+    if(o.kind==='spider'){catchSpider(o,1);return;}
+    if(!freeSlots()){toast('가방이 가득 차서 놓아줬어요');return;}
+    o.alive=false;IS.sc.remove(o.mesh);IS.objs.splice(IS.objs.indexOf(o),1);IS.bugs.splice(IS.bugs.indexOf(o),1);
+    S.bugdex[o.bug.id]=(S.bugdex[o.bug.id]||0)+1;const first=S.bugdex[o.bug.id]===1;invAdd('bug',1,{id:o.bug.id});
+    pop(`${o.bug.name} 잡았다!${first?' (도감 등록)':''}`,'#fff',o.x,o.y+.6,o.z);sfx('catch');gainXp(3);afterChange();});
 }
 
 /* ================= 작업대 ================= */

@@ -10,14 +10,15 @@ function updIsland(dt){
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
   if(!B&&$('#modal').hidden&&!CU.open)advanceClock(dt);
   $('#clock').textContent=clockText();
-  const canMove=!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!animBusy()&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
+  const canMove=!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
   if(IS.charge){IS.charge.t+=dt;const p=chargeP();$('#chargeFill').style.width=`${p*100}%`;$('#charge').classList.toggle('max',p>=1);}
   const mi=canMove?moveInput():{fx:0,fz:0,mag:0};const mag=mi.mag;IS.moving=mag>.08;
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
   if(IS.sailing&&!inside){updSail(dt,canMove?mi:null);}
   else if(mag>.08){
     const y=inside?0:IS.yaw,mx=(-Math.sin(y)*mi.fz+Math.cos(y)*mi.fx),mz=(-Math.cos(y)*mi.fz-Math.sin(y)*mi.fx);const l=Math.hypot(mx,mz)||1;
-    const sp=(mi.run?8.5:5.5)*mag*dt*(inside?.75:1);let nx=P.x+mx/l*sp,nz=P.z+mz/l*sp;
+    const netSlow=(IS.charge&&IS.charge.k==='net')||(animBusy()&&IS.anim.type==='net');// 잠자리채를 휘두를 땐 살금살금
+    const sp=(netSlow?1.9:mi.run?8.5:5.5)*mag*dt*(inside?.75:1);let nx=P.x+mx/l*sp,nz=P.z+mz/l*sp;
     const list=inside?IS.iobjs:IS.objs;
     const okm=(x,z)=>walkable(x,z)&&stepOK(P.x,P.z,x,z);// 절벽은 비탈길로만
     if(!inside&&!okm(nx,nz)){if(okm(nx,P.z))nz=P.z;else if(okm(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}
@@ -113,6 +114,8 @@ function updPrompt(){
   const parts=[];if(e)parts.push(e.ok?`<span class="kbd">E</span>${e.t}`:`<span class="need">${e.t}</span>`);if(t)parts.push(t.name?`<span class="tname">${t.t}</span>`:t.ok?`<span class="kbd">클릭</span>${t.t}`:`<span class="need">${t.t}</span>`);
   pr.hidden=!parts.length;pr.innerHTML=parts.join('<span class="sep"></span>');
   ub.textContent=e?(e.ok?`E · ${e.t}`:'E · 가까이 가기'):'E · 줍기/말 걸기';tb.textContent=t&&!t.name?(t.ok?`클릭 · ${t.t}`:'클릭 · 도구 쓰기'):'클릭 · 도구 쓰기';
+  if(IS.charge&&IS.charge.k==='net'&&IS.mode!=='interior'){const s=netSpot(chargeP());IS.ring.visible=true;IS.ring.position.set(s.x,Math.max(hgt(s.x,s.z),0)+.06,s.z);IS.ring.scale.setScalar(s.r/.85);
+    IS.ring.material.color.set(netHitAt(s)?0x7be08f:0xf8d24c);return;}
   const tg=IS.cur||IS.tcur;
   if(tg&&IS.mode!=='interior'){IS.ring.visible=true;const ry=tg.kind==='cast'?.05:tg.kind==='bug'?Math.max(hgt(tg.x,tg.z),0):(tg.y??hgt(tg.x,tg.z));IS.ring.position.set(tg.x,ry+.06,tg.z);
     const rs={rock:1.6,tree:1.2,bench:1.8,pick:.75,drop:.6,cast:.6,npc:.8,animal:.9,vehicle:1.4}[tg.kind]||1;IS.ring.scale.setScalar(rs*(1+Math.sin(IS.t*6)*.06));

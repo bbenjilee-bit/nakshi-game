@@ -17,7 +17,7 @@ function hurtByWild(n,label){
 
 /* ---------- 벌떼 ---------- */
 // 나무를 두 번 이상 찍으면 가끔 벌집이 흔들려 벌떼가 쫓아와요. 한 번 쏘이면 한쪽 눈이 붓고, 두 번째에 기절해요.
-function maybeBees(o){if(!CUR||o.palm||Math.random()>.3)return;if((IS.swarms||[]).some(s=>s.life>0))return;spawnSwarm(o.x,o.z);}
+function maybeBees(o){if(!CUR||o.palm||Math.random()>.1)return;if((IS.swarms||[]).some(s=>s.life>0))return;spawnSwarm(o.x,o.z);}
 function spawnSwarm(x,z){
   IS.swarms=IS.swarms||[];const g=new THREE.Group();const bees=[];
   for(let i=0;i<9;i++){const m=makeBugMesh(BUGBY.bee);m.scale.multiplyScalar(.42);curveAll(m);g.add(m);bees.push(m);}
@@ -44,7 +44,7 @@ function sting(){
   setSwell(true);save();toast('벌에 쏘여서 한쪽 눈이 퉁퉁 부었어요! 자고 일어나면 나아요. 한 번 더 쏘이면 기절해요.');
 }
 function setSwell(on){
-  const el=$('#swell');if(el)el.hidden=!on;
+  const el=$('#swell');if(el)el.hidden=true;// 화면은 가리지 않고 캐릭터 눈만 부어요
   const H=IS.pl&&IS.pl.head;if(!H)return;
   if(on&&!IS.pl.swellMesh){const m=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),lam(0xf3a6a0));m.position.set(-.17,0,.42);m.scale.set(1,.9,.6);curveMat(m.material);H.add(m);IS.pl.swellMesh=m;}
   if(!on&&IS.pl.swellMesh){H.remove(IS.pl.swellMesh);IS.pl.swellMesh=null;}

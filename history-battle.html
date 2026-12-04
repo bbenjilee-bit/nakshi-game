@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#020617">
   <title>한국사 배틀 원정대: 역사 영웅전</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -426,6 +430,9 @@
       </button>
       <button id="btn-sound-tts" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="음성 읽어주기">
         🗣️
+      </button>
+      <button id="btn-fullscreen" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="전체화면">
+        ⛶
       </button>
       <button id="btn-open-records" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-amber-400/60 shadow flex items-center justify-center text-sm active:scale-90 transition" title="기록 & 배지">
         📊
@@ -4492,6 +4499,13 @@
         this.btnStartReview.addEventListener('click', () => { sfx.playClick(); this.startReview(); });
         this.btnTitleRecords.addEventListener('click', () => { sfx.playClick(); this.openRecords(); });
         this.btnOpenRecords.addEventListener('click', () => { sfx.playClick(); this.openRecords(); });
+        // 전체화면: 버튼 또는 키보드 F 키
+        this.btnFullscreen = document.getElementById('btn-fullscreen');
+        this.btnFullscreen.addEventListener('click', () => { sfx.playClick(); this.toggleFullscreen(); });
+        document.addEventListener('keydown', (e) => {
+          if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) this.toggleFullscreen();
+        });
+        ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => this.updateFullscreenBtn()));
         this.btnCloseRecords.addEventListener('click', () => this.closeRecords());
         this.modalRecords.addEventListener('click', (e) => { if (e.target === this.modalRecords) this.closeRecords(); });
         this.recTabs.forEach(b => b.addEventListener('click', () => { sfx.playClick(); this.recTab = b.dataset.rtab; this.renderRecords(); }));
@@ -4596,7 +4610,7 @@
           if (target === this.screenTitle) this.refreshTitle();
           void target.offsetWidth;
           target.classList.add('screen-enter');
-          this.hudStageName.classList.toggle('hidden', target !== this.screenBattle);
+          this.hudStageName.classList.toggle('sm:flex', target === this.screenBattle);
           this.sceneFade.classList.remove('on');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -5175,6 +5189,35 @@
 
       reviewPool() { return RPG_QUESTIONS.filter(q => this.wrong[q.question] && questionReady(q)); }
       reviewTotal() { return RPG_QUESTIONS.filter(q => this.wrong[q.question] && q.imgOk !== false).length; }
+
+      isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+
+      toggleFullscreen() {
+        const el = document.documentElement;
+        try {
+          if (this.isFullscreen()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          } else if (el.requestFullscreen || el.webkitRequestFullscreen) {
+            const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+            if (r && r.catch) r.catch(() => this.fullscreenHelp());
+          } else {
+            this.fullscreenHelp();
+          }
+        } catch (e) { this.fullscreenHelp(); }
+      }
+
+      fullscreenHelp() {
+        // 아이폰 사파리 등은 웹페이지 전체화면을 지원하지 않음
+        this.toast('📱 이 기기에서는 공유 버튼 → "홈 화면에 추가"로 앱처럼 꽉 찬 화면으로 할 수 있어요');
+      }
+
+      updateFullscreenBtn() {
+        const on = this.isFullscreen();
+        this.btnFullscreen.textContent = on ? '🗗' : '⛶';
+        this.btnFullscreen.title = on ? '전체화면 끝내기' : '전체화면';
+        // 화면 크기가 바뀌었으니 3D 무대도 다시 맞추기
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 150);
+      }
 
       toast(text) {
         const t = document.createElement('div');

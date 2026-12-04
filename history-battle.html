@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -189,6 +190,30 @@
       width: 100%;
       height: 100%;
       transform-origin: bottom center;
+    }
+
+    /* 3D 무대: 캔버스가 전장 배경 위, 체력 상자 아래에 깔림 */
+    #stage3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .has-3d .actor-body > svg,
+    .has-3d .slash-arc-kr,
+    .has-3d .slash-arc-jp { visibility: hidden; }
+    .has-3d .center-clash-flash { animation: none; opacity: 0; width: 110px; height: 110px; }
+
+    /* 새 적장이 연기 속에서 걸어 나오듯 등장 */
+    .enemy-enter {
+      animation: enemyEnter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes enemyEnter {
+      0% { opacity: 0; transform: translateX(70px) scale(0.9); filter: brightness(0) blur(4px); }
+      55% { opacity: 1; filter: brightness(0.5) blur(1px); }
+      100% { opacity: 1; transform: none; filter: none; }
     }
 
     .korean-attack-swing {
@@ -598,61 +623,7 @@
               <div id="jp-body" class="actor-body">
                 <div id="jp-slash-arc" class="slash-arc-jp"></div>
 
-                <svg viewBox="0 0 240 260" class="w-full h-full filter drop-shadow-[0_12px_18px_rgba(0,0,0,0.85)]">
-                  <defs>
-                    <linearGradient id="jpLacqueredArmor" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#3f3f46"/>
-                      <stop offset="45%" stop-color="#18181b"/>
-                      <stop offset="100%" stop-color="#09090b"/>
-                    </linearGradient>
-                    <linearGradient id="jpGoldHorns" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#fef08a"/>
-                      <stop offset="40%" stop-color="#eab308"/>
-                      <stop offset="100%" stop-color="#854d0e"/>
-                    </linearGradient>
-                    <linearGradient id="jpKatanaSteel" x1="100%" y1="100%" x2="0%" y2="0%">
-                      <stop offset="0%" stop-color="#94a3b8"/>
-                      <stop offset="50%" stop-color="#f8fafc"/>
-                      <stop offset="100%" stop-color="#ffffff"/>
-                    </linearGradient>
-                  </defs>
-
-                  <path d="M170,110 Q220,150 230,235 Q180,225 155,230 Q175,160 155,110 Z" fill="#18181b" stroke="#000000" stroke-width="3"/>
-                  <path d="M180,190 L145,190 L155,245 L195,245 Z" fill="#27272a" stroke="#09090b" stroke-width="3"/>
-                  <path d="M140,190 L105,190 L110,245 L150,245 Z" fill="#3f3f46" stroke="#09090b" stroke-width="3"/>
-                  <path d="M200,240 L152,240 L155,255 L208,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>
-                  <path d="M152,240 L104,240 L100,255 L155,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>
-                  <path d="M175,155 L95,155 L85,200 L185,200 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
-                  <line x1="100" y1="175" x2="180" y2="175" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
-                  <path d="M170,95 L90,105 L100,170 L175,165 Z" fill="url(#jpLacqueredArmor)" stroke="#09090b" stroke-width="3"/>
-                  <line x1="95" y1="120" x2="165" y2="116" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
-                  <line x1="98" y1="135" x2="168" y2="132" stroke="#eab308" stroke-width="2.5" stroke-dasharray="5,4"/>
-                  <line x1="102" y1="150" x2="172" y2="148" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="5,4"/>
-                  <path d="M162,110 Q125,95 98,115 Q105,150 162,145 Z" fill="#52525b" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>
-                  <circle cx="130" cy="128" r="8" fill="#eab308"/>
-                  <circle cx="130" cy="128" r="4" fill="#27272a"/>
-                  <path d="M158,75 L172,135 L132,128 L136,80 Z" fill="#27272a" stroke="#09090b" stroke-width="2.5"/>
-                  <line x1="145" y1="95" x2="168" y2="92" stroke="#eab308" stroke-width="2"/>
-                  <line x1="140" y1="112" x2="162" y2="108" stroke="#06b6d4" stroke-width="2"/>
-                  <path d="M144,65 Q105,60 98,88 Q102,112 130,118 Q150,112 144,65 Z" fill="#fed7aa" stroke="#78350f" stroke-width="2"/>
-                  <path d="M132,88 Q95,95 105,128 Q125,135 140,126 Q148,105 132,88 Z" fill="#09090b"/>
-                  <path d="M102,108 Q120,116 135,108" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
-                  <path d="M120,74 L102,72" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>
-                  <ellipse cx="110" cy="79" rx="4.5" ry="3" fill="#7f1d1d"/>
-                  <circle cx="108" cy="78" r="1.5" fill="#ffffff"/>
-                  <path d="M152,68 Q125,28 92,65 Z" fill="url(#jpLacqueredArmor)" stroke="url(#jpGoldHorns)" stroke-width="3"/>
-                  <path d="M110,58 L98,15 L92,58 Z" fill="url(#jpGoldHorns)" stroke="#78350f" stroke-width="2"/>
-                  <circle cx="98" cy="15" r="5" fill="#eab308"/>
-                  <circle cx="105" cy="55" r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="2"/>
-                  <g id="jp-sword-arm">
-                    <path d="M115,115 Q85,125 70,145" stroke="#18181b" stroke-width="18" stroke-linecap="round"/>
-                    <circle cx="70" cy="145" r="11" fill="#09090b" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>
-                    <rect x="56" y="140" width="22" height="8" rx="2.5" fill="url(#jpGoldHorns)" transform="rotate(40 70 145)"/>
-                    <line x1="72" y1="135" x2="58" y2="152" stroke="#450a0a" stroke-width="4"/>
-                    <path d="M68,136 Q40,90 15,50 Q22,78 58,142 Z" fill="url(#jpKatanaSteel)" stroke="#64748b" stroke-width="2"/>
-                    <path d="M64,132 Q38,92 20,55" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-                  </g>
-                </svg>
+                <svg id="jp-svg" viewBox="0 0 240 260" class="w-full h-full filter drop-shadow-[0_12px_18px_rgba(0,0,0,0.85)]"></svg>
               </div>
             </div>
 
@@ -1156,6 +1127,219 @@
     ];
 
     /* ========================================================================
+       3-1. 적장마다 다른 모습 (갑옷 색 · 투구 · 무기 · 등 깃발)
+       ======================================================================== */
+    const ENEMY_LOOKS = {
+      // 와키자카: 남색 갑옷, 초승달 투구, 일본도
+      wakizaka: {
+        armor: ['#1e3a8a', '#172554', '#0b1330'], trim: ['#e0f2fe', '#7dd3fc', '#0c4a6e'],
+        cord1: '#f8fafc', cord2: '#38bdf8', shoulder: '#1e40af', cloak: '#0c1e3e',
+        legs: ['#1e293b', '#334155'], thigh: '#0f172a',
+        helmet: 'crescent', face: 'menpo', menpo: '#0b1330', mouth: '#38bdf8',
+        weapon: 'katana', flag: { color: '#e0f2fe', mark: 'wave', markColor: '#1d4ed8' }
+      },
+      // 가토: 검정·빨강 갑옷, 길쭉한 모자 투구, 긴 창
+      kato: {
+        armor: ['#3f3f46', '#18181b', '#09090b'], trim: ['#fecaca', '#dc2626', '#7f1d1d'],
+        cord1: '#dc2626', cord2: '#fbbf24', shoulder: '#27272a', cloak: '#450a0a',
+        legs: ['#27272a', '#3f3f46'], thigh: '#18181b',
+        helmet: 'tall', face: 'menpo', menpo: '#09090b', mouth: '#f43f5e',
+        weapon: 'yari', flag: { color: '#dc2626', mark: 'circle', markColor: '#fef2f2' }
+      },
+      // 고니시: 붉은 칠 갑옷, 황금 뿔 투구, 언월도(나기나타)
+      konishi: {
+        armor: ['#dc2626', '#991b1b', '#450a0a'], trim: ['#fef08a', '#eab308', '#854d0e'],
+        cord1: '#fde047', cord2: '#1e293b', shoulder: '#b91c1c', cloak: '#1c1917',
+        legs: ['#450a0a', '#7f1d1d'], thigh: '#3f0d0d',
+        helmet: 'kuwagata', face: 'menpo', menpo: '#1c1917', mouth: '#fde047',
+        weapon: 'naginata', flag: { color: '#fef3c7', mark: 'cross', markColor: '#b91c1c' }
+      },
+      // 구루시마: 해적 차림, 머리띠·안대, 휘어진 칼
+      kurushima: {
+        armor: ['#78716c', '#57534e', '#292524'], trim: ['#99f6e4', '#14b8a6', '#134e4a'],
+        cord1: '#14b8a6', cord2: '#f59e0b', shoulder: '#44403c', cloak: '#134e4a',
+        legs: ['#292524', '#44403c'], thigh: '#1c1917',
+        helmet: 'pirate', face: 'beard', beard: '#3f2a1a',
+        weapon: 'katana', flag: null
+      },
+      // 그림자 총대장: 보랏빛 기운, 도깨비 뿔 가면, 거대한 장검
+      toyotomi_shadow: {
+        armor: ['#581c87', '#3b0764', '#1e0533'], trim: ['#f5d0fe', '#c026d3', '#4a044e'],
+        cord1: '#e879f9', cord2: '#facc15', shoulder: '#4c1d95', cloak: '#09090b',
+        legs: ['#1e0533', '#2e1065'], thigh: '#140324',
+        helmet: 'oni', face: 'oni', menpo: '#991b1b',
+        weapon: 'nodachi', aura: '#a855f7', glowEyes: true,
+        flag: { color: '#18181b', mark: 'circle', markColor: '#a855f7' }
+      }
+    };
+
+    function buildEnemySVG(L) {
+      const [a0, a1, a2] = L.armor;
+      const [t0, t1, t2] = L.trim;
+      let s = `
+        <defs>
+          <linearGradient id="jpLacqueredArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${a0}"/><stop offset="45%" stop-color="${a1}"/><stop offset="100%" stop-color="${a2}"/>
+          </linearGradient>
+          <linearGradient id="jpGoldHorns" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${t0}"/><stop offset="40%" stop-color="${t1}"/><stop offset="100%" stop-color="${t2}"/>
+          </linearGradient>
+          <linearGradient id="jpKatanaSteel" x1="100%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#94a3b8"/><stop offset="50%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#ffffff"/>
+          </linearGradient>
+          <radialGradient id="jpAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${L.aura || '#000'}" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="${L.aura || '#000'}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>`;
+
+      // 보랏빛 기운
+      if (L.aura) s += `<ellipse cx="130" cy="140" rx="110" ry="120" fill="url(#jpAura)"><animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/></ellipse>`;
+
+      // 등에 꽂은 깃발
+      if (L.flag) {
+        const f = L.flag;
+        s += `<line x1="172" y1="120" x2="186" y2="8" stroke="#3f2a1a" stroke-width="4" stroke-linecap="round"/>
+              <path d="M186,10 L230,14 L228,72 L183,66 Z" fill="${f.color}" stroke="#1c1917" stroke-width="2">
+                <animate attributeName="d" values="M186,10 L230,14 L228,72 L183,66 Z;M186,10 L229,18 L231,74 L183,66 Z;M186,10 L230,14 L228,72 L183,66 Z" dur="1.6s" repeatCount="indefinite"/>
+              </path>`;
+        if (f.mark === 'circle') s += `<circle cx="207" cy="41" r="13" fill="${f.markColor}"/>`;
+        if (f.mark === 'wave') s += `<path d="M192,46 Q200,32 208,46 T224,46" stroke="${f.markColor}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M192,30 Q200,18 208,30 T224,30" stroke="${f.markColor}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        if (f.mark === 'cross') s += `<path d="M207,24 L207,58 M192,41 L222,41" stroke="${f.markColor}" stroke-width="6" stroke-linecap="round"/>`;
+      }
+
+      // 긴 자루 무기는 몸 뒤로 지나가므로 먼저 그림
+      if (L.weapon === 'yari' || L.weapon === 'naginata') {
+        s += `<line x1="122" y1="210" x2="26" y2="82" stroke="#5b3a1e" stroke-width="6" stroke-linecap="round"/>
+              <line x1="122" y1="210" x2="26" y2="82" stroke="#8b5a2b" stroke-width="2" stroke-linecap="round" opacity="0.7"/>`;
+      }
+
+      // 망토
+      s += `<path d="M170,110 Q220,150 230,235 Q180,225 155,230 Q175,160 155,110 Z" fill="${L.cloak}" stroke="#000" stroke-width="3"/>`;
+
+      // 다리와 신발
+      s += `<path d="M180,190 L145,190 L155,245 L195,245 Z" fill="${L.legs[0]}" stroke="#09090b" stroke-width="3"/>
+            <path d="M140,190 L105,190 L110,245 L150,245 Z" fill="${L.legs[1]}" stroke="#09090b" stroke-width="3"/>
+            <path d="M200,240 L152,240 L155,255 L208,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>
+            <path d="M152,240 L104,240 L100,255 L155,255 Z" fill="#09090b" stroke="#000" stroke-width="2"/>`;
+
+      // 허벅지 갑옷
+      s += `<path d="M175,155 L95,155 L85,200 L185,200 Z" fill="${L.thigh}" stroke="#0f172a" stroke-width="3"/>
+            <line x1="100" y1="175" x2="180" y2="175" stroke="${L.cord1}" stroke-width="2.5" stroke-dasharray="5,4"/>`;
+
+      // 몸통 갑옷
+      s += `<path d="M170,95 L90,105 L100,170 L175,165 Z" fill="url(#jpLacqueredArmor)" stroke="#09090b" stroke-width="3"/>`;
+      if (L.helmet === 'pirate') {
+        // 해적: 가죽 조끼와 허리띠
+        s += `<path d="M112,104 L128,168" stroke="#1c1917" stroke-width="3"/>
+              <path d="M95,150 L174,146 L175,158 L97,162 Z" fill="#3f2a1a" stroke="#1c1917" stroke-width="2"/>
+              <rect x="128" y="148" width="12" height="11" rx="2" fill="url(#jpGoldHorns)"/>`;
+      } else {
+        s += `<line x1="95" y1="120" x2="165" y2="116" stroke="${L.cord1}" stroke-width="2.5" stroke-dasharray="5,4"/>
+              <line x1="98" y1="135" x2="168" y2="132" stroke="${L.cord2}" stroke-width="2.5" stroke-dasharray="5,4"/>
+              <line x1="102" y1="150" x2="172" y2="148" stroke="${L.cord1}" stroke-width="2.5" stroke-dasharray="5,4"/>`;
+      }
+
+      // 어깨 갑옷과 문장
+      s += `<path d="M162,110 Q125,95 98,115 Q105,150 162,145 Z" fill="${L.shoulder}" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>
+            <circle cx="130" cy="128" r="8" fill="${t1}"/>
+            <circle cx="130" cy="128" r="4" fill="${a2}"/>`;
+
+      // 목 가리개 (해적은 목도리)
+      if (L.helmet === 'pirate') {
+        s += `<path d="M150,100 Q170,108 178,126 Q160,118 146,112 Z" fill="${L.cloak}" stroke="#09090b" stroke-width="2"/>
+              <path d="M108,108 Q130,118 154,104 L156,114 Q130,128 106,118 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="2"/>`;
+      } else {
+        s += `<path d="M158,75 L172,135 L132,128 L136,80 Z" fill="${a1}" stroke="#09090b" stroke-width="2.5"/>
+              <line x1="145" y1="95" x2="168" y2="92" stroke="${t1}" stroke-width="2"/>
+              <line x1="140" y1="112" x2="162" y2="108" stroke="${L.cord1}" stroke-width="2"/>`;
+      }
+
+      // 얼굴
+      s += `<path d="M144,65 Q105,60 98,88 Q102,112 130,118 Q150,112 144,65 Z" fill="#fed7aa" stroke="#78350f" stroke-width="2"/>`;
+      if (L.face === 'menpo') {
+        s += `<path d="M132,88 Q95,95 105,128 Q125,135 140,126 Q148,105 132,88 Z" fill="${L.menpo}"/>
+              <path d="M102,108 Q120,116 135,108" stroke="${L.mouth}" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else if (L.face === 'oni') {
+        s += `<path d="M132,86 Q95,93 104,128 Q125,136 141,126 Q149,105 132,86 Z" fill="${L.menpo}" stroke="#450a0a" stroke-width="2"/>
+              <path d="M104,110 L108,117 L112,110 L116,117 L120,110 L124,117 L128,110 L132,116" stroke="#fff7ed" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+              <path d="M98,92 Q104,96 110,94" stroke="#fde047" stroke-width="2" fill="none"/>`;
+      } else if (L.face === 'beard') {
+        s += `<path d="M134,90 Q100,92 102,122 Q118,138 140,128 Q150,108 134,90 Z" fill="${L.beard}"/>
+              <path d="M100,96 Q90,104 96,112" stroke="${L.beard}" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <path d="M104,110 Q116,114 128,108" stroke="#fecaca" stroke-width="2" stroke-linecap="round"/>`;
+      }
+
+      // 눈 (해적은 안대, 그림자 총대장은 빛나는 눈)
+      if (L.helmet === 'pirate') {
+        s += `<path d="M98,70 L146,84" stroke="#09090b" stroke-width="2"/>
+              <ellipse cx="110" cy="79" rx="7.5" ry="6.5" fill="#09090b"/>
+              <path d="M120,73 L104,70" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>`;
+      } else if (L.glowEyes) {
+        s += `<path d="M122,72 L102,74" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>
+              <ellipse cx="110" cy="80" rx="5" ry="3" fill="#fde047" style="filter: drop-shadow(0 0 4px #facc15)">
+                <animate attributeName="opacity" values="1;0.5;1" dur="1.2s" repeatCount="indefinite"/>
+              </ellipse>`;
+      } else {
+        s += `<path d="M120,74 L102,72" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>
+              <ellipse cx="110" cy="79" rx="4.5" ry="3" fill="#7f1d1d"/>
+              <circle cx="108" cy="78" r="1.5" fill="#ffffff"/>`;
+      }
+
+      // 투구
+      const bowl = `<path d="M152,68 Q125,28 92,65 Z" fill="url(#jpLacqueredArmor)" stroke="url(#jpGoldHorns)" stroke-width="3"/>`;
+      if (L.helmet === 'kuwagata') {
+        s += bowl + `<path d="M110,58 L98,15 L92,58 Z" fill="url(#jpGoldHorns)" stroke="#78350f" stroke-width="2"/>
+              <path d="M122,52 L124,10 L114,52 Z" fill="url(#jpGoldHorns)" stroke="#78350f" stroke-width="2"/>
+              <circle cx="98" cy="15" r="5" fill="${t1}"/><circle cx="124" cy="10" r="4" fill="${t1}"/>
+              <circle cx="108" cy="55" r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="2"/>`;
+      } else if (L.helmet === 'crescent') {
+        s += bowl + `<path d="M70,22 Q98,64 140,20 Q100,48 70,22 Z" fill="url(#jpGoldHorns)" stroke="#0c4a6e" stroke-width="1.5"/>
+              <circle cx="106" cy="52" r="6" fill="${t1}" stroke="#f8fafc" stroke-width="2"/>`;
+      } else if (L.helmet === 'tall') {
+        s += `<path d="M96,64 L132,2 L154,66 Z" fill="url(#jpLacqueredArmor)" stroke="url(#jpGoldHorns)" stroke-width="3"/>
+              <path d="M112,40 L140,36" stroke="${t1}" stroke-width="3"/>
+              ` + bowl + `<circle cx="108" cy="54" r="7" fill="${t1}" stroke="#fef2f2" stroke-width="2"/>`;
+      } else if (L.helmet === 'oni') {
+        s += bowl + `<path d="M104,54 Q78,36 84,4 Q96,32 116,48 Z" fill="#fef3c7" stroke="#7c2d12" stroke-width="2"/>
+              <path d="M134,50 Q150,26 140,2 Q132,30 122,46 Z" fill="#fef3c7" stroke="#7c2d12" stroke-width="2"/>
+              <circle cx="112" cy="56" r="5" fill="#c026d3" stroke="#f5d0fe" stroke-width="2"/>`;
+      } else if (L.helmet === 'pirate') {
+        s += `<path d="M96,70 Q100,50 124,50 Q146,52 148,72 Q130,58 96,70 Z" fill="#1c1917"/>
+              <circle cx="138" cy="48" r="8" fill="#1c1917"/>
+              <path d="M95,66 Q120,56 148,66 L148,74 Q120,64 96,74 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.5"/>
+              <path d="M146,68 Q170,60 184,74 Q166,70 148,76 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.5">
+                <animateTransform attributeName="transform" type="rotate" values="0 146 70;6 146 70;0 146 70" dur="1.4s" repeatCount="indefinite"/>
+              </path>`;
+      }
+
+      // 팔과 손
+      s += `<path d="M115,115 Q85,125 70,145" stroke="${a1}" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="70" cy="145" r="11" fill="#09090b" stroke="url(#jpGoldHorns)" stroke-width="2.5"/>`;
+
+      // 무기
+      if (L.weapon === 'katana') {
+        s += `<rect x="56" y="140" width="22" height="8" rx="2.5" fill="url(#jpGoldHorns)" transform="rotate(40 70 145)"/>
+              <line x1="72" y1="135" x2="58" y2="152" stroke="#450a0a" stroke-width="4"/>
+              <path d="M68,136 Q40,90 15,50 Q22,78 58,142 Z" fill="url(#jpKatanaSteel)" stroke="#64748b" stroke-width="2"/>
+              <path d="M64,132 Q38,92 20,55" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else if (L.weapon === 'nodachi') {
+        s += `<rect x="54" y="139" width="26" height="9" rx="2.5" fill="url(#jpGoldHorns)" transform="rotate(40 70 145)"/>
+              <path d="M70,138 Q34,80 4,22 Q10,66 56,144 Z" fill="url(#jpKatanaSteel)" stroke="${t1}" stroke-width="2" style="filter: drop-shadow(0 0 6px ${L.aura || '#fff'})"/>
+              <path d="M64,132 Q34,82 9,32" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else if (L.weapon === 'yari') {
+        s += `<polygon points="8,56 29,74 27,82 19,82" fill="url(#jpKatanaSteel)" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="31" cy="89" r="5" fill="#dc2626"/>
+              <path d="M28,92 Q22,104 30,112" stroke="#dc2626" stroke-width="3" fill="none"/>`;
+      } else if (L.weapon === 'naginata') {
+        s += `<path d="M28,86 Q4,66 6,24 Q22,56 38,80 Z" fill="url(#jpKatanaSteel)" stroke="#475569" stroke-width="1.5"/>
+              <path d="M26,80 Q10,62 9,34" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="33" cy="91" rx="7" ry="3" fill="url(#jpGoldHorns)" transform="rotate(-53 33 91)"/>`;
+      }
+      return s;
+    }
+
+    /* ========================================================================
        4. QUIZ DATABASE
        ======================================================================== */
     const RPG_QUESTIONS = [
@@ -1579,6 +1763,835 @@
     ];
 
     /* ========================================================================
+       4-1. 3D 전투 무대 (three.js)
+            두 장군을 입체 모형으로 만들어 숨쉬기 · 돌진 베기 · 맞고 밀려나기 ·
+            등장 · 쓰러지기를 직접 움직임. three.js를 못 불러오면 그림(SVG)으로 대신함.
+       ======================================================================== */
+    const ease = {
+      out: (x) => 1 - Math.pow(1 - x, 3),
+      in: (x) => x * x * x,
+      inOut: (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const KOREAN_SPEC = {
+      style: 'kr', leg: '#1e293b', boot: '#0f172a', hem: '#1e3a8a', coat: '#991b1b', torso: '#991b1b',
+      plate: '#b45309', studs: true, belt: '#0f172a', gold: '#f59e0b', cape: '#b91c1c', skin: '#fed7aa',
+      face: 'beard', beard: '#1c1917', helmet: 'kr', helmetColor: '#1e293b', shoulder: '#b45309',
+      sleeve: '#991b1b', glove: '#1e293b', weapon: 'hwando', weaponSide: 1, trail: '#7dd3fc'
+    };
+
+    function enemySpecFromLook(L) {
+      const pirate = L.helmet === 'pirate';
+      return {
+        style: 'jp', leg: L.legs[1], boot: '#09090b', hem: L.thigh, coat: L.armor[1], torso: L.armor[1],
+        plate: pirate ? '#3f2a1a' : L.armor[0], cords: pirate ? null : [L.cord1, L.cord2, L.cord1],
+        belt: pirate ? '#3f2a1a' : L.armor[2], gold: L.trim[1], cape: L.cloak, skin: '#fed7aa',
+        face: L.face, menpo: L.menpo, beard: L.beard || '#1c1917', helmet: L.helmet, helmetColor: L.armor[1],
+        shoulder: L.shoulder, sleeve: L.armor[2], glove: '#09090b', weapon: L.weapon, weaponSide: -1,
+        flag: L.flag, aura: L.aura, glowEyes: L.glowEyes, trail: L.aura || '#fb7185'
+      };
+    }
+
+    class Stage3D {
+      constructor(container, section) {
+        this.container = container;
+        this.section = section;
+        this.ok = false;
+        this.projectiles = [];
+        this.booms = [];
+        if (!window.THREE) return;
+        try {
+          this.setup();
+          this.ok = true;
+        } catch (e) {
+          console.warn('3D 무대를 만들지 못해 그림으로 대신합니다.', e);
+        }
+      }
+
+      setup() {
+        const T = THREE;
+        this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.canvas = this.renderer.domElement;
+        this.canvas.id = 'stage3d';
+        this.container.appendChild(this.canvas);
+
+        this.scene = new T.Scene();
+        this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
+
+        // 만화 느낌 3단 명암
+        const g = new Uint8Array([90, 170, 255]);
+        this.grad = new T.DataTexture(g, 3, 1, T.LuminanceFormat);
+        this.grad.minFilter = T.NearestFilter;
+        this.grad.magFilter = T.NearestFilter;
+        this.grad.generateMipmaps = false;
+        this.grad.needsUpdate = true;
+        this.outlineMat = new T.MeshBasicMaterial({ color: 0x0a0505, side: T.BackSide });
+
+        // 빛: 하늘/땅 은은한 빛 + 앞쪽 주광 + 뒤쪽 불빛 테두리
+        this.scene.add(new T.HemisphereLight(0xfde68a, 0x7f1d1d, 0.65));
+        const key = new T.DirectionalLight(0xffffff, 0.85);
+        key.position.set(2, 6, 7);
+        this.scene.add(key);
+        const rim = new T.DirectionalLight(0xff8a3d, 0.9);
+        rim.position.set(0, 4, -6);
+        this.scene.add(rim);
+
+        this.buildGround();
+        this.kr = this.buildGeneral(KOREAN_SPEC);
+        this.kr.dir = 1;
+        this.kr.root.rotation.y = -0.5;
+        this.scene.add(this.kr.root);
+        this.jp = null;
+        this.homeX = 2.1;
+
+        this.resize();
+        if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.container);
+        window.addEventListener('resize', () => this.resize());
+
+        this.loop = this.loop.bind(this);
+        requestAnimationFrame(this.loop);
+      }
+
+      buildGround() {
+        const T = THREE;
+        // 가장자리가 투명하게 사라지는 둥근 흙바닥
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        const x = c.getContext('2d');
+        const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128);
+        gr.addColorStop(0, 'rgba(120,60,35,0.95)');
+        gr.addColorStop(0.55, 'rgba(70,30,20,0.85)');
+        gr.addColorStop(1, 'rgba(20,10,10,0)');
+        x.fillStyle = gr;
+        x.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 260; i++) {
+          x.fillStyle = `rgba(0,0,0,${Math.random() * 0.18})`;
+          x.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 5, 2 + Math.random() * 3);
+        }
+        const ground = new T.Mesh(new T.PlaneGeometry(16, 9), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.z = -0.6;
+        this.scene.add(ground);
+
+        // 뒤쪽 돌멩이
+        const rockMat = new T.MeshToonMaterial({ color: 0x3b2a26, gradientMap: this.grad });
+        [[-4.6, -3.2, 0.5], [-3.1, -4.2, 0.35], [3.4, -3.8, 0.45], [4.9, -2.6, 0.3], [0.6, -5, 0.4]].forEach(([px, pz, s]) => {
+          const r = new T.Mesh(new T.DodecahedronGeometry(s, 0), rockMat);
+          r.position.set(px, s * 0.6, pz);
+          r.rotation.set(Math.random(), Math.random(), 0);
+          this.scene.add(r);
+        });
+
+        // 양쪽 화톳불
+        this.fires = [];
+        [-3.9, 3.9].forEach((px) => {
+          const pot = new T.Mesh(new T.CylinderGeometry(0.35, 0.22, 0.4, 10), new T.MeshToonMaterial({ color: 0x292524, gradientMap: this.grad }));
+          pot.position.set(px, 0.2, -2.6);
+          this.scene.add(pot);
+          const leg = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.9, 6), pot.material);
+          leg.position.set(px, -0.25, -2.6);
+          this.scene.add(leg);
+          const fireMat = new T.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false });
+          const fire = new T.Mesh(new T.ConeGeometry(0.3, 0.8, 8), fireMat);
+          fire.position.set(px, 0.75, -2.6);
+          const core = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 8), new T.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+          core.position.set(px, 0.62, -2.6);
+          const light = new T.PointLight(0xff7a2e, 1.1, 7);
+          light.position.set(px, 1.2, -2.2);
+          this.scene.add(fire, core, light);
+          this.fires.push({ fire, core, light, seed: Math.random() * 10 });
+        });
+      }
+
+      // 장군 한 명 만들기 (앞쪽 = +x, 위 = +y)
+      buildGeneral(S) {
+        const T = THREE;
+        const PI = Math.PI;
+        const a = { mats: [], phase: Math.random() * 6, anim: null, spec: S, guard: 1.1 };
+        const mk = (c, extra = {}, flash = true) => {
+          const m = new T.MeshToonMaterial(Object.assign({ color: c, gradientMap: this.grad }, extra));
+          if (flash) a.mats.push(m);
+          return m;
+        };
+        const M = (geo, mat, outline = true, k = 1.07) => {
+          const me = new T.Mesh(geo, mat);
+          if (outline) {
+            const o = new T.Mesh(geo, this.outlineMat);
+            o.scale.setScalar(k);
+            me.add(o);
+          }
+          return me;
+        };
+        const gold = mk(S.gold);
+        const steel = mk('#e5e7eb', { emissive: new T.Color('#334155') }, false);
+
+        const root = new T.Group();
+        const body = new T.Group();
+        root.add(body);
+        a.root = root;
+        a.body = body;
+
+        const blob = new T.Mesh(new T.CircleGeometry(0.75, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
+        blob.rotation.x = -PI / 2;
+        blob.position.y = 0.015;
+        root.add(blob);
+
+        // 다리 · 신발
+        [-0.16, 0.16].forEach((z) => {
+          const leg = M(new T.CylinderGeometry(0.11, 0.13, 0.62, 10), mk(S.leg));
+          leg.position.set(0, 0.42, z);
+          body.add(leg);
+          const boot = M(new T.BoxGeometry(0.36, 0.14, 0.2), mk(S.boot));
+          boot.position.set(0.05, 0.07, z);
+          body.add(boot);
+        });
+
+        // 아랫자락 · 갑옷 치마 · 몸통
+        const hem = M(new T.CylinderGeometry(0.4, 0.58, 0.48, 18), mk(S.hem));
+        hem.position.y = 0.66;
+        body.add(hem);
+        const coat = M(new T.CylinderGeometry(0.4, 0.53, 0.44, 18), mk(S.coat));
+        coat.position.y = 0.95;
+        body.add(coat);
+        const torso = M(new T.CylinderGeometry(0.4, 0.37, 0.58, 18), mk(S.torso));
+        torso.position.y = 1.38;
+        body.add(torso);
+        const plate = new T.Mesh(new T.CylinderGeometry(0.415, 0.385, 0.46, 18, 1, false, PI / 2 - 1.05, 2.1), mk(S.plate));
+        plate.position.y = 1.42;
+        body.add(plate);
+
+        // 두정갑 황금 못 / 사무라이 갑옷 끈
+        if (S.studs) {
+          const studGeo = new T.SphereGeometry(0.028, 6, 5);
+          const rows = [[1.26, 0.395], [1.42, 0.405], [1.58, 0.415], [0.86, 0.5], [1.02, 0.45]];
+          rows.forEach(([y, r]) => {
+            for (let k = -3; k <= 3; k++) {
+              const ang = PI / 2 + k * 0.33;
+              const s = new T.Mesh(studGeo, gold);
+              s.position.set(r * Math.sin(ang), y, r * Math.cos(ang));
+              body.add(s);
+            }
+          });
+        }
+        if (S.cords) {
+          const ring = (r, y, c) => {
+            const t = new T.Mesh(new T.TorusGeometry(r, 0.02, 6, 28), mk(c));
+            t.rotation.x = PI / 2;
+            t.position.y = y;
+            body.add(t);
+          };
+          ring(0.385, 1.22, S.cords[0]);
+          ring(0.395, 1.38, S.cords[1]);
+          ring(0.405, 1.54, S.cords[2]);
+          ring(0.47, 0.88, S.cords[0]);
+          ring(0.44, 1.02, S.cords[1]);
+        }
+        const belt = M(new T.TorusGeometry(0.41, 0.05, 8, 28), mk(S.belt));
+        belt.rotation.x = PI / 2;
+        belt.position.y = 1.12;
+        body.add(belt);
+        const buckle = M(new T.SphereGeometry(0.075, 10, 8), gold);
+        buckle.position.set(0.44, 1.12, 0);
+        body.add(buckle);
+
+        // 어깨
+        [-1, 1].forEach((sd) => {
+          if (S.style === 'kr') {
+            const p = M(new T.SphereGeometry(0.18, 12, 8, 0, PI * 2, 0, PI / 2), mk(S.shoulder));
+            p.position.set(0, 1.6, sd * 0.43);
+            body.add(p);
+          } else {
+            const p = M(new T.BoxGeometry(0.34, 0.38, 0.05), mk(S.shoulder));
+            p.position.set(0, 1.46, sd * 0.52);
+            p.rotation.x = sd * 0.28;
+            body.add(p);
+            const trim = new T.Mesh(new T.BoxGeometry(0.35, 0.04, 0.06), gold);
+            trim.position.set(0, 1.64, sd * 0.47);
+            trim.rotation.x = sd * 0.28;
+            body.add(trim);
+          }
+        });
+
+        // 망토
+        const cape = new T.Group();
+        cape.position.set(-0.05, 1.72, 0);
+        body.add(cape);
+        const capeMesh = new T.Mesh(new T.CylinderGeometry(0.42, 0.8, 1.6, 18, 1, true, 3 * PI / 2 - 1.05, 2.1), mk(S.cape, { side: T.DoubleSide }));
+        capeMesh.position.y = -0.8;
+        cape.add(capeMesh);
+        a.cape = cape;
+
+        // 머리
+        const head = new T.Group();
+        head.position.set(0.02, 1.96, 0);
+        body.add(head);
+        a.head = head;
+        const skin = mk(S.skin);
+        head.add(M(new T.SphereGeometry(0.27, 20, 16), skin));
+        const nose = new T.Mesh(new T.ConeGeometry(0.045, 0.1, 6), skin);
+        nose.rotation.z = -PI / 2;
+        nose.position.set(0.28, -0.02, 0);
+        head.add(nose);
+
+        const dark = mk('#111111', {}, false);
+        [-0.095, 0.095].forEach((z) => {
+          const patch = S.helmet === 'pirate' && z < 0;
+          if (S.glowEyes) {
+            const e = new T.Mesh(new T.SphereGeometry(0.04, 8, 6), new T.MeshBasicMaterial({ color: 0xfde047 }));
+            e.scale.set(0.6, 0.7, 1.3);
+            e.position.set(0.245, 0.04, z);
+            head.add(e);
+          } else if (patch) {
+            const p = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 12), dark);
+            p.rotation.z = PI / 2;
+            p.rotation.y = 0.35;
+            p.position.set(0.245, 0.04, z);
+            head.add(p);
+          } else {
+            const e = new T.Mesh(new T.SphereGeometry(0.036, 8, 6), dark);
+            e.scale.set(0.6, 1.25, 1);
+            e.position.set(0.245, 0.04, z);
+            head.add(e);
+            const gl = new T.Mesh(new T.SphereGeometry(0.011, 6, 4), new T.MeshBasicMaterial({ color: 0xffffff }));
+            gl.position.set(0.268, 0.058, z + 0.008);
+            head.add(gl);
+          }
+          const brow = new T.Mesh(new T.BoxGeometry(0.035, 0.03, 0.12), dark);
+          brow.position.set(0.255, 0.115, z);
+          brow.rotation.x = z > 0 ? -0.4 : 0.4;
+          head.add(brow);
+        });
+        if (S.helmet === 'pirate') {
+          const strap = new T.Mesh(new T.TorusGeometry(0.275, 0.012, 4, 24), dark);
+          strap.rotation.set(PI / 2, 0.35, 0);
+          strap.position.y = 0.04;
+          head.add(strap);
+        }
+
+        // 얼굴 아래쪽: 수염 / 철가면 / 도깨비 가면
+        if (S.face === 'beard') {
+          const bm = mk(S.beard);
+          const beard = M(new T.ConeGeometry(S.style === 'kr' ? 0.17 : 0.2, S.style === 'kr' ? 0.42 : 0.28, 10), bm);
+          beard.rotation.z = PI;
+          beard.position.set(0.14, S.style === 'kr' ? -0.3 : -0.24, 0);
+          head.add(beard);
+          [-1, 1].forEach((sd) => {
+            const mus = new T.Mesh(new T.BoxGeometry(0.05, 0.04, 0.15), bm);
+            mus.position.set(0.27, -0.08, sd * 0.07);
+            mus.rotation.x = sd * 0.5;
+            head.add(mus);
+          });
+        } else if (S.face === 'menpo' || S.face === 'oni') {
+          const mm = mk(S.menpo, { side: T.DoubleSide });
+          const menpo = new T.Mesh(new T.SphereGeometry(0.29, 18, 10, PI - 1.15, 2.3, PI / 2 + 0.02, 0.95), mm);
+          head.add(menpo);
+          if (S.face === 'oni') {
+            const toothMat = mk('#fff7ed');
+            for (let k = -2; k <= 2; k++) {
+              const t = new T.Mesh(new T.ConeGeometry(0.022, 0.06, 4), toothMat);
+              t.position.set(0.275, -0.11, k * 0.045);
+              head.add(t);
+            }
+            [-1, 1].forEach((sd) => {
+              const fang = new T.Mesh(new T.ConeGeometry(0.03, 0.11, 5), toothMat);
+              fang.rotation.z = PI;
+              fang.position.set(0.27, -0.05, sd * 0.12);
+              head.add(fang);
+            });
+          } else {
+            [-1, 1].forEach((sd) => {
+              const mus = new T.Mesh(new T.BoxGeometry(0.04, 0.035, 0.14), mk(S.gold));
+              mus.position.set(0.3, -0.1, sd * 0.07);
+              mus.rotation.x = sd * -0.5;
+              head.add(mus);
+            });
+          }
+        }
+
+        // 투구
+        const hc = mk(S.helmetColor);
+        if (S.helmet !== 'pirate') {
+          const bowl = M(new T.SphereGeometry(0.31, 20, 10, 0, PI * 2, 0, PI / 2), hc);
+          bowl.position.y = 0.04;
+          head.add(bowl);
+          const rimT = new T.Mesh(new T.TorusGeometry(0.31, 0.03, 6, 28), gold);
+          rimT.rotation.x = PI / 2;
+          rimT.position.y = 0.04;
+          head.add(rimT);
+        }
+        if (S.helmet === 'kr') {
+          const spike = new T.Mesh(new T.CylinderGeometry(0.025, 0.05, 0.25, 8), gold);
+          spike.position.y = 0.44;
+          head.add(spike);
+          const ball = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), mk('#dc2626'));
+          ball.position.y = 0.58;
+          head.add(ball);
+          const plumeMat = mk('#dc2626');
+          [[0, 0.95], [0.08, 0.75], [-0.08, 0.75]].forEach(([z, s]) => {
+            const pl = M(new T.ConeGeometry(0.09 * s, 0.55 * s, 8), plumeMat);
+            pl.position.set(-0.17, 0.72, z);
+            pl.rotation.z = 1.15;
+            head.add(pl);
+          });
+          const flap = new T.Mesh(new T.CylinderGeometry(0.3, 0.38, 0.34, 18, 1, true, PI / 2 + 1.55, PI * 2 - 3.1), mk('#991b1b', { side: T.DoubleSide }));
+          flap.position.y = -0.17;
+          head.add(flap);
+          const studGeo = new T.SphereGeometry(0.022, 6, 4);
+          for (let k = 0; k < 7; k++) {
+            const ang = PI / 2 + 1.7 + k * 0.48;
+            const st = new T.Mesh(studGeo, gold);
+            st.position.set(0.36 * Math.sin(ang), -0.22, 0.36 * Math.cos(ang));
+            head.add(st);
+          }
+        } else if (S.helmet !== 'pirate') {
+          const shikoro = new T.Mesh(new T.CylinderGeometry(0.32, 0.46, 0.26, 18, 1, true, PI / 2 + 1.4, PI * 2 - 2.8), mk(S.helmetColor, { side: T.DoubleSide }));
+          shikoro.position.y = -0.06;
+          head.add(shikoro);
+          const cordRing = new T.Mesh(new T.TorusGeometry(0.43, 0.015, 4, 28, PI * 2 - 2.8), mk(S.gold));
+          cordRing.rotation.set(PI / 2, 0, 1.4 - PI / 2 + PI / 2);
+          cordRing.position.y = -0.12;
+          head.add(cordRing);
+        }
+        if (S.helmet === 'kuwagata') {
+          [-1, 1].forEach((sd) => {
+            const horn = M(new T.BoxGeometry(0.05, 0.55, 0.1), gold);
+            horn.position.set(0.3, 0.32, sd * 0.1);
+            horn.rotation.x = sd * 0.4;
+            head.add(horn);
+          });
+          const gem = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), mk('#b91c1c'));
+          gem.position.set(0.31, 0.1, 0);
+          head.add(gem);
+        } else if (S.helmet === 'crescent') {
+          const grp = new T.Group();
+          grp.position.set(0.3, 0.44, 0);
+          grp.rotation.y = PI / 2;
+          const moon = M(new T.TorusGeometry(0.32, 0.035, 6, 24, PI), gold);
+          moon.rotation.z = PI;
+          moon.scale.set(1.35, 1, 1);
+          grp.add(moon);
+          head.add(grp);
+          const gem = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), gold);
+          gem.position.set(0.31, 0.1, 0);
+          head.add(gem);
+        } else if (S.helmet === 'tall') {
+          const hat = M(new T.ConeGeometry(0.2, 0.85, 14), hc);
+          hat.position.set(-0.08, 0.68, 0);
+          hat.rotation.z = 0.28;
+          head.add(hat);
+          const band = new T.Mesh(new T.TorusGeometry(0.16, 0.025, 6, 20), gold);
+          band.rotation.set(PI / 2, 0.28, 0);
+          band.position.set(-0.04, 0.5, 0);
+          head.add(band);
+          const gem = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), gold);
+          gem.position.set(0.31, 0.1, 0);
+          head.add(gem);
+        } else if (S.helmet === 'oni') {
+          const bone = mk('#fef3c7');
+          [-1, 1].forEach((sd) => {
+            const horn = M(new T.ConeGeometry(0.07, 0.5, 8), bone);
+            horn.position.set(0.1, 0.38, sd * 0.2);
+            horn.rotation.set(sd * 0.5, 0, -0.25);
+            head.add(horn);
+          });
+          const gem = new T.Mesh(new T.SphereGeometry(0.055, 10, 8), new T.MeshBasicMaterial({ color: 0xd946ef }));
+          gem.position.set(0.31, 0.1, 0);
+          head.add(gem);
+        } else if (S.helmet === 'pirate') {
+          const hair = M(new T.SphereGeometry(0.285, 18, 10, 0, PI * 2, 0, PI / 2.2), mk('#1c1917'));
+          hair.position.y = 0.01;
+          head.add(hair);
+          const bun = M(new T.SphereGeometry(0.08, 10, 8), mk('#1c1917'));
+          bun.position.set(-0.05, 0.33, 0);
+          head.add(bun);
+          const bandMat = mk('#b91c1c');
+          const band = M(new T.TorusGeometry(0.28, 0.04, 6, 28), bandMat);
+          band.rotation.x = PI / 2;
+          band.position.y = 0.08;
+          head.add(band);
+          const tails = new T.Group();
+          tails.position.set(-0.28, 0.08, 0);
+          [-1, 1].forEach((sd) => {
+            const tl = M(new T.BoxGeometry(0.3, 0.06, 0.02), bandMat);
+            tl.position.set(-0.14, -0.04 * sd, sd * 0.03);
+            tl.rotation.z = 0.3 + sd * 0.15;
+            tails.add(tl);
+          });
+          head.add(tails);
+          a.tails = tails;
+        }
+
+        // 팔 (앞으로 들면 rotation.z가 커짐)
+        const makeArm = (side) => {
+          const pivot = new T.Group();
+          pivot.position.set(0, 1.6, side * 0.47);
+          body.add(pivot);
+          const upper = M(new T.CylinderGeometry(0.095, 0.08, 0.56, 10), mk(S.sleeve));
+          upper.position.y = -0.28;
+          pivot.add(upper);
+          const cuff = new T.Mesh(new T.TorusGeometry(0.085, 0.025, 6, 14), gold);
+          cuff.rotation.x = PI / 2;
+          cuff.position.y = -0.5;
+          pivot.add(cuff);
+          const hand = M(new T.SphereGeometry(0.1, 10, 8), mk(S.glove));
+          hand.position.y = -0.6;
+          pivot.add(hand);
+          const hold = new T.Group();
+          hold.position.y = -0.6;
+          pivot.add(hold);
+          return { pivot, hold };
+        };
+        const ws = S.weaponSide;
+        a.armW = makeArm(ws);
+        a.armO = makeArm(-ws);
+
+        // 무기
+        const w = new T.Group();
+        w.rotation.z = -1.74;
+        a.armW.hold.add(w);
+        const sword = (len, curve, bladeMat) => {
+          const hilt = M(new T.CylinderGeometry(0.03, 0.03, 0.3, 8), mk('#3f1d0b'));
+          hilt.position.y = -0.03;
+          w.add(hilt);
+          const guard = M(new T.CylinderGeometry(0.085, 0.085, 0.025, 14), gold);
+          guard.position.y = 0.13;
+          w.add(guard);
+          let parent = new T.Group();
+          parent.position.y = 0.14;
+          w.add(parent);
+          const seg = len / 4;
+          for (let i = 0; i < 4; i++) {
+            const g = new T.Group();
+            g.rotation.z = curve;
+            parent.add(g);
+            const blade = M(new T.BoxGeometry(0.06 - i * 0.008, seg, 0.014), bladeMat, true, 1.12);
+            blade.position.y = seg / 2;
+            g.add(blade);
+            const next = new T.Group();
+            next.position.y = seg;
+            g.add(next);
+            parent = next;
+          }
+          const tip = new T.Mesh(new T.ConeGeometry(0.026, 0.12, 4), bladeMat);
+          tip.position.y = 0.05;
+          parent.add(tip);
+        };
+        const pole = (len) => {
+          const shaft = M(new T.CylinderGeometry(0.028, 0.028, len, 8), mk('#5b3a1e'));
+          shaft.position.y = len / 2 - 0.85;
+          w.add(shaft);
+          return len - 0.85;
+        };
+        let reach = 1.1;
+        if (S.weapon === 'hwando' || S.weapon === 'katana') {
+          sword(1.0, 0.06, steel);
+        } else if (S.weapon === 'nodachi') {
+          const glowBlade = mk('#f5d0fe', { emissive: new T.Color(S.aura || '#a855f7'), emissiveIntensity: 0.9 }, false);
+          sword(1.5, 0.04, glowBlade);
+          reach = 1.6;
+        } else if (S.weapon === 'yari') {
+          const top = pole(2.5);
+          const head2 = M(new T.ConeGeometry(0.06, 0.34, 4), steel);
+          head2.position.y = top + 0.17;
+          w.add(head2);
+          const tassel = new T.Mesh(new T.TorusGeometry(0.05, 0.025, 6, 12), mk('#dc2626'));
+          tassel.rotation.x = PI / 2;
+          tassel.position.y = top - 0.04;
+          w.add(tassel);
+          reach = 1.95;
+        } else if (S.weapon === 'naginata') {
+          const top = pole(2.1);
+          const tsuba = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.03, 12), gold);
+          tsuba.position.y = top;
+          w.add(tsuba);
+          let parent = new T.Group();
+          parent.position.y = top;
+          w.add(parent);
+          for (let i = 0; i < 4; i++) {
+            const g = new T.Group();
+            g.rotation.z = 0.16;
+            parent.add(g);
+            const blade = M(new T.BoxGeometry(0.09 - i * 0.015, 0.17, 0.014), steel, true, 1.12);
+            blade.position.y = 0.085;
+            g.add(blade);
+            const next = new T.Group();
+            next.position.y = 0.17;
+            g.add(next);
+            parent = next;
+          }
+          reach = 1.85;
+        }
+
+        // 칼 휘두를 때 빛 자국
+        const trail = new T.Mesh(
+          new T.RingGeometry(0.55, 0.6 + reach, 40, 1, -1.95, 3.15),
+          new T.MeshBasicMaterial({ color: new T.Color(S.trail), transparent: true, opacity: 0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+        );
+        trail.position.set(0, 1.6, ws * 0.5);
+        body.add(trail);
+        a.trail = trail;
+
+        // 등 깃발
+        if (S.flag) {
+          const pole2 = M(new T.CylinderGeometry(0.025, 0.025, 2.3, 6), mk('#3f2a1a'));
+          pole2.position.set(-0.36, 2.05, 0);
+          body.add(pole2);
+          const c = document.createElement('canvas');
+          c.width = 64;
+          c.height = 96;
+          const x = c.getContext('2d');
+          x.fillStyle = S.flag.color;
+          x.fillRect(0, 0, 64, 96);
+          x.strokeStyle = x.fillStyle = S.flag.markColor;
+          x.lineCap = 'round';
+          if (S.flag.mark === 'circle') { x.beginPath(); x.arc(32, 44, 17, 0, PI * 2); x.fill(); }
+          if (S.flag.mark === 'cross') { x.lineWidth = 9; x.beginPath(); x.moveTo(32, 20); x.lineTo(32, 70); x.moveTo(12, 44); x.lineTo(52, 44); x.stroke(); }
+          if (S.flag.mark === 'wave') {
+            x.lineWidth = 6;
+            [32, 54].forEach((yy) => { x.beginPath(); x.moveTo(8, yy); x.quadraticCurveTo(20, yy - 14, 32, yy); x.quadraticCurveTo(44, yy + 14, 56, yy); x.stroke(); });
+          }
+          const flag = new T.Group();
+          flag.position.set(-0.36, 2.85, 0);
+          const cloth = new T.Mesh(new T.PlaneGeometry(0.55, 0.82), mk('#ffffff', { map: new T.CanvasTexture(c), side: T.DoubleSide }, false));
+          cloth.position.x = -0.29;
+          flag.add(cloth);
+          body.add(flag);
+          a.flag = flag;
+        }
+
+        // 보랏빛 기운
+        if (S.aura) {
+          const aura = new T.Mesh(new T.SphereGeometry(1.25, 20, 14), new T.MeshBasicMaterial({ color: new T.Color(S.aura), transparent: true, opacity: 0.08, blending: T.AdditiveBlending, depthWrite: false }));
+          aura.position.y = 1.3;
+          aura.scale.set(0.9, 1.25, 0.9);
+          body.add(aura);
+          a.aura = aura;
+          const pl = new T.PointLight(new T.Color(S.aura), 0.7, 3.5);
+          pl.position.set(0.6, 1.6, 0);
+          body.add(pl);
+        }
+        return a;
+      }
+
+      setEnemy(look) {
+        if (!this.ok) return;
+        if (this.jp) {
+          this.scene.remove(this.jp.root);
+          this.jp.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+        }
+        this.jp = this.buildGeneral(enemySpecFromLook(look));
+        this.jp.dir = -1;
+        this.jp.root.rotation.y = Math.PI + 0.5;
+        this.scene.add(this.jp.root);
+        this.applyHome();
+      }
+
+      actor(side) { return side === 'kr' ? this.kr : this.jp; }
+      play(side, type, dur, keep = false) {
+        const a = this.actor(side);
+        if (a) a.anim = { type, t0: performance.now(), dur, keep };
+      }
+      attack(side) { this.play(side, 'attack', 650); }
+      hurt(side, big = false) { this.play(side, big ? 'hurtBig' : 'hurt', big ? 650 : 480); }
+      enter(side = 'jp') { this.play(side, 'enter', 950); }
+      die(side) { this.play(side, 'die', 1100, true); }
+      cheer(side) { this.play(side, 'cheer', 700, true); }
+      reset(side) { const a = this.actor(side); if (a) a.anim = null; }
+
+      // 거북선 포탄 일제 사격
+      cannonVolley() {
+        if (!this.ok || !this.jp) return;
+        const T = THREE;
+        for (let i = 0; i < 6; i++) {
+          const ball = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshToonMaterial({ color: 0x1c1917, gradientMap: this.grad, emissive: new T.Color(0x7c2d12) }));
+          ball.visible = false;
+          this.scene.add(ball);
+          this.projectiles.push({
+            ball, t0: performance.now() + i * 70, dur: 420,
+            from: new T.Vector3(-7, 3 + Math.random(), 1 + Math.random() * 2),
+            to: new T.Vector3(this.jp.root.position.x + (Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.8)
+          });
+        }
+      }
+
+      boom(pos) {
+        const T = THREE;
+        const m = new T.Mesh(new T.SphereGeometry(0.4, 14, 10), new T.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+        m.position.copy(pos);
+        this.scene.add(m);
+        this.booms.push({ m, t0: performance.now() });
+      }
+
+      // 3D 위치를 화면 좌표로 (불꽃 · 데미지 숫자 위치)
+      screenPoint(side, h = 1.4) {
+        const a = this.actor(side);
+        if (!this.ok || !a) return null;
+        const v = new THREE.Vector3(0, h, 0);
+        a.root.localToWorld(v);
+        v.project(this.camera);
+        const r = this.canvas.getBoundingClientRect();
+        return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+      }
+
+      applyHome() {
+        if (this.kr) this.kr.homeX = -this.homeX;
+        if (this.jp) this.jp.homeX = this.homeX;
+      }
+
+      resize() {
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+        if (!w || !h) return;
+        this.renderer.setSize(w, h, false);
+        const aspect = w / h;
+        this.homeX = aspect < 1.3 ? 1.6 : 2.05;
+        this.applyHome();
+        // 땅이 화면 아래 88% 지점, 머리가 28% 지점쯤 오도록 거리 계산
+        let visH = 2.7 / 0.6;
+        const needW = 2 * (this.homeX + 1.25);
+        if (visH * aspect < needW) visH = needW / aspect;
+        const cy = (0.88 - 0.5) * visH;
+        const dist = (visH / 2) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+        this.camera.aspect = aspect;
+        this.camera.position.set(0, cy + 0.55, dist);
+        this.camera.lookAt(0, cy, 0);
+        this.camera.updateProjectionMatrix();
+      }
+
+      pose(a, now, t) {
+        const dir = a.dir;
+        const br = Math.sin(t * 2.2 + a.phase);
+        let x = a.homeX, y = 0, lean = 0, arm = a.guard + 0.06 * br, off = 0.35 + 0.05 * br, flash = 0, trail = 0;
+
+        if (a.anim) {
+          let p = (now - a.anim.t0) / a.anim.dur;
+          if (p >= 1) {
+            if (a.anim.keep) p = 1;
+            else { a.anim = null; p = -1; }
+          }
+          if (a.anim && p >= 0) {
+            const lunge = this.homeX - 1.05;
+            switch (a.anim.type) {
+              case 'attack': {
+                const back = a.homeX - dir * 0.25;
+                const fwd = a.homeX + dir * lunge;
+                if (p < 0.18) {
+                  const e = ease.out(p / 0.18);
+                  x = lerp(a.homeX, back, e); arm = lerp(a.guard, 2.75, e); lean = -0.15 * e;
+                } else if (p < 0.42) {
+                  const e = ease.out((p - 0.18) / 0.24);
+                  x = lerp(back, fwd, e); arm = lerp(2.75, -0.35, e); lean = lerp(-0.15, 0.32, e);
+                  trail = Math.sin(e * Math.PI);
+                  y = Math.sin(e * Math.PI) * 0.12;
+                } else {
+                  const e = ease.inOut((p - 0.42) / 0.58);
+                  x = lerp(fwd, a.homeX, e); arm = lerp(-0.35, a.guard, e); lean = lerp(0.32, 0, e);
+                  trail = Math.max(0, 0.5 - e * 2);
+                }
+                break;
+              }
+              case 'hurt':
+              case 'hurtBig': {
+                const big = a.anim.type === 'hurtBig';
+                const bump = p < 0.18 ? ease.out(p / 0.18) : 1 - ease.inOut((p - 0.18) / 0.82);
+                x = a.homeX - dir * (big ? 0.8 : 0.45) * bump;
+                lean = -(big ? 0.55 : 0.35) * bump;
+                arm = a.guard + 0.6 * bump;
+                off = 0.35 + 0.9 * bump;
+                flash = Math.max(0, 1 - p * 1.6);
+                y = big ? Math.sin(Math.min(1, p * 2) * Math.PI) * 0.25 : 0;
+                break;
+              }
+              case 'enter': {
+                const e = ease.out(p);
+                x = lerp(a.homeX - dir * 3.6, a.homeX, e);
+                y = Math.abs(Math.sin(p * Math.PI * 3)) * 0.12 * (1 - p);
+                lean = 0.18 * (1 - e);
+                break;
+              }
+              case 'die': {
+                const e = ease.in(Math.min(1, p * 1.15));
+                lean = -1.5 * e;
+                x = a.homeX - dir * 0.6 * ease.out(p);
+                arm = lerp(a.guard, 2.4, ease.out(p));
+                off = lerp(0.35, 2.2, ease.out(p));
+                flash = p < 0.25 ? 1 - p * 4 : 0;
+                break;
+              }
+              case 'cheer': {
+                const e = ease.out(p);
+                arm = lerp(a.guard, 3.0, e) + (p >= 1 ? 0.08 * Math.sin(t * 6) : 0);
+                y = Math.sin(Math.min(1, p) * Math.PI) * 0.25;
+                break;
+              }
+            }
+          }
+        }
+
+        a.root.position.set(x, y, 0);
+        a.body.rotation.z = -lean;
+        a.body.scale.y = 1 + 0.012 * br;
+        a.head.rotation.z = 0.04 * br;
+        a.armW.pivot.rotation.z = arm;
+        a.armO.pivot.rotation.z = off;
+        a.cape.rotation.z = -0.08 - 0.06 * Math.sin(t * 3 + a.phase) - Math.abs(lean) * 0.5;
+        a.trail.material.opacity = trail * 0.75;
+        if (a.flag) a.flag.rotation.y = 0.3 * Math.sin(t * 3.2 + a.phase);
+        if (a.tails) a.tails.rotation.y = 0.35 * Math.sin(t * 4 + a.phase);
+        if (a.aura) {
+          const s = 1 + 0.06 * Math.sin(t * 3);
+          a.aura.scale.set(0.9 * s, 1.25 * s, 0.9 * s);
+        }
+        if (a.lastFlash !== flash) {
+          a.mats.forEach((m) => m.emissive.setRGB(flash, flash * 0.85, flash * 0.75));
+          a.lastFlash = flash;
+        }
+      }
+
+      loop(now) {
+        requestAnimationFrame(this.loop);
+        if (this.section.classList.contains('hidden')) return;
+        const t = now / 1000;
+        this.pose(this.kr, now, t);
+        if (this.jp) this.pose(this.jp, now, t);
+
+        this.fires.forEach((f) => {
+          const k = 1 + 0.15 * Math.sin(t * 13 + f.seed) + 0.1 * Math.sin(t * 7.3 + f.seed);
+          f.fire.scale.set(1, k, 1);
+          f.core.scale.set(1, 2 - k, 1);
+          f.light.intensity = 0.9 + 0.35 * (k - 1) * 4;
+        });
+
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const pr = this.projectiles[i];
+          const p = (now - pr.t0) / pr.dur;
+          if (p < 0) continue;
+          pr.ball.visible = true;
+          if (p >= 1) {
+            this.boom(pr.to);
+            this.scene.remove(pr.ball);
+            this.projectiles.splice(i, 1);
+            continue;
+          }
+          pr.ball.position.lerpVectors(pr.from, pr.to, p);
+          pr.ball.position.y += Math.sin(p * Math.PI) * 1.2;
+        }
+        for (let i = this.booms.length - 1; i >= 0; i--) {
+          const b = this.booms[i];
+          const p = (now - b.t0) / 450;
+          if (p >= 1) { this.scene.remove(b.m); this.booms.splice(i, 1); continue; }
+          b.m.scale.setScalar(1 + p * 3);
+          b.m.material.opacity = 0.9 * (1 - p);
+          b.m.material.color.setHSL(0.08 - p * 0.06, 1, 0.6 - p * 0.3);
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    /* ========================================================================
        5. BATTLE RPG ENGINE
        ======================================================================== */
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -1611,6 +2624,9 @@
         this.bindEvents();
         this.loadSavedCards();
         this.updatePlayerHUD();
+        this.stage = new Stage3D(this.battleField, this.screenBattle);
+        if (this.stage.ok) this.battleField.classList.add('has-3d');
+        this.renderEnemy(STAGE_BOSSES[0]);
       }
 
       cacheDom() {
@@ -1627,6 +2643,7 @@
         this.jpBody = $('jp-body');
         this.krSlashArc = $('kr-slash-arc');
         this.jpSlashArc = $('jp-slash-arc');
+        this.jpSvg = $('jp-svg');
         this.clashCenterFlash = $('clash-center-flash');
         this.cutinOverlay = $('cutin-overlay');
         this.hitFlash = $('hit-flash');
@@ -1816,6 +2833,7 @@
         if (this.player.hp <= 0) this.player.hp = this.player.maxHp;
 
         this.enemyName.textContent = bossData.name;
+        this.renderEnemy(bossData);
         this.enemySpeechTag.textContent = `"${bossData.taunt}"`;
         this.hudStageTitleText.textContent = `${bossData.title}`;
 
@@ -1835,6 +2853,22 @@
         voice.speak(`왜장 ${bossData.name}과의 결투입니다! ${bossData.taunt}`);
 
         setTimeout(() => this.pickNextQuestion(), 1400);
+      }
+
+      // 적장 모습 바꾸기 + 등장 연출
+      renderEnemy(bossData) {
+        const look = ENEMY_LOOKS[bossData.id] || ENEMY_LOOKS.wakizaka;
+        this.jpSvg.innerHTML = buildEnemySVG(look);
+        const lv = STAGE_BOSSES.findIndex(b => b.id === bossData.id) + 1;
+        this.enemyLevelTag.textContent = `적장 Lv.${lv || 1}`;
+        if (this.stage && this.stage.ok) {
+          this.stage.setEnemy(look);
+          this.stage.reset('kr');
+          setTimeout(() => this.stage.enter('jp'), 300);
+        } else {
+          this.jpBody.classList.remove('enemy-enter');
+          setTimeout(() => this.playAnim(this.jpBody, 'enemy-enter', 850), 300);
+        }
       }
 
       pickNextQuestion() {
@@ -1903,6 +2937,17 @@
         setTimeout(() => el.classList.remove(cls), ms);
       }
 
+      // 불꽃 · 숫자가 튈 화면 위치 (3D면 모형 가슴, 아니면 그림 상자)
+      pointOf(side, h = 1.4) {
+        const p = this.stage && this.stage.ok ? this.stage.screenPoint(side, h) : null;
+        if (p) return p;
+        const el = side === 'kr' ? this.koreanGeneralActor : this.japaneseGeneralActor;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height * 0.45 };
+      }
+
+      s3(fn) { if (this.stage && this.stage.ok) fn(this.stage); }
+
       flashHit(side) {
         this.hitFlash.style.setProperty('--fx', side === 'right' ? '75%' : '25%');
         this.playAnim(this.hitFlash, 'go', 300);
@@ -1923,6 +2968,7 @@
           const damage = Math.round(this.player.atk * (isCritical ? 1.6 : 1.0));
 
           sfx.playSlash();
+          this.s3(st => st.attack('kr'));
           this.playAnim(this.krBody, 'korean-attack-swing', 600);
           this.playAnim(this.krSlashArc, 'arc-active', 600);
           this.playAnim(this.clashCenterFlash, 'clash-burst', 600);
@@ -1931,11 +2977,12 @@
             sfx.playHit(isCritical);
             this.flashHit('right');
             this.triggerScreenShake(isCritical);
-            triggerSparksAt(this.japaneseGeneralActor, isCritical);
-            this.showDamagePopup(this.japaneseGeneralActor, damage, isCritical);
+            triggerSparksAt(this.pointOf('jp'), isCritical);
+            this.showDamagePopup(this.pointOf('jp', 2.4), damage, isCritical);
             this.playAnim(this.jpBody, 'stagger-hurt', 500);
 
             this.enemy.hp = Math.max(0, this.enemy.hp - damage);
+            this.s3(st => this.enemy.hp <= 0 ? st.die('jp') : st.hurt('jp', isCritical));
             this.updateCombatHUD();
 
             if (this.currentQuestion.card) {
@@ -1946,7 +2993,7 @@
             voice.speak(isCritical ? "명검의 일격! 치명타 명중!" : "정답입니다! 통쾌한 일격!");
 
             if (this.enemy.hp <= 0) {
-              setTimeout(() => this.handleVictory(), 900);
+              setTimeout(() => this.handleVictory(), 1300);
             } else {
               setTimeout(() => this.pickNextQuestion(), 1300);
             }
@@ -1962,6 +3009,7 @@
 
           setTimeout(() => {
             sfx.playSlash();
+            this.s3(st => st.attack('jp'));
             this.playAnim(this.jpBody, 'enemy-attack-swing', 600);
             this.playAnim(this.jpSlashArc, 'arc-active', 600);
             this.playAnim(this.clashCenterFlash, 'clash-burst', 600);
@@ -1970,17 +3018,18 @@
               sfx.playHurt();
               this.flashHit('left');
               this.triggerScreenShake(false);
-              triggerSparksAt(this.koreanGeneralActor, false);
-              this.showDamagePopup(this.koreanGeneralActor, 25, false);
+              triggerSparksAt(this.pointOf('kr'), false);
+              this.showDamagePopup(this.pointOf('kr', 2.4), 25, false);
               this.playAnim(this.krBody, 'stagger-hurt-left', 500);
 
               this.player.hp = Math.max(0, this.player.hp - 25);
+              this.s3(st => this.player.hp <= 0 ? st.die('kr') : st.hurt('kr'));
               this.updateCombatHUD();
 
               voice.speak("적장의 반격! 호치의 힌트를 확인해 보세요!");
 
               if (this.player.hp <= 0) {
-                setTimeout(() => this.handleDefeat(), 800);
+                setTimeout(() => this.handleDefeat(), 1300);
               } else {
                 this.battleHintBox.classList.remove('hidden');
                 allBtns.forEach(b => {
@@ -2002,23 +3051,25 @@
 
         this.cutinOverlay.classList.remove('hidden');
         sfx.playExplosion();
+        setTimeout(() => this.s3(st => st.cannonVolley()), 500);
         this.triggerScreenShake(true);
 
         setTimeout(() => {
           this.cutinOverlay.classList.add('hidden');
-          triggerGrandFireExplosion(this.japaneseGeneralActor);
+          triggerGrandFireExplosion(this.pointOf('jp'));
           this.flashHit('right');
           this.triggerScreenShake(true);
           sfx.playHit(true);
-          this.showDamagePopup(this.japaneseGeneralActor, 999, true);
+          this.showDamagePopup(this.pointOf('jp', 2.4), 999, true);
           this.playAnim(this.jpBody, 'stagger-hurt', 600);
+          this.s3(st => st.die('jp'));
 
           voice.speak("거북선 총통 일제 포격! 적 함대 궤멸!");
 
           this.enemy.hp = 0;
           this.updateCombatHUD();
 
-          setTimeout(() => this.handleVictory(), 1000);
+          setTimeout(() => this.handleVictory(), 1300);
         }, 1100);
       }
 
@@ -2092,6 +3143,7 @@
       }
 
       handleVictory() {
+        this.s3(st => st.cheer('kr'));
         sfx.playFanfare();
         triggerGrandConfetti();
 
@@ -2126,13 +3178,12 @@
         this.playAnim(this.battleField, cls, big ? 620 : 380);
       }
 
-      showDamagePopup(targetEl, damage, isCrit) {
-        const rect = targetEl.getBoundingClientRect();
+      showDamagePopup(pt, damage, isCrit) {
         const popup = document.createElement('div');
         popup.className = `dmg-popup ${isCrit ? 'dmg-crit' : ''}`;
         popup.textContent = isCrit ? `CRITICAL! -${damage}` : `-${damage}`;
-        popup.style.left = `${rect.left + rect.width / 2}px`;
-        popup.style.top = `${rect.top + 10}px`;
+        popup.style.left = `${pt.x}px`;
+        popup.style.top = `${pt.y - 20}px`;
         popup.style.translate = '-50% 0';
         document.body.appendChild(popup);
         setTimeout(() => popup.remove(), 950);
@@ -2276,10 +3327,9 @@
       }
     }
 
-    function triggerSparksAt(element, big = false) {
-      const rect = element.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height * 0.45;
+    function triggerSparksAt(pt, big = false) {
+      const centerX = pt.x;
+      const centerY = pt.y;
       const colors = ['#fde047', '#fb923c', '#f87171', '#ffffff', '#38bdf8'];
       const n = big ? 48 : 30;
       for (let i = 0; i < n; i++) {
@@ -2296,14 +3346,9 @@
       }
     }
 
-    function triggerGrandFireExplosion(element) {
-      let centerX = window.innerWidth * 0.72;
-      let centerY = window.innerHeight * 0.35;
-      if (element) {
-        const r = element.getBoundingClientRect();
-        centerX = r.left + r.width / 2;
-        centerY = r.top + r.height * 0.45;
-      }
+    function triggerGrandFireExplosion(pt) {
+      const centerX = pt ? pt.x : window.innerWidth * 0.72;
+      const centerY = pt ? pt.y : window.innerHeight * 0.35;
       const colors = ['#f59e0b', '#dc2626', '#06b6d4', '#eab308', '#ffffff'];
       for (let i = 0; i < 80; i++) {
         const speed = Math.random() * 14 + 4;

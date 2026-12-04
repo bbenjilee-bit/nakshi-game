@@ -20,7 +20,7 @@ function updIsland(dt){
     const netSlow=(IS.charge&&IS.charge.k==='net')||(animBusy()&&IS.anim.type==='net');// 잠자리채를 휘두를 땐 살금살금
     const sp=(netSlow?1.9:mi.run?8.5:5.5)*mag*dt*(inside?.75:1);let nx=P.x+mx/l*sp,nz=P.z+mz/l*sp;
     const list=inside?IS.iobjs:IS.objs;
-    const okm=(x,z)=>walkable(x,z)&&stepOK(P.x,P.z,x,z);// 절벽은 비탈길로만
+    const okm=(x,z)=>walkable(x,z)&&stepOK(P.x,P.z,x,z)||escapeOK(P.x,P.z,x,z);// 절벽은 비탈길로만
     if(!inside&&!okm(nx,nz)){if(okm(nx,P.z))nz=P.z;else if(okm(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}
     for(const o of list){if(!o.col||!o.alive)continue;if(o.kind==='bench'&&!S.bench)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),rr=o.col+.4;if(d<rr&&d>0){nx=o.x+dx/d*rr;nz=o.z+dz/d*rr;}}
     if(inside||okm(nx,nz)){P.x=nx;P.z=nz;}

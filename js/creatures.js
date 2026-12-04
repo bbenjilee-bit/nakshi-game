@@ -124,21 +124,21 @@ function updAnimals(dt){
       const dp=Math.hypot(P.x-a.x,P.z-a.z);
       if(dp<5&&sprint&&IS.moving)a.flee=Math.max(a.flee,2);
       if(a.flee>0){a.flee-=dt;const k=dp||1;a.tx=a.x+(a.x-P.x)/k*3;a.tz=a.z+(a.z-P.z)/k*3;sp=d.speed*1.7;}
-      else{a.wait-=dt;if(a.wait<=0&&Math.hypot(a.tx-a.x,a.tz-a.z)<.3){a.tx=a.home.x+rand(-8,8);a.tz=a.home.z+rand(-8,8);a.wait=rand(1.5,4);}sp=a.wait>0&&Math.hypot(a.tx-a.x,a.tz-a.z)<.3?0:d.speed*.45;}
+      else{a.wait-=dt;if(a.wait<=0&&Math.hypot(a.tx-a.x,a.tz-a.z)<.3){for(let k=0;k<12;k++){const tx=a.home.x+rand(-8,8),tz=a.home.z+rand(-8,8);if(walkable(tx,tz)&&hgt(tx,tz)>LAND-.3){a.tx=tx;a.tz=tz;break;}}a.wait=rand(1.5,4);}sp=a.wait>0&&Math.hypot(a.tx-a.x,a.tz-a.z)<.3?0:d.speed*.45;}
     }else if(a.state==='leashed'||a.state==='tamed'){const dp=Math.hypot(P.x-a.x,P.z-a.z);if(dp>1.8){a.tx=P.x;a.tz=P.z;sp=Math.min(6,dp*2);}else sp=0;
       if(dp>14&&IS.mode!=='interior'){a.x=P.x-1;a.z=P.z-1;}}
     else if(a.state==='pen'){a.wait-=dt;if(a.wait<=0&&Math.hypot(a.tx-a.x,a.tz-a.z)<.3){a.tx=PEN_POS.x+rand(-PEN_POS.w/2+.7,PEN_POS.w/2-.7);a.tz=PEN_POS.z+rand(-PEN_POS.d/2+.7,PEN_POS.d/2-.7);a.wait=rand(1,4);}sp=d.speed*.35;}
     if(a.state==='pen'){// 우리 안의 동물은 울타리 밖으로 못 나가요
       const hw=PEN_POS.w/2-.55,hd=PEN_POS.d/2-.55;a.tx=clamp(a.tx,PEN_POS.x-hw,PEN_POS.x+hw);a.tz=clamp(a.tz,PEN_POS.z-hd,PEN_POS.z+hd);a.x=clamp(a.x,PEN_POS.x-hw,PEN_POS.x+hw);a.z=clamp(a.z,PEN_POS.z-hd,PEN_POS.z+hd);}
     const dx=a.tx-a.x,dz=a.tz-a.z,dl=Math.hypot(dx,dz);
-    if(sp>0&&dl>.2){const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6);
+    if(sp>0&&dl>.2){const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)||escapeOK(a.x,a.z,nx,nz);
       const ang=steerMove(a,dx,dz,sp*dt,ok);
       if(ang===null&&(a.stuck||0)>1.2){a.stuck=0;if(a.state==='wild'||a.state==='pen'){a.tx=a.x;a.tz=a.z;a.wait=rand(.5,1.5);}}
       a.g.rotation.y=ang===null?Math.atan2(dx,dz):ang;a.walk+=dt*sp*4;}
     a.g.position.set(a.x,(onPier(a.x,a.z)?.99:onBridge(a.x,a.z)?bridgeY(a.x,a.z):Math.max(hgt(a.x,a.z),.0))+Math.abs(Math.sin(a.walk))*(d.shell?0:.06),a.z);
     a.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(a.walk+(i%2?Math.PI:0))*.5*(sp>0?1:0));
     // 꼬리 흔들기 · 고개 끄덕임 (멈춰 있을 때도 살짝)
-    {const U=a.g.userData,t=IS.t+a.x;if(U.tail)U.tail.rotation.y=Math.sin(t*(sp>0?9:2.5))*(sp>0?.35:.15);if(U.head){U.head.rotation.x=sp>0?Math.sin(a.walk*2)*.06:Math.sin(t*1.3)*.08-(Math.sin(t*.37)>.7?.25:0);U.head.rotation.y=sp>0?0:Math.sin(t*.6)*.25;}}
+    {const U=a.g.userData,t=IS.t+a.x;if(U.tail)U.tail.rotation.y=Math.sin(t*(sp>0?9:2.5))*(sp>0?.35:.15);if(U.head){U.head.rotation.x=sp>0?Math.sin(a.walk*2)*.06:Math.sin(t*1.3)*.08-(Math.sin(t*.37)>.7?.25:0);U.head.rotation.y=0;}}
   }
   const f=IS.follower;
   if(f&&IS.mode!=='interior'){const h=new THREE.Vector3();IS.pl.armL.localToWorld(h.set(0,-.34,0));const pa=IS.leash.geometry.attributes.position;pa.setXYZ(0,h.x,h.y,h.z);pa.setXYZ(1,f.x,.7,f.z);pa.needsUpdate=true;IS.leash.visible=f.state==='leashed';}
@@ -181,7 +181,7 @@ function updNPCs(dt){
     else{
       if(!goHome){n.wait-=dt;if(n.wait<=0&&Math.hypot(n.tx-n.x,n.tz-n.z)<.3){for(let k=0;k<10;k++){const tx=n.home.x+rand(-9,9),tz=n.home.z+rand(-9,9);if(walkable(tx,tz)&&hgt(tx,tz)>LAND-.1&&Math.hypot(tx-n.home.x,tz-n.home.z)>2.6){n.tx=tx;n.tz=tz;break;}}n.wait=rand(2,5);}}
       const dx=n.tx-n.x,dz=n.tz-n.z,dl=Math.hypot(dx,dz);
-      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(n.x,n.z,nx,nz)&&!solidBlock(n.x,n.z,nx,nz,.35)&&hgt(nx,nz)>LAND-.3;
+      if(dl>.25&&!(dp<2.2&&!goHome)){sp=1.5;const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(n.x,n.z,nx,nz)&&!solidBlock(n.x,n.z,nx,nz,.35)&&hgt(nx,nz)>LAND-.3||escapeOK(n.x,n.z,nx,nz);
         const ang=steerMove(n,dx,dz,sp*dt,ok);
         if(ang===null&&(n.stuck||0)>2.5){n.stuck=0;if(goHome){n.x=n.home.door.x;n.z=n.home.door.z;}else{n.tx=n.x;n.tz=n.z;n.wait=rand(.5,2);}}// 정말 갇히면 집 앞으로
         n.m.g.rotation.y=ang===null?Math.atan2(dx,dz):ang;n.walk+=dt*8;}

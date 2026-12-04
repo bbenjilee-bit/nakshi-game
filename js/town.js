@@ -35,6 +35,9 @@ function tileOff(x,z){
   return lerp(lerp(tileVal(m,i,j),tileVal(m,i+1,j),u),lerp(tileVal(m,i,j+1),tileVal(m,i+1,j+1),u),v);
 }
 // 절벽은 못 올라가요: 이동할 때 높이 차가 너무 가파르면 막혀요 (비탈길 · 언덕은 OK)
+// 물에 빠졌거나 갇힌 곳에서는 더 높은(땅 쪽) 방향으로는 언제든 나올 수 있어요
+function stuckIn(x,z){return!walkable(x,z)||hgt(x,z)<LAND-.35&&!onPier(x,z)&&!onBridge(x,z);}
+function escapeOK(x0,z0,x1,z1){return stuckIn(x0,z0)&&hgt(x1,z1)>=hgt(x0,z0)-.02&&!solidBlock(x0,z0,x1,z1,.3)&&!fenceHit(x1,z1);}
 function stepOK(x0,z0,x1,z1){if(onBridge(x0,z0)||onBridge(x1,z1)||onPier(x1,z1)||onPier(x0,z0))return true;const d=Math.hypot(x1-x0,z1-z0);return Math.abs(hgt(x1,z1)-hgt(x0,z0))<=d*1.4+.03;}
 // 주민 · 동물이 건물 · 나무 · 바위를 뚫고 지나가지 않게
 const SOLID={deco:1,tree:1,rock:1,bench:1,snowman:1};

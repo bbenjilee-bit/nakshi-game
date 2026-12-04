@@ -669,6 +669,7 @@
                 적장이 문제를 준비하고 있어요...
               </h2>
             </div>
+            <img id="battle-question-img" class="hidden w-full max-h-48 sm:max-h-60 object-contain rounded-xl mt-2 bg-stone-100 border border-stone-200" alt="">
           </div>
 
           <div id="battle-hint-box" class="bg-amber-100/90 border border-amber-300 rounded-2xl px-3 py-1.5 text-xs text-amber-950 mb-2.5 flex items-center gap-2 hidden">
@@ -1776,6 +1777,20 @@
        쉬움 = 초등 1학년, 보통 = 초등 3학년, 어려움 = 초등 6학년
        주제 = 인물 · 사건 · 전쟁 · 유물
        ------------------------------------------------------------------------ */
+    // 사진 문제: 게임 파일 옆 history-images 폴더에 사진이 있을 때만 나와요.
+    // (시험 자료실 사진은 저작권 때문에 저장소에 올리지 않고 따로 받아 둡니다.)
+    const PHOTO_DIR = 'history-images/';
+    const questionReady = (q) => !q.img || q.imgOk === true;
+    function preloadPhotos() {
+      RPG_QUESTIONS.forEach((q) => {
+        if (!q.img) return;
+        const im = new Image();
+        im.onload = () => { q.imgOk = true; };
+        im.onerror = () => { q.imgOk = false; };
+        im.src = PHOTO_DIR + q.img;
+      });
+    }
+
     const LEVELS = {
       easy:   { label: '쉬움',   grade: '초등 1학년', exp: 60,  cls: 'bg-emerald-500' },
       normal: { label: '보통',   grade: '초등 3학년', exp: 80,  cls: 'bg-sky-500' },
@@ -2234,6 +2249,8 @@
         { id: "ichadon", name: "이차돈의 순교", icon: "🕊️", desc: "신라 불교 공인의 계기가 된 사건" })
     );
 
+
+    preloadPhotos();
 
     /* ========================================================================
        4-1. 3D 전투 무대 (three.js)
@@ -3384,6 +3401,7 @@
         this.level = LEVELS[savedLevel] ? savedLevel : 'easy';
         this.btnBattleRead = $('btn-battle-read');
         this.battleQuestionText = $('battle-question-text');
+        this.battleQuestionImg = $('battle-question-img');
         this.battleHintBox = $('battle-hint-box');
         this.battleHintText = $('battle-hint-text');
         this.battleOptionsGrid = $('battle-options-grid');
@@ -3600,7 +3618,7 @@
       pickNextQuestion() {
         if (this.currentScreen !== this.screenBattle) return;
         // 1) 고른 난이도의 문제만  2) 스토리 모드면 보스 시대 문제를 먼저
-        const levelPool = RPG_QUESTIONS.filter(q => q.level === this.level);
+        const levelPool = RPG_QUESTIONS.filter(q => q.level === this.level && questionReady(q));
         let pool = levelPool.length ? levelPool : RPG_QUESTIONS;
         if (this.enemy.data && this.enemy.data.category && this.battleMode === 'story') {
           const catPool = pool.filter(q => q.category === this.enemy.data.category);
@@ -3637,6 +3655,14 @@
         this.quizLevelTag.className = 'text-white text-xs font-bold px-2 py-0.5 rounded-full shadow ' + lv.cls;
         this.quizTopicTag.textContent = (TOPIC_ICONS[q.topic] || '') + ' ' + (q.topic || '');
         this.battleQuestionText.textContent = q.question;
+        if (q.img && q.imgOk) {
+          this.battleQuestionImg.src = PHOTO_DIR + q.img;
+          this.battleQuestionImg.alt = q.imgAlt || '문제 사진';
+          this.battleQuestionImg.classList.remove('hidden');
+        } else {
+          this.battleQuestionImg.removeAttribute('src');
+          this.battleQuestionImg.classList.add('hidden');
+        }
         this.battleHintText.textContent = q.hint;
         this.battleHintBox.classList.add('hidden');
 
@@ -3962,7 +3988,7 @@
 
         const allCards = [];
         RPG_QUESTIONS.forEach(q => {
-          if (q.card && !allCards.some(c => c.id === q.card.id)) allCards.push(q.card);
+          if (q.card && questionReady(q) && !allCards.some(c => c.id === q.card.id)) allCards.push(q.card);
         });
 
         const collectedCount = allCards.filter(c => this.collectedCards.has(c.id)).length;

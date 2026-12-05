@@ -91,7 +91,7 @@ function updSpiders(dt){
 function catchSpider(o,p){
   if(Math.random()<(S.tools.net>=2?.85:.45+.4*p)){if(!freeSlots()){toast('가방이 가득 차서 놓아줬어요');return true;}
     o.alive=false;IS.sc.remove(o.mesh);IS.objs.splice(IS.objs.indexOf(o),1);IS.spiders.splice(IS.spiders.indexOf(o),1);
-    S.bugdex.tarantula=(S.bugdex.tarantula||0)+1;invAdd('bug',1,{id:'tarantula'});pop('타란튤라 잡았다!','#fff',o.x,1.4,o.z);sfx('catch');gainXp(20);afterChange();return true;}
+    S.bugdex.tarantula=(S.bugdex.tarantula||0)+1;const cm=recordBug(BUGBY.tarantula);invAdd('bug',1,{id:'tarantula',cm});sfx('catch');gainXp(20);afterChange();return true;}
   o.flee=0;o.cd=0;pop('놓쳤다! 화가 났어요','#fff',o.x,1.2,o.z);sfx('miss');return true;
 }
 

@@ -112,6 +112,8 @@ body.inbattle .mpbtn,body.inbattle #mpPanel{display:none!important}
 html.mob body[data-view=island] #placeBar{bottom:96px}
 #buildBar .bt{font-family:var(--display);font-size:14px;padding:0 6px}#buildBar .btn{padding:6px 12px;font-size:13px}
 html.mob body[data-view=island] #buildBar{bottom:96px}
+.tset{display:flex;flex-direction:column;gap:10px}.tset label{display:flex;gap:10px;align-items:center;font-size:15px}.tset select,.tset input{font:inherit}.tset input[type=range]{flex:1}
+.icard{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.icard>div{flex:1;min-width:220px;display:flex;flex-direction:column;gap:10px}.icard h2{margin:0}.ithumb{width:170px;height:170px;background:radial-gradient(circle,#f3ecd8,#e2d6b8);border-radius:20px}.mcard.icardm{width:min(620px,100%)}
 .bc{display:flex;flex-direction:column;gap:10px}.bc-head{display:flex;gap:12px;align-items:center}.bc-head h2{margin:0}.bc p{margin:0}
 #bhp{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
 .hpc{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:7px 12px;width:min(300px,46%);display:flex;flex-direction:column;gap:4px;box-shadow:0 3px 0 var(--line)}
@@ -432,7 +434,7 @@ html.mob .bag-card{max-height:92vh}
     </div>
     <div id="mhud">
       <div class="mrow"><span class="mst"><i style="background:#f0b53a">G</i><span id="mGold">0</span></span><span class="mst"><i style="background:var(--coral)">♥</i><span id="mHp">100</span><span class="mhp"><b id="mHpBar"></b></span></span><span class="mst"><i style="background:var(--sky)">Lv</i><span id="mLv">1</span></span></div>
-      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mRun">🚶 걷기</button><button id="mMp">👥 함께 <b id="mMpN"></b></button><button id="mBuild">🏗 공사</button><button id="mBcBtn">📢 방송</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
+      <div class="mrow"><button data-view="aquarium">수조</button><button data-view="shop">상점</button><button data-view="dex">도감</button><button id="mSound">소리</button><button id="mRun">🚶 걷기</button><button id="mMp">👥 함께 <b id="mMpN"></b></button><button id="mBuild">🏗 공사</button><button id="mBcBtn">📢 방송</button><button id="mTime">🕐 시간</button><button id="mFull" aria-label="전체 화면">⛶</button></div>
     </div>
     <div id="hotbar" aria-label="도구 고르기"></div>
     <div id="charge" hidden><span id="chargeLbl">힘</span><div class="bar2"><i id="chargeFill"></i></div></div>
@@ -532,5 +534,6 @@ html.mob .bag-card{max-height:92vh}
 <script src="js/travel.js"></script>
 <script src="js/sail.js"></script>
 <script src="js/gifts.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/town.js"></script>
 <script src="js/loop.js"></script>

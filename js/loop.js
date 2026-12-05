@@ -179,6 +179,7 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   document.documentElement.classList.add('mob');if(touch)document.documentElement.classList.add('touch');
   $('#mBuild').onclick=()=>{if(IS.mode==='interior'||F.mode!=='idle')return;endPlace();setBuild(IS.build?null:'up');};
   $('#mBcBtn').onclick=()=>morningBroadcast(true);
+  $('#mTime').onclick=openTimeSet;$('#clock').style.pointerEvents='auto';$('#clock').style.cursor='pointer';$('#clock').onclick=openTimeSet;
   $('#mMp').onclick=()=>$('#mpBtn').click();
   const rb=$('#mRun'),ur=()=>{rb.textContent=S.autoRun?'🏃 달리는 중':'🚶 걷기';rb.classList.toggle('on',!!S.autoRun);};ur();rb.onclick=()=>{S.autoRun=!S.autoRun;save();ur();toast(S.autoRun?'이제 계속 달려요! (Shift를 눌러도 달려요)':'다시 걸어요');};
   document.querySelectorAll('#buildBar [data-b]').forEach(b=>b.onclick=()=>setBuild(b.dataset.b||null));

@@ -72,7 +72,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -103,7 +103,10 @@ function eInfo(o){
     case'resident':return{t:`${RESIDENTS[o.id].name}와 이야기하기`,ok:true};
     case'ride':return{t:`${o.name}의 배에 함께 타기`,ok:true};
     case'unride':return o.ok?{t:'배에서 내리기',ok:true}:{t:`${o.name}의 배에 타는 중 · 뭍 가까이에서 내려요`,ok:false};
-    case'cityhall':return{t:'시청 창구 (섬 꾸미기)',ok:true};
+    case'cityhall':return{t:'시청에 들어가기',ok:true};
+    case'hallexit':return{t:'밖으로 나가기',ok:true};
+    case'hallclerk':return{t:'창구 직원과 이야기 · 섬 꾸미기',ok:true};
+    case'hallmap':return{t:'섬 지도 보기',ok:true};
     case'present':return{t:'선물 열기 🎁',ok:true};
     case'gate':return{t:IS.gateOpen?'울타리 문 닫기':'울타리 문 열기',ok:true};
     case'snow':return{t:invCount('snowball')>=3?'눈사람 만들기 ☃️ (눈덩이 3개)':`눈 뭉치기 (눈덩이 ${invCount('snowball')}/3)`,ok:true};
@@ -171,7 +174,10 @@ function interact(){
     case'resident':{const n=IS.npcs.find(k=>k.id===o.id);if(n)openTalk(n);break;}
     case'ride':startRide(o);break;
     case'unride':if(o.ok)endRide(o);break;
-    case'cityhall':openHall();break;
+    case'cityhall':enterHall();break;
+    case'hallexit':exitHall();break;
+    case'hallclerk':openHall();break;
+    case'hallmap':toast(`${CUR.name} 지도예요. 빨강은 우리 집, 파랑은 시청, 초록은 상점이에요.`);break;
     case'present':openPresent(o);break;
     case'gate':toggleGate();break;
     case'snow':snowAction();break;
@@ -264,12 +270,11 @@ function netSpot(p){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,d=1.3+p*1.6;re
 function netHitAt(s){let best=null,bd=1e9;for(const b of[...IS.bugs,...(IS.spiders||[])]){if(!b.alive)continue;const d=Math.hypot(b.x-s.x,b.z-s.z);if(d<s.r&&d<bd){bd=d;best=b;}}return best;}
 function netSwing(p){
   playAnim('net',()=>{const s=netSpot(p),o=netHitAt(s),P=IS.pl.g.position;
-    if(!o){pop('허탕!','#fff',s.x,P.y+1.6,s.z);sfx('miss');for(const b of IS.bugs)if(b.alive&&Math.hypot(b.x-s.x,b.z-s.z)<2.2)b.flee=1.2;return;}
+    if(!o){sfx('miss');for(const b of IS.bugs)if(b.alive&&Math.hypot(b.x-s.x,b.z-s.z)<2.2)b.flee=1.2;return;}
     if(o.kind==='spider'){catchSpider(o,1);return;}
     if(!freeSlots()){toast('가방이 가득 차서 놓아줬어요');return;}
     o.alive=false;IS.sc.remove(o.mesh);IS.objs.splice(IS.objs.indexOf(o),1);IS.bugs.splice(IS.bugs.indexOf(o),1);
-    S.bugdex[o.bug.id]=(S.bugdex[o.bug.id]||0)+1;const first=S.bugdex[o.bug.id]===1;invAdd('bug',1,{id:o.bug.id});
-    pop(`${o.bug.name} 잡았다!${first?' (도감 등록)':''}`,'#fff',o.x,o.y+.6,o.z);sfx('catch');gainXp(3);afterChange();});
+    S.bugdex[o.bug.id]=(S.bugdex[o.bug.id]||0)+1;const cm=recordBug(o.bug);invAdd('bug',1,{id:o.bug.id,cm});sfx('catch');gainXp(3);afterChange();});
 }
 
 /* ================= 작업대 ================= */

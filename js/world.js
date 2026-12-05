@@ -68,7 +68,7 @@ function waveH(x,z,t){return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+
 function waveAmp(x,z){const h=hgt(x,z);return islandR(x,z)<CUR.R?.02:.04+.24*sstep(-.3,-2.4,h);}
 const onBoat=(x,z)=>{if(!IS.boatOn)return false;const dx=x-IS.boatPos.x,dz=z-IS.boatPos.z,a=-(IS.boatYaw||0);return Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<1.05&&Math.abs(-dx*Math.sin(a)+dz*Math.cos(a))<2.6;};
 // 동물 우리 울타리: 사람도 동물도 지나갈 수 없어요. 문이 열려 있을 때만 앞쪽 가운데로 드나들어요.
-function fenceHit(x,z){if(!CUR||!CUR.home||!S.penBuilt)return false;const P=PEN_POS,lx=x-P.x,lz=z-P.z,hw=P.w/2,hd=P.d/2,r=.32;
+function fenceHit(x,z){if(typeof userFenceHit==='function'&&userFenceHit(x,z))return true;if(!CUR||!CUR.home||!S.penBuilt)return false;const P=PEN_POS,lx=x-P.x,lz=z-P.z,hw=P.w/2,hd=P.d/2,r=.32;
   if(Math.abs(lx)>hw+1||Math.abs(lz)>hd+1)return false;
   const segs=[[-hw,-hd,hw,-hd],[-hw,-hd,-hw,hd],[hw,-hd,hw,hd],[-hw,hd,-.9,hd],[.9,hd,hw,hd]];if(!IS.gateOpen)segs.push([-.9,hd,.9,hd]);
   return segs.some(s=>segD(lx,lz,...s)<r);}

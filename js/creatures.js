@@ -96,7 +96,7 @@ function feedAnimal(a,slot){
   if(i<0||!S.pocket[i]){toast(`줄 먹이가 없어요. ${a.def.name}는 ${ITEMS[a.def.likes].n}를 좋아해요.`);return;}
   const it=slotTake(i,1);const liked=it.k===a.def.likes;
   playAnim('feed',()=>{a.trust+=liked?2:1;hearts(a.x,1.4,a.z,liked?6:3);sfx('pop');
-    if(a.trust>=a.def.need&&a.state==='leashed'){a.state='tamed';sfx('win');banner(`${josa(a.def.name,'을','를')} 길들였다!`,'',1600);toast(CUR.home?'동물 우리 앞에서 E를 눌러 우리에 넣어 줘요.':'우리 섬으로 데려가 동물 우리에 넣어 줘요.');}
+    if(a.trust>=a.def.need&&a.state==='leashed'){a.state='tamed';sfx('win');showAnimalCard(a);}
     else pop(liked?`좋아한다! (${a.trust}/${a.def.need})`:`냠냠 (${a.trust}/${a.def.need})`,'#fff',a.x,1.6,a.z);
     save();renderPocket();});
 }

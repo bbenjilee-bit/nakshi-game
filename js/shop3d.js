@@ -2,7 +2,7 @@
 /* ================= 마을 상점 (들어가서 사는 가게) ================= */
 // 마을 광장 동쪽에 있는 가게. 문 앞에서 E로 들어가 점원 · 진열대 · 옷걸이 앞에서 E로 사고팔아요.
 const SHOP_POS={x:11,z:-3};
-function addShopBuilding(M){if(typeof addHotelBuilding==='function')addHotelBuilding(M);
+function addShopBuilding(M){if(typeof addAquaBuilding==='function')addAquaBuilding(M);if(typeof addHotelBuilding==='function')addHotelBuilding(M);
   const g=wadd(new THREE.Group());
   const body=new THREE.Mesh(new THREE.BoxGeometry(4.6,2.6,3.6),lam(0xfff4e0));body.position.y=1.3;g.add(body);
   const base=new THREE.Mesh(new THREE.BoxGeometry(4.8,.3,3.8),lam(0xc8a070));base.position.y=.15;g.add(base);

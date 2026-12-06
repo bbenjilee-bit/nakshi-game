@@ -141,5 +141,6 @@ function updInterior(dt){
   IS.iwin.material.emissive.setHex(glow?0x101830:0x406070);IS.iwin.material.color.setHex(glow?0x283868:0x9fdcf2);
   for(const o of IS.iobjs){if(o.mesh&&o.mesh.userData.swim){const f=o.mesh.userData.swim;f.position.x=Math.sin(IS.t*.8+o.x)*.2;f.rotation.y=Math.PI/2+Math.cos(IS.t*.8+o.x)*.4;}
     if(o.mesh&&o.mesh.userData.flap){for(const w of o.mesh.userData.flap.userData.wings)w.rotation.z=w.userData.sd*Math.sin(IS.t*10+o.z)*.6;}}
+  if(IS.inMuseum){updMuseum(dt);museumCam(dt);return;}
   const N=IS.iN;IS.icam.position.lerp(new THREE.Vector3(P.x*.4,N*1.15+2,h+N*.85+2),Math.min(1,dt*4));IS.icam.lookAt(P.x*.4,0,0);
 }

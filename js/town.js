@@ -3,9 +3,9 @@
 // 땅은 2m 칸(타일)으로 나뉘어요. 칸마다 높이 단계(0~3)나 물길을 정할 수 있고, 절벽은 비탈길로만 오르내려요.
 const TILE_W=2,CLIFF_H=1.6,WATER_OFF=-2.3;
 const HALL_POS={x:2,z:-13};
-const LAYOUT_DEF={house:{...HOUSE_POS},shop:{...SHOP_POS},bench:{...BENCH_POS},pen:{x:PEN_POS.x,z:PEN_POS.z},hall:{...HALL_POS},hotel:{...HOTEL_DEF}};
+const LAYOUT_DEF={house:{...HOUSE_POS},shop:{...SHOP_POS},bench:{...BENCH_POS},pen:{x:PEN_POS.x,z:PEN_POS.z},hall:{...HALL_POS},hotel:{...HOTEL_DEF},aqua:{...AQUA_DEF}};
 for(const id in RES_HOUSES)LAYOUT_DEF[id]={x:RES_HOUSES[id].x,z:RES_HOUSES[id].z};
-const BLD_INFO=()=>Object.assign({house:{n:'우리 집',r:3.2},shop:{n:'상점',r:3},bench:{n:'작업대',r:1.6},pen:{n:'동물 우리',r:3.9},hall:{n:'시청',r:3.4}},S.hotel?{hotel:{n:'호텔',r:4}}:{},
+const BLD_INFO=()=>Object.assign({house:{n:'우리 집',r:3.2},shop:{n:'상점',r:3},bench:{n:'작업대',r:1.6},pen:{n:'동물 우리',r:3.9},hall:{n:'시청',r:3.4},aqua:{n:'아쿠아리움',r:4}},S.hotel?{hotel:{n:'호텔',r:4}}:{},
   Object.fromEntries(Object.keys(RES_HOUSES).map(id=>[id,{n:`${RESIDENTS[id]?RESIDENTS[id].name:id}네 집`,r:2.2}])));
 const PRICE={move:1000,bridge:3000,ramp:2000,fence:FENCE_PRICE};
 function layout(){S.layout=S.layout||{};return S.layout[CUR.id]||(S.layout[CUR.id]={bld:{},bridges:[],ramps:[],fences:[]});}

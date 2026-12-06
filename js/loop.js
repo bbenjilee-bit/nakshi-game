@@ -191,6 +191,10 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   applyDk();dk.onclick=()=>{let on=false;try{on=localStorage.getItem('simhae-fixdark')!=='1';localStorage.setItem('simhae-fixdark',on?'1':'0');}catch(e){document.documentElement.classList.toggle('fixdark');}applyDk();
     toast(document.documentElement.classList.contains('fixdark')?'다크모드를 껐어요. 색이 더 이상해지면 한 번 더 눌러요.':'원래 화면으로 돌아왔어요.');};
   if(matchMedia('(prefers-color-scheme: dark)').matches&&!document.documentElement.classList.contains('fixdark'))setTimeout(()=>toast('화면이 어둡게 보이면 왼쪽 위 🌗 다크모드 끄기를 눌러요.'),4500);
+  // ☰ 메뉴: 누르면 주르륵 펼쳐지고, 고르면 접혀요
+  const mm=$('#mMenu'),ml=$('#mMenuList'),setM=o=>{ml.hidden=!o;mm.setAttribute('aria-expanded',o);mm.textContent=o?'✕ 닫기':'☰ 메뉴';};
+  mm.onclick=e=>{e.stopPropagation();setM(ml.hidden);};ml.addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='mMp')setTimeout(()=>setM(false),50);});
+  addEventListener('pointerdown',e=>{if(!ml.hidden&&!e.target.closest('#mhud'))setM(false);},true);
   $('#mTime').onclick=openTimeSet;$('#mSit').onclick=()=>setSit(!IS.sit);$('#clock').style.pointerEvents='auto';$('#clock').style.cursor='pointer';$('#clock').onclick=openTimeSet;
   $('#mMp').onclick=()=>$('#mpBtn').click();
   const rb=$('#mRun'),ur=()=>{rb.textContent=S.autoRun?'🏃 달리는 중':'🚶 걷기';rb.classList.toggle('on',!!S.autoRun);};ur();rb.onclick=()=>{S.autoRun=!S.autoRun;save();ur();toast(S.autoRun?'이제 계속 달려요! (Shift를 눌러도 달려요)':'다시 걸어요');};

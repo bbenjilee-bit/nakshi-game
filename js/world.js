@@ -183,7 +183,8 @@ function buildWorld(id){
   // 탈것
   IS.boatPos={x:2.9,z:CUR.pier1-3.6};IS.boatYaw=0;IS.sailing=false;IS.planePos={x:-3.9,z:CUR.pier1-4.5};
   const arrived=IS.arrivedBy;
-  IS.boatOn=CUR.home?S.boat:arrived==='boat';IS.planeOn=CUR.home||arrived==='plane';
+  // 다른 섬에서도 배 · 비행기는 늘 부두에 있어요 (다시 불러와도 돌아갈 수 있게)
+  IS.boatOn=CUR.home?S.boat:(S.boat||arrived==='boat');IS.planeOn=true;
   IS.boat=wadd(makeBoat(M));IS.boat.position.set(IS.boatPos.x,0,IS.boatPos.z);IS.boat.visible=IS.boatOn;
   IS.plane=wadd(makePlane(M));IS.plane.position.set(IS.planePos.x,0,IS.planePos.z);IS.plane.visible=IS.planeOn;
   if(IS.boatOn){IS.objs.push({kind:'vehicle',v:'boat',x:IS.boatPos.x,z:IS.boatPos.z-2.2,y:.9,alive:true});IS.boatLabel=addLabel(CUR.home?'배 · 먼바다 낚시 · 섬 여행':'배 · 섬 여행',IS.boatPos.x,2.6,IS.boatPos.z);}

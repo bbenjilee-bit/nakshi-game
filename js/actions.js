@@ -40,7 +40,15 @@ function bindIslandInput(){
     knob.style.transform=`translate(${dx}px,${dy}px)`;IS.joy={x:dx/mx,y:dy/mx};};
   joy.addEventListener('pointerdown',e=>{e.stopPropagation();jid=e.pointerId;joy.setPointerCapture?.(e.pointerId);jm(e);});
   joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e);});
-  const je=()=>{jid=null;knob.style.transform='';IS.joy={x:0,y:0};};joy.addEventListener('pointerup',je);joy.addEventListener('pointercancel',je);
+  const je=()=>{jid=null;knob.style.transform='';IS.joy={x:0,y:0};joy.classList.remove('floating');joy.style.left=joy.style.top=joy.style.bottom='';};joy.addEventListener('pointerup',je);joy.addEventListener('pointercancel',je);
+  // 모바일: 화면 왼쪽 절반 어디든 누르면 그 자리에 조이스틱이 생겨요
+  const floatOK=e=>e.pointerType==='touch'&&document.documentElement.classList.contains('touch')&&$('#modal').hidden&&!CU.open&&!B&&F.mode==='idle'&&!bagOpen;
+  cv3.addEventListener('pointerdown',e=>{if(jid!==null||!floatOK(e))return;const r=$('#stageWrap').getBoundingClientRect();if(e.clientX-r.left>r.width*.5)return;
+    e.stopImmediatePropagation();e.preventDefault();const w=joy.offsetWidth||150;joy.classList.add('floating');
+    joy.style.left=`${clamp(e.clientX-r.left-w/2,4,r.width-w-4)}px`;joy.style.top=`${clamp(e.clientY-r.top-w/2,4,r.height-w-4)}px`;joy.style.bottom='auto';
+    jid=e.pointerId;cv3.setPointerCapture?.(e.pointerId);jm(e);},true);
+  cv3.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;e.stopImmediatePropagation();jm(e);},true);
+  for(const t of['pointerup','pointercancel'])cv3.addEventListener(t,e=>{if(e.pointerId!==jid)return;e.stopImmediatePropagation();je();},true);
   const ub=$('#useBtn'),tb=$('#toolBtn');
   ub.addEventListener('pointerdown',e=>{e.preventDefault();ub.setPointerCapture?.(e.pointerId);IS.hold=true;pressAction();});
   tb.addEventListener('pointerdown',e=>{e.preventDefault();tb.setPointerCapture?.(e.pointerId);IS.hold=true;if(F.mode!=='idle')fishPress();else if(!chargeStart())toolUse();});

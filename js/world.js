@@ -86,8 +86,16 @@ function curveMat(m){if(m.userData.curved)return m;m.userData.curved=true;
 #endif
 mvPosition = modelViewMatrix * mvPosition;
 mvPosition.y -= mvPosition.z * mvPosition.z * uCurve;
-gl_Position = projectionMatrix * mvPosition;`);};
+gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',GRADE_GLSL+'\n#include <fog_fragment>');};
   m.needsUpdate=true;return m;}
+// 자연스러운 색: 채도를 살짝 빼고, 따뜻하게, 그림자는 조금 들어 올려요 (안개 전에 적용해서 하늘색과 이어져요)
+const GRADE_GLSL=`{float lg_=dot(gl_FragColor.rgb,vec3(.299,.587,.114));gl_FragColor.rgb=mix(vec3(lg_),gl_FragColor.rgb,.8)*vec3(1.025,1.0,.955);gl_FragColor.rgb=gl_FragColor.rgb*.95+.025;}`;
+// 하늘 돔: 위는 깊은 하늘색, 수평선은 따뜻한 안개색
+function makeSkyDome(){const m=new THREE.ShaderMaterial({uniforms:{uTop:{value:new THREE.Color(0x8fb6cc)},uHor:{value:new THREE.Color(0xe6e1cf)}},depthWrite:false,fog:false,side:THREE.BackSide,
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 uTop;uniform vec3 uHor;varying vec3 vP;void main(){float h=normalize(vP).y;gl_FragColor=vec4(mix(uHor,uTop,smoothstep(-.05,.5,h)),1.0);}'});
+  const d=new THREE.Mesh(new THREE.SphereGeometry(360,24,12),m);d.renderOrder=-10;d.frustumCulled=false;return d;}
 function curveAll(o){o.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(curveMat);});return o;}
 // 물고기 그림자: 머리(+y)가 둥글고 꼬리(-y)가 갈라진 모양이라 어느 쪽을 향하는지 보여요
 function fishShadowGeo(){const sh=new THREE.Shape();sh.moveTo(0,.5);
@@ -103,13 +111,15 @@ function glowMat(c,glow){const m=lam(c);m.userData.glow=glow;(IS.glowMats=IS.glo
 function initIsland(){
   if(IS.ready||!window.THREE)return;
   const cv3=$('#cv3');
-  const R=new THREE.WebGLRenderer({canvas:cv3,antialias:true});
-  R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const sc=new THREE.Scene();sc.background=new THREE.Color(0xaee3f7);sc.fog=new THREE.Fog(0xaee3f7,75,260);
+  const Q=gfxLevel(),dpr=window.devicePixelRatio||1;IS.gfx=Q;
+  const R=new THREE.WebGLRenderer({canvas:cv3,antialias:Q!=='low',powerPreference:Q==='low'?'low-power':'default'});
+  R.setPixelRatio(Q==='high'?Math.min(2,dpr):Q==='mid'?Math.min(1.5,dpr):1);
+  R.shadowMap.enabled=Q!=='low';R.shadowMap.type=Q==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xb9d6e0);sc.fog=new THREE.Fog(0xe6e1cf,70,250);
   const cam=new THREE.PerspectiveCamera(42,16/9,.1,400);
-  const hemi=new THREE.HemisphereLight(0xffffff,0xb8d4a4,.56);sc.add(hemi);
-  const amb=new THREE.AmbientLight(0xfff4e0,.18);sc.add(amb);
-  const sun=new THREE.DirectionalLight(0xfff0d8,.72);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  const hemi=new THREE.HemisphereLight(0xe8f0f4,0xa8b890,.6);sc.add(hemi);
+  const amb=new THREE.AmbientLight(0xfff1dc,.16);sc.add(amb);
+  const sun=new THREE.DirectionalLight(0xffe9cc,.74);sun.castShadow=Q!=='low';const sm=Q==='high'?2048:1024;sun.shadow.mapSize.set(sm,sm);
   Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:120});sun.shadow.bias=-.0006;sc.add(sun);sc.add(sun.target);
   Object.assign(IS,{R,sc,cam,sun,hemi,amb,cv3});
   IS.M={trunk:lam(0x8a5a36),leaf:[lam(0x5cbd52),lam(0x6fca5c),lam(0x4fae4c)],blossom:lam(0xffb8d2),cedar:lam(0x3f9a5c),palmT:lam(0xd2ad74),palmL:lam(0x58b85a),
@@ -118,7 +128,7 @@ function initIsland(){
     herbS:lam(0x4fae4c),herb:lam(0xe08ae8),wood:lam(0xc89466),wood2:lam(0x9a6a42),white:lam(0xfff8ea),cream:lam(0xfff1d6),roof:lam(0xe8705c),door:lam(0x9a6a42),
     skin:lam(0xffd9bd),dark:lam(0x2a2220),cheek:lam(0xffa8a0),iron:lam(0xc9d1d6),stoneHead:lam(0x9aa0a4),gold:lam(0xf6c445),bob:lam(0xff5a48),
     hull:lam(0xe06a4c),netm:lam(0xffffff,{transparent:true,opacity:.45,side:THREE.DoubleSide}),lava:basic(0xff6a2a),rope:lam(0xd8c08a),bag:lam(0xc8a060),plane:lam(0xf4f0e6),planeT:lam(0x55b6e6)};
-  IS.stars=makeStars();sc.add(IS.stars);
+  IS.sky=makeSkyDome();sc.add(IS.sky);IS.stars=makeStars();sc.add(IS.stars);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.75,.95,32),basic(0xf8d24c,{transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.visible=false;ring.renderOrder=3;sc.add(ring);IS.ring=ring;
   IS.pl=makePlayer(IS.M,{});sc.add(IS.pl.g);applyOutfit(IS.pl);
@@ -162,7 +172,7 @@ function buildWorld(id){
   IS.ter=wadd(new THREE.Mesh(geo,lam(0xffffff,{vertexColors:true})));IS.ter.receiveShadow=true;
   // 물
   const wg=new THREE.PlaneGeometry(320,320,150,150);wg.rotateX(-Math.PI/2);const wp=wg.attributes.position,wc=[],wa=[],wh=[];
-  const shc=new THREE.Color(CUR.cone?0x3fb8c0:0x4fd0cc),dp=new THREE.Color(0x2b86c9),fo=new THREE.Color(0xc8f4ec);
+  const shc=new THREE.Color(CUR.cone?0x4aa8a8:0x5fbcb4),dp=new THREE.Color(0x2f7894),fo=new THREE.Color(0xd8efe6);
   for(let i=0;i<wp.count;i++){const h=hgt(wp.getX(i),wp.getZ(i));wa.push(waveAmp(wp.getX(i),wp.getZ(i)));wh.push(islandR(wp.getX(i),wp.getZ(i))<CUR.R-1?-5:h);const c=shc.clone().lerp(dp,sstep(-.5,-2.4,h));if(h>-.4&&h<-.1)c.lerp(fo,.35);wc.push(c.r,c.g,c.b);}
   wg.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));wg.setAttribute('aAmp',new THREE.Float32BufferAttribute(wa,1));wg.setAttribute('aH',new THREE.Float32BufferAttribute(wh,1));
   IS.water=wadd(new THREE.Mesh(wg,waveMat(new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.9,shininess:90,specular:0x8fc8d0}))));IS.water.renderOrder=1;
@@ -376,6 +386,7 @@ vec3 objectTangent=vec3(tangent.xyz);
       .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);float wv=wa_*.5+wb_*.35+wc_*.15;transformed.y+=wv*aAmp;vH=aH;vCrest=wv*step(.08,aAmp);`)
       .replace('#include <project_vertex>',`vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0);mvPosition.y-=mvPosition.z*mvPosition.z*uCurve;gl_Position=projectionMatrix*mvPosition;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vH;varying float vCrest;')
+      .replace('#include <fog_fragment>',GRADE_GLSL+'\n#include <fog_fragment>')
       .replace('#include <dithering_fragment>',`#include <dithering_fragment>
 float shore=smoothstep(-1.3,-.25,vH)*(1.0-smoothstep(-.12,-.02,vH));
 float band=smoothstep(.72,.97,sin(vH*11.0+uTime*1.7)*.5+.5);

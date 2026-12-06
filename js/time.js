@@ -22,7 +22,7 @@ function onNewDay(){
   toast(`${clockText().split(' · ')[0]} ${S.day%DAYS_PER_SEASON+1}일째 아침이에요`);
 }
 // 하늘색 키프레임 (시각, 하늘, 햇빛 세기, 반구광 세기)
-const SKY=[[0,0x101a38,.06,.22],[4.5,0x1a2450,.08,.24],[6,0xf2a98a,.38,.4],[7.5,0xaee3f7,.72,.56],[17,0xaee3f7,.72,.56],[18.5,0xf3967a,.4,.42],[20,0x1d2550,.1,.26],[24,0x101a38,.06,.22]];
+const SKY=[[0,0x141c34,.06,.22],[4.5,0x1e2648,.08,.24],[6,0xe8b49a,.38,.42],[7.5,0xb9d6e0,.74,.6],[17,0xb9d6e0,.74,.6],[18.5,0xe3a184,.42,.44],[20,0x222848,.1,.26],[24,0x141c34,.06,.22]];
 const TIME={lastSeason:null,col:window.THREE?new THREE.Color():null,c2:window.THREE?new THREE.Color():null};
 function skyAt(h){for(let i=0;i<SKY.length-1;i++){const a=SKY[i],b=SKY[i+1];if(h>=a[0]&&h<=b[0]){const u=(h-a[0])/(b[0]-a[0]);
   TIME.col.setHex(a[1]).lerp(TIME.c2.setHex(b[1]),u);return{col:TIME.col,sun:lerp(a[2],b[2],u),hemi:lerp(a[3],b[3],u)};}}return{col:TIME.col.setHex(0x101a38),sun:.06,hemi:.22};}
@@ -33,7 +33,7 @@ function updTime(dt){
   const night=isNight();
   IS.sun.intensity=k.sun;IS.hemi.intensity=k.hemi;IS.amb.intensity=night?.28:.18;IS.amb.color.setHex(night?0x6070b0:0xfff4e0);
   const sa=(h-6)/12*Math.PI;IS.sunDir={x:Math.cos(sa)*25,y:Math.max(8,Math.sin(sa)*34),z:18};
-  IS.sun.color.setHex(h<7.5||h>17?0xffc8a0:night?0x9fb0ff:0xfff0d8);
+  IS.sun.color.setHex(h<7.5||h>17?0xffc8a0:night?0x9fb0ff:0xffe9cc);
   if(IS.stars){IS.stars.visible=night||h<6||h>19;IS.stars.material.opacity=clamp(1-k.sun*2.5,0,1);IS.stars.position.copy(IS.cam.position);}
   const glow=night||h<6.5||h>18.5;
   for(const m of IS.glowMats||[])m.emissive.setHex(glow?m.userData.glow:0x000000);
@@ -41,6 +41,10 @@ function updTime(dt){
   // 비 · 눈: 하늘을 흐리게
   const wx=wxNow();if(wx!==IS.wx){IS.wx=wx;setPrecip(wx);if(wx&&IS.ready)toast(wx==='rain'?'비가 내리기 시작했어요. 비 올 때는 물고기가 더 잘 물어요!':wx==='blizzard'?'눈이 펑펑 쏟아져요! 땅에서 E를 눌러 눈을 뭉치고 눈사람을 만들어 봐요 ☃️':'눈이 내리기 시작했어요. E로 눈을 뭉쳐 눈사람을 만들 수 있어요.');}
   if(wx&&IS.mode!=='interior'){const bz=wx==='blizzard';const g=TIME.c2.setHex(wx==='rain'?0x7a8894:bz?0xe4e8ee:0xd4dce4);IS.sc.background.lerp(g,wx==='rain'?.55:bz?.7:.4);IS.sc.fog.color.copy(IS.sc.background);IS.sun.intensity*=wx==='rain'?.45:bz?.55:.7;IS.hemi.intensity*=wx==='rain'?.82:.95;}
+  // 하늘 돔과 안개: 낮엔 수평선이 따뜻한 안개색으로 바래요
+  if(IS.sky&&IS.mode!=='interior'){const day=clamp(IS.sun.intensity/.74,0,1),bg=IS.sc.background,u=IS.sky.material.uniforms;
+    u.uTop.value.copy(bg).lerp(TIME.c2.setHex(0x7fa6c0),.35*day);u.uHor.value.copy(bg).lerp(TIME.c2.setHex(0xeee4cc),.55*day);
+    IS.sc.fog.color.copy(u.uHor.value);IS.sky.position.copy(IS.cam.position);}
   if(IS.sc.fog){IS.sc.fog.near=lerp(IS.sc.fog.near,wx==='blizzard'?14:75,Math.min(1,dt*.8));IS.sc.fog.far=lerp(IS.sc.fog.far,wx==='blizzard'?62:260,Math.min(1,dt*.8));}
   updWeather(dt);updPrecip(dt);
   if(TIME.lastSeason!==seasonKey())applySeason();

@@ -261,9 +261,27 @@ const DEF={gold:120,xp:0,level:1,hp:100,potions:2,rod:0,harpoon:0,tankLv:0,boat:
   pocket:null,pocketCap:20,bobber:'basic',bobbers:['basic'],power:0,day:0,clock:480,pen:[],penBuilt:false,house:{lv:0,wall:0,floor:0,items:[]},res:{},animdex:{},island:'home',outfit:{hat:null,top:null,bottom:null,acc:null},wardrobe:[],weapon:'harpoon',sword:-1,shield:-1};
 let S=structuredClone(DEF);
 let hadRod=false;
-try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const o=JSON.parse(raw);hadRod=!!(o.dex&&Object.keys(o.dex).length)&&!(o.tools&&o.tools.rod!=null);S=Object.assign(structuredClone(DEF),o);}}catch(e){}
+// 세이브가 깨졌으면 지우지 않고 따로 보관한 뒤, 자동 백업에서 되살려요
+let SAVE_NOTE=null;
+try{const raw=localStorage.getItem(SAVE_KEY);if(raw){let o=null;
+  try{o=JSON.parse(raw);if(!o||typeof o!=='object')throw 0;}catch(pe){o=null;
+    try{localStorage.setItem(SAVE_KEY+'-broken',raw);}catch(e){}
+    try{const bk=localStorage.getItem(SAVE_KEY+'-bak');if(bk){o=JSON.parse(bk);SAVE_NOTE='세이브 파일이 깨져서 자동 백업에서 되살렸어요. 깨진 파일은 따로 보관해 뒀어요.';}}catch(e){o=null;}
+    if(!o)SAVE_NOTE='세이브 파일이 깨져서 새로 시작해요. 깨진 파일은 지우지 않고 따로 보관해 뒀어요.';}
+  if(o){hadRod=!!(o.dex&&Object.keys(o.dex).length)&&!(o.tools&&o.tools.rod!=null);S=Object.assign(structuredClone(DEF),o);}}}catch(e){}
 S.inv=Object.assign({},DEF.inv,S.inv);S.outfit=Object.assign({},DEF.outfit,S.outfit);S.wardrobe=S.wardrobe||[];S.tools=Object.assign({},DEF.tools,S.tools);if(hadRod)S.tools.rod=1;S.bugs=S.bugs||{};S.bugdex=S.bugdex||{};
-function save(){S.last=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+let saveFailed=false,lastBak=0;
+function compactSave(){if(S.terra)for(const id in S.terra){const m=S.terra[id];for(const k in m){if(!m[k]||Math.abs(m[k])<.01)delete m[k];else m[k]=Math.round(m[k]*100)/100;}if(!Object.keys(m).length)delete S.terra[id];}}
+function save(){if(window.__noSaveOnUnload)return;S.last=Date.now();
+  try{compactSave();const j=JSON.stringify(S);localStorage.setItem(SAVE_KEY,j);
+    // 5분마다 자동 백업 한 벌
+    if(Date.now()-lastBak>300000){lastBak=Date.now();try{localStorage.setItem(SAVE_KEY+'-bak',j);}catch(e){try{localStorage.removeItem(SAVE_KEY+'-bak');}catch(e2){}}}
+    if(saveFailed){saveFailed=false;if(typeof toast==='function')toast('저장이 다시 잘 되고 있어요 ✅');}}
+  catch(e){if(!saveFailed){saveFailed=true;if(typeof toast==='function')toast('⚠ 저장에 실패했어요! 기기 저장 공간이 꽉 찼을 수 있어요. ☰ 메뉴 → 💾 내보내기로 따로 보관해 두세요.');}}}
+/* 그래픽 품질: 이 기기에만 저장돼요 (낮음 · 보통 · 높음) */
+const GFX_KEY='simhae-gfx';
+const isPhone=()=>matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<560;
+function gfxLevel(){let v=null;try{v=localStorage.getItem(GFX_KEY);}catch(e){}return v==='low'||v==='mid'||v==='high'?v:(isPhone()?'mid':'high');}
 const maxHp=()=>80+S.level*20;
 const useSword=()=>S.weapon==='sword'&&S.sword>=0;
 const shieldOn=()=>useSword()&&S.shield>=0;

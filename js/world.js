@@ -203,7 +203,7 @@ function buildWorld(id){
   for(let i=0;i<CUR.rocks;i++){const p=place(rockOk,3);if(!p)continue;const ore=rnd()<CUR.ore;const g=wadd(makeRock(rnd,M,ore));g.position.set(p.x,p.h,p.z);
     IS.objs.push({kind:'rock',ore,mesh:g,x:p.x,z:p.z,y:p.h,alive:true,col:1,hits:0,shake:0,grow:1,respawn:0});}
   const addPick=(mat,n,test)=>{for(let i=0;i<n;i++){const p=place(test,1.8);if(!p)continue;const g=wadd(makePickup(mat,rnd,M));g.position.set(p.x,p.h,p.z);g.rotation.y=rnd()*6;
-    IS.objs.push({kind:'pick',mat,mesh:g,x:p.x,z:p.z,y:p.h,alive:true,respawn:0,bend:mat==='herb'||mat==='fiber'?'uproot':'pick'});}};
+    IS.objs.push({kind:'pick',mat,mesh:g,x:p.x,z:p.z,y:p.h,alive:true,respawn:0,bend:'pick'});}};
   const sc=CUR.home?1.8:.6;
   addPick('branch',Math.round(24*sc),land);addPick('stone',Math.round(20*sc*(CUR.cone?2:1)),rockOk);addPick('fiber',Math.round(26*sc),land);addPick('herb',Math.round(14*sc),land);addPick('shell',Math.round(18*sc*(CUR.id==='tropical'?2:1)),beach);
   for(let i=0;i<(CUR.home?18:11);i++)spawnBug(rnd);

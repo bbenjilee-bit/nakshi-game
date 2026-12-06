@@ -281,6 +281,9 @@ function renderHotbar(){
   el.innerHTML=TOOLKEYS.map(([k,n],i)=>{const own=!k||S.tools[k];const img=k&&own&&TOOL_THUMB[k]?TOOL_THUMB[k]():'';
     return`<button class="hb ${S.equip===k?'on':''} ${own?'':'lock'}" data-k="${k||''}" aria-label="${n} (${i+1})" title="${n} (${i+1})">${img?`<img src="${img}" alt="">`:k?'<span>?</span>':'<svg width="22" height="22" viewBox="0 0 22 22"><path d="M6 12V6a1.5 1.5 0 0 1 3 0v4V4.5a1.5 1.5 0 0 1 3 0V10V5.5a1.5 1.5 0 0 1 3 0V11v-3a1.5 1.5 0 0 1 3 0v5c0 4-2.5 7-6.5 7S5 17.5 4 15l-1.5-3.5a1.4 1.4 0 0 1 2.4-1.3z" fill="#ffd9bd" stroke="#9a7a5a"/></svg>'}<kbd>${i+1}</kbd></button>`;}).join('');
   el.querySelectorAll('.hb').forEach(b=>b.onclick=()=>{if(F.mode==='idle'&&!B)equip(b.dataset.k||null);});
+  // 도구칸 접기: 지금 든 도구만 남기고 숨겨요
+  const t=document.createElement('button');t.className='hbfold';t.type='button';t.textContent=S.hbFold?'▼ 도구':'▲ 접기';t.setAttribute('aria-label',S.hbFold?'도구칸 펼치기':'도구칸 접기');
+  t.onclick=()=>{S.hbFold=!S.hbFold;save();renderHotbar();};el.prepend(t);el.classList.toggle('folded',!!S.hbFold);
 }
 const chargeP=()=>IS.charge?clamp(IS.charge.t/1.1,0,1):0;
 function chargeStart(){

@@ -121,9 +121,14 @@ function updMulti(dt){
     else if(g.boat)g.boat.visible=false;
     const G=g.P.g;if(fresh){G.position.set(x,1,z);}
     G.position.x=lerp(G.position.x,x,Math.min(1,dt*8));G.position.z=lerp(G.position.z,z,Math.min(1,dt*8));
-    const gy=pr.sail?.66+(g.boat?g.boat.position.y:0):pr.rd?.66+waveH(G.position.x,G.position.z,IS.t)*waveAmp(G.position.x,G.position.z)*.8:onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
+    // 배 위에 있는 친구는 배에 딱 붙여서 같이 움직여요 (따로 놀지 않게)
+    {let bt=null,seat=0;if(pr.sail&&g.boat){bt={x:g.boat.position.x,z:g.boat.position.z,y:g.boat.rotation.y};seat=-.3;}
+      else if(pr.rd){if(pr.rd===myPeerId()&&IS.sailing){bt={x:IS.boat.position.x,z:IS.boat.position.z,y:IS.boatYaw};}else{const cg=MP.ghosts.get(pr.rd);if(cg&&cg.boat&&cg.boat.visible)bt={x:cg.boat.position.x,z:cg.boat.position.z,y:cg.boat.rotation.y};}
+        seat=-1.5;}
+      if(bt){const fx=Math.sin(bt.y),fz=Math.cos(bt.y),side=pr.rd?.45:0;G.position.x=bt.x+fx*seat+Math.cos(bt.y)*side;G.position.z=bt.z+fz*seat-Math.sin(bt.y)*side;G.rotation.y=bt.y;g.onBoat=true;}else g.onBoat=false;}
+    const gy=pr.sail?.66+(g.boat?g.boat.position.y:0):pr.rd?.66+(pr.rd===myPeerId()&&IS.sailing?IS.boat.position.y:waveH(G.position.x,G.position.z,IS.t)*waveAmp(G.position.x,G.position.z)*.8):onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
     G.position.y=lerp(G.position.y,gy,Math.min(1,dt*10));
-    let d=(+pr.ry||0)-G.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));G.rotation.y+=d*Math.min(1,dt*10);
+    if(!g.onBoat){let d=(+pr.ry||0)-G.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));G.rotation.y+=d*Math.min(1,dt*10);}
     g.walk+=pr.mv?dt*10:0;const sw=pr.mv?Math.sin(g.walk)*.6:0;g.P.legL.rotation.x=sw;g.P.legR.rotation.x=-sw;g.P.armL.rotation.x=-sw*.7;g.P.armR.rotation.x=pr.fish?-1.15:sw*.7;
     g.el.textContent=`${peerName(p)} · Lv.${Number(pr.lv)||1}${pr.fish?' 🎣':''}${pr.battle?' ⚔️':''}`;
     const s=toScreen(G.position.x,G.position.y+2.5,G.position.z);if(!s||s.d>60){g.el.style.display='none';}else{g.el.style.display='';g.el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;}

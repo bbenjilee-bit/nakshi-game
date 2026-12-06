@@ -186,6 +186,11 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   document.documentElement.classList.add('mob');if(touch)document.documentElement.classList.add('touch');
   $('#mBuild').onclick=()=>{if(IS.mode==='interior'||F.mode!=='idle')return;endPlace();setBuild(IS.build?null:'up');};
   $('#mBcBtn').onclick=()=>morningBroadcast(true);
+  // 다크모드 끄기 (설정은 이 기기에 저장돼요)
+  const dk=$('#mDark'),applyDk=()=>{let on=false;try{on=localStorage.getItem('simhae-fixdark')==='1';}catch(e){}document.documentElement.classList.toggle('fixdark',on);dk.textContent=on?'🌗 다크모드 켜기':'🌗 다크모드 끄기';dk.classList.toggle('on',on);};
+  applyDk();dk.onclick=()=>{let on=false;try{on=localStorage.getItem('simhae-fixdark')!=='1';localStorage.setItem('simhae-fixdark',on?'1':'0');}catch(e){document.documentElement.classList.toggle('fixdark');}applyDk();
+    toast(document.documentElement.classList.contains('fixdark')?'다크모드를 껐어요. 색이 더 이상해지면 한 번 더 눌러요.':'원래 화면으로 돌아왔어요.');};
+  if(matchMedia('(prefers-color-scheme: dark)').matches&&!document.documentElement.classList.contains('fixdark'))setTimeout(()=>toast('화면이 어둡게 보이면 왼쪽 위 🌗 다크모드 끄기를 눌러요.'),4500);
   $('#mTime').onclick=openTimeSet;$('#mSit').onclick=()=>setSit(!IS.sit);$('#clock').style.pointerEvents='auto';$('#clock').style.cursor='pointer';$('#clock').onclick=openTimeSet;
   $('#mMp').onclick=()=>$('#mpBtn').click();
   const rb=$('#mRun'),ur=()=>{rb.textContent=S.autoRun?'🏃 달리는 중':'🚶 걷기';rb.classList.toggle('on',!!S.autoRun);};ur();rb.onclick=()=>{S.autoRun=!S.autoRun;save();ur();toast(S.autoRun?'이제 계속 달려요! (Shift를 눌러도 달려요)':'다시 걸어요');};

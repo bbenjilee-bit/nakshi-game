@@ -136,7 +136,7 @@ function cycleRoom(kind){if(IS.inHotel){cycleHotel(kind);return;}const st=roomSt
   const p={...IS.pl.g.position},r=IS.pl.g.rotation.y;IS.isc.remove(IS.pl.g);buildInterior();IS.isc.add(IS.pl.g);IS.pl.g.position.set(p.x,p.y,p.z);IS.pl.g.rotation.y=r;}
 function updInterior(dt){
   const P=IS.pl.g.position,h=IS.ihalf;
-  P.x=clamp(P.x,-h+.4,h-.4);P.z=clamp(P.z,-h+.4,h-.2);P.y=0;
+  const hx=IS.inMuseum&&IS.ihx?IS.ihx:h;P.x=clamp(P.x,-hx+.4,hx-.4);P.z=clamp(P.z,-h+.4,h-.2);P.y=0;
   const glow=isNight()||hourNow()<6.5||hourNow()>18.5;
   IS.iwin.material.emissive.setHex(glow?0x101830:0x406070);IS.iwin.material.color.setHex(glow?0x283868:0x9fdcf2);
   for(const o of IS.iobjs){if(o.mesh&&o.mesh.userData.swim){const f=o.mesh.userData.swim;f.position.x=Math.sin(IS.t*.8+o.x)*.2;f.rotation.y=Math.PI/2+Math.cos(IS.t*.8+o.x)*.4;}

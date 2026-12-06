@@ -61,6 +61,7 @@ function buildHallInterior(){
   for(const [x,z] of[[half-.7,-half+.7],[-half+.7,-half+.7]]){add(new THREE.CylinderGeometry(.3,.24,.5,12),L(0xc86a4a),x,.25,z);add(new THREE.SphereGeometry(.46,10,8),L(0x5fbd52),x,.82,z);}
   for(const z of[.6,1.8]){add(new THREE.BoxGeometry(1.8,.4,.5),L(0x6a8ab8),half-1,.4,z);add(new THREE.BoxGeometry(1.8,.6,.12),L(0x6a8ab8),half-1,.7,z-.25);}
   Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[]});sizeIsland();
+  IS.isolids=[{x:0,z:-half+2,hw:2.15,hd:.55},{x:half-1,z:.6,hw:.95,hd:.3},{x:half-1,z:1.8,hw:.95,hd:.3},{x:half-.7,z:-half+.7,hw:.4,hd:.4},{x:-half+.7,z:-half+.7,hw:.4,hd:.4}];
   IS.iobjs.push({kind:'hallexit',x:0,z:half-.4,alive:true},{kind:'hallclerk',x:0,z:-half+2.7,alive:true},{kind:'hallmap',x:-half+1.2,z:0,alive:true});
 }
 function enterHall(){

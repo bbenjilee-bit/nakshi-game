@@ -15,7 +15,7 @@ function rollCatch(zone){
   const bfx=bobberFx();
   if(Math.random()<L.monster*(isNight()?1.3:1)*bfx.mon){const pool=MONSTERS.filter(m=>m.loc===zone||(MONZONE[zone]||[]).includes(m.id));const tw=pool.reduce((a,m)=>a+m.w,0);let r=Math.random()*tw;
     const rs=(1+S.rod*.03)*(zone==='ice'?.8:1);for(const m of pool){r-=m.w;if(r<=0)return{monster:true,m,str:m.reel*rs};}return{monster:true,m:pool[0],str:pool[0].reel*rs};}
-  let pool=FISH.filter(f=>f.loc===zone&&fishOk(f));if(!pool.length)pool=FISH.filter(f=>f.loc===zone);const luck=RODS[S.rod].luck+bfx.luck;
+  let pool=FISH.filter(f=>f.loc===zone&&fishOk(f));if(!pool.length)pool=FISH.filter(f=>f.loc===zone);const luck=RODS[S.rod].luck+bfx.luck+(S.goldRod?.15:0);
   const ws=pool.map(f=>RAR[f.rar].w*(f.rar==='common'?1:1+luck*5));let r=Math.random()*ws.reduce((a,b)=>a+b,0),sp=pool[0];
   for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0){sp=pool[i];break;}}
   const u=bfx.big?Math.pow(Math.random(),.75):Math.pow(Math.random(),1.5);const cm=Math.round(lerp(sp.min,sp.max,u)*10)/10;

@@ -52,6 +52,7 @@ function bindIslandInput(){
     if(k==='KeyG'&&!e.repeat&&F.mode==='idle'&&IS.mode!=='interior'){endPlace();setBuild(IS.build?null:'up');return;}
     if(IS.place&&k==='KeyR'&&!e.repeat){rotatePlace();return;}
     if(k==='Escape'&&(IS.place||IS.build)){endPlace();setBuild(null);return;}
+    if(k==='KeyZ'&&!e.repeat&&F.mode==='idle'){setSit(!IS.sit);return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
     if(bagOpen){if(k==='Escape')toggleBag(false);return;}
     if(/^Digit[1-7]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
@@ -72,7 +73,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -80,7 +81,7 @@ function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','present','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','present','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
@@ -105,6 +106,10 @@ function eInfo(o){
     case'unride':return o.ok?{t:'배에서 내리기',ok:true}:{t:`${o.name}의 배에 타는 중 · 뭍 가까이에서 내려요`,ok:false};
     case'cityhall':return{t:'시청에 들어가기',ok:true};
     case'hallexit':return{t:'밖으로 나가기',ok:true};
+    case'hoteldoor':return{t:'호텔에 들어가기',ok:true};
+    case'hotelexit':return{t:o.room?'로비로 나가기':'밖으로 나가기',ok:true};
+    case'hoteldesk':return{t:'프런트 · 숙박비 받기 · 객실 늘리기',ok:true};
+    case'hotellift':return{t:'엘리베이터 · 객실로 가기',ok:true};
     case'hallclerk':return{t:'창구 직원과 이야기 · 섬 꾸미기',ok:true};
     case'hallmap':return{t:'섬 지도 보기',ok:true};
     case'present':return{t:'선물 열기 🎁',ok:true};
@@ -176,6 +181,10 @@ function interact(){
     case'unride':if(o.ok)endRide(o);break;
     case'cityhall':enterHall();break;
     case'hallexit':exitHall();break;
+    case'hoteldoor':enterHotel(-1);break;
+    case'hotelexit':exitHotel();break;
+    case'hoteldesk':openDesk();break;
+    case'hotellift':openLift();break;
     case'hallclerk':openHall();break;
     case'hallmap':toast(`${CUR.name} 지도예요. 빨강은 우리 집, 파랑은 시청, 초록은 상점이에요.`);break;
     case'present':openPresent(o);break;

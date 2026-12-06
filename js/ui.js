@@ -130,7 +130,7 @@ function renderSell(){
 function renderDex(){
   const wrap=$('#dexWrap');wrap.innerHTML='';
   const total=FISH.length+MONSTERS.length,found=FISH.filter(f=>S.dex[f.id]).length+MONSTERS.filter(m=>S.mdex[m.id]).length;
-  const head=document.createElement('div');head.className='aqhead';head.innerHTML=`<h2>도감</h2><span class="hint">발견 ${found} / ${total}</span>`;wrap.appendChild(head);
+  const head=document.createElement('div');head.className='aqhead';head.innerHTML=`<h2>도감</h2><span class="hint">발견 ${found} / ${total} · 물고기 ${FISH.filter(f=>S.dex[f.id]).length}/${FISH.length}${S.goldRod?' · 🏆 황금 낚싯대 획득!':' · 물고기를 모두 모으면 황금 낚싯대!'}</span>`;wrap.appendChild(head);
   for(const lk of Object.keys(LOCS)){
     const sec=document.createElement('div');sec.className='sec';sec.innerHTML=`<span class="hint">${LOCS[lk].name} · ${LOCS[lk].desc}</span>`;
     const grid=document.createElement('div');grid.className='dex';
@@ -175,10 +175,14 @@ function drawBug2d(c,b,x,y,sil){
 function miniDraw(cvs,fn){const r=cvs.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);cvs.width=Math.max(160,Math.round(r.width*d));cvs.height=Math.round(cvs.width*9/16);const c=cvs.getContext('2d');c.setTransform(cvs.width/160,0,0,cvs.height/90,0,0);fn(c);}
 
 /* ================= 잡은 물고기 모달 ================= */
+// 물고기 도감을 다 채우면 황금 낚싯대 (최고 단계 성능 + 희귀어 확률 보너스)
+function giveGoldRod(){if(S.goldRod)return;S.goldRod=true;S.tools.rod=1;S.rod=MAX_TIER-1;save();if(IS.pl){IS.pl.tools.rod.userData.tier=-1;refreshGear();}renderHotbar&&renderHotbar();sfx('win');
+  openModal(`<h2>🏆 물고기 도감 완성!</h2><p>${FISH.length}종의 물고기를 모두 모았어요! 섬 사람들이 모은 선물로 <b>황금 낚싯대</b>를 받았어요.</p><div class="facts"><div><span>성능</span><b>최고 단계</b></div><div><span>희귀어</span><b>+15%</b></div><div><span>모양</span><b>번쩍번쩍 황금</b></div></div><div class="btns"><button class="btn primary" id="mClose">고마워요!</button></div>`,'win');$('#mClose').onclick=closeModal;}
 function showCatch(k){
   const sp=k.sp,r=RAR[sp.rar];
   const prev=S.dex[sp.id];const isNew=!prev,isRecord=prev&&k.cm>prev.best,prevBest=prev?.best;
   S.dex[sp.id]={n:(prev?.n||0)+1,best:Math.max(prev?.best||0,k.cm)};
+  if(!S.goldRod&&FISH.every(f=>S.dex[f.id]))setTimeout(giveGoldRod,1200);
   const lv=gainXp(r.xp);save();updHud();if(typeof mpCatch==='function')mpCatch(sp,k.cm);
   const cap=TANKS[S.tankLv].cap,full=S.tank.length>=cap;
   const buttons=`<button class="btn primary" id="mTank" ${full?'disabled':''}>${full?`수조가 가득 (${cap}/${cap})`:`수조에 넣기 (${S.tank.length}/${cap})`}</button>

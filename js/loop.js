@@ -5,6 +5,7 @@ function moveInput(){
   if(K.has('KeyW')||K.has('ArrowUp'))fz+=1;if(K.has('KeyS')||K.has('ArrowDown'))fz-=1;if(K.has('KeyA')||K.has('ArrowLeft'))fx-=1;if(K.has('KeyD')||K.has('ArrowRight'))fx+=1;
   fx+=IS.joy.x;fz-=IS.joy.y;return{fx,fz,mag:Math.min(1,Math.hypot(fx,fz)),run:K.has('ShiftLeft')||K.has('ShiftRight')||!!S.autoRun||Math.hypot(IS.joy.x,IS.joy.y)>.92};// 조이스틱을 끝까지 밀어도 달려요
 }
+function setSit(on){if(on&&(F.mode!=='idle'||B||IS.sailing||IS.ride||animBusy()))return;IS.sit=on;const b=$('#mSit');if(b){b.textContent=on?'🧍 일어나기':'🪑 앉기';b.classList.toggle('on',on);}if(on){showTool(null);toast('털썩 앉았어요. 움직이면 일어나요.');}else restTool();}
 function updIsland(dt){
   if(!IS.ready)return;
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
@@ -16,6 +17,7 @@ function updIsland(dt){
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
   if(IS.sailing&&!inside){updSail(dt,canMove?mi:null);}
   else if(mag>.08){
+    if(IS.sit)setSit(false);
     const y=inside?0:IS.yaw,mx=(-Math.sin(y)*mi.fz+Math.cos(y)*mi.fx),mz=(-Math.cos(y)*mi.fz-Math.sin(y)*mi.fx);const l=Math.hypot(mx,mz)||1;
     const netSlow=(IS.charge&&IS.charge.k==='net')||(animBusy()&&IS.anim.type==='net');// 잠자리채를 휘두를 땐 살금살금
     const sp=(netSlow?1.9:mi.run?8.5:5.5)*mag*dt*(inside?.75:1);let nx=P.x+mx/l*sp,nz=P.z+mz/l*sp;
@@ -23,6 +25,8 @@ function updIsland(dt){
     const okm=(x,z)=>walkable(x,z)&&stepOK(P.x,P.z,x,z)||escapeOK(P.x,P.z,x,z);// 절벽은 비탈길로만
     if(!inside&&!okm(nx,nz)){if(okm(nx,P.z))nz=P.z;else if(okm(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}
     for(const o of list){if(!o.col||!o.alive)continue;if(o.kind==='bench'&&!S.bench)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),rr=o.col+.4;if(d<rr&&d>0){nx=o.x+dx/d*rr;nz=o.z+dz/d*rr;}}
+    if(inside&&IS.isolids&&IS.isolids.length){const hit=(x,z)=>IS.isolids.some(b=>Math.abs(x-b.x)<b.hw+.35&&Math.abs(z-b.z)<b.hd+.35);// 책상 · 진열대는 뚫고 못 지나가요
+      if(hit(nx,nz)){if(!hit(nx,P.z))nz=P.z;else if(!hit(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}}
     if(inside||okm(nx,nz)){P.x=nx;P.z=nz;}
     const ty=Math.atan2(mx,mz);let d=ty-pl.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));pl.g.rotation.y+=d*Math.min(1,dt*12);
     IS.walk+=dt*11*mag;
@@ -33,7 +37,10 @@ function updIsland(dt){
   pl.head.position.y=.9+Math.abs(Math.sin(IS.walk))*.04;
   // 자세: 동작 애니메이션 > 낚시 · 전투 > 걷기
   let carrying=false;
-  if(!updAnim(pl,dt)){
+  if(IS.sit){pl.body.position.y=lerp(pl.body.position.y,.06,Math.min(1,dt*10));for(const L of[pl.legL,pl.legR]){L.position.y=lerp(L.position.y,.08,Math.min(1,dt*10));L.rotation.x=lerp(L.rotation.x,-1.5,Math.min(1,dt*10));}
+    pl.armR.rotation.x=lerp(pl.armR.rotation.x,-.35,dt*8);pl.armL.rotation.x=lerp(pl.armL.rotation.x,-.35,dt*8);pl.body.rotation.x=0;}
+  else if(pl.body.position.y!==.38){pl.body.position.y=lerp(pl.body.position.y,.38,Math.min(1,dt*12));for(const L of[pl.legL,pl.legR])L.position.y=lerp(L.position.y,.36,Math.min(1,dt*12));if(Math.abs(pl.body.position.y-.38)<.005){pl.body.position.y=.38;pl.legL.position.y=pl.legR.position.y=.36;}}
+  if(!IS.sit&&!updAnim(pl,dt)){
     pl.legL.rotation.x=sw;pl.legR.rotation.x=-sw;pl.body.rotation.x=lerp(pl.body.rotation.x,0,.2);pl.body.rotation.y=lerp(pl.body.rotation.y,0,.2);pl.body.rotation.z=0;
     const fm=F.mode;let aR,aL;
     if(fm==='hold'||fm==='landed'&&F.t>.6){aR=-3;aL=-3;}
@@ -179,7 +186,7 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   document.documentElement.classList.add('mob');if(touch)document.documentElement.classList.add('touch');
   $('#mBuild').onclick=()=>{if(IS.mode==='interior'||F.mode!=='idle')return;endPlace();setBuild(IS.build?null:'up');};
   $('#mBcBtn').onclick=()=>morningBroadcast(true);
-  $('#mTime').onclick=openTimeSet;$('#clock').style.pointerEvents='auto';$('#clock').style.cursor='pointer';$('#clock').onclick=openTimeSet;
+  $('#mTime').onclick=openTimeSet;$('#mSit').onclick=()=>setSit(!IS.sit);$('#clock').style.pointerEvents='auto';$('#clock').style.cursor='pointer';$('#clock').onclick=openTimeSet;
   $('#mMp').onclick=()=>$('#mpBtn').click();
   const rb=$('#mRun'),ur=()=>{rb.textContent=S.autoRun?'🏃 달리는 중':'🚶 걷기';rb.classList.toggle('on',!!S.autoRun);};ur();rb.onclick=()=>{S.autoRun=!S.autoRun;save();ur();toast(S.autoRun?'이제 계속 달려요! (Shift를 눌러도 달려요)':'다시 걸어요');};
   document.querySelectorAll('#buildBar [data-b]').forEach(b=>b.onclick=()=>setBuild(b.dataset.b||null));

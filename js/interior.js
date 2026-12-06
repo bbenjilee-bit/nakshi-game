@@ -77,7 +77,7 @@ function buildInterior(){
   const win=new THREE.Mesh(new THREE.BoxGeometry(1.4,1,.05),new THREE.MeshLambertMaterial({color:0x9fdcf2,emissive:0x203040}));win.position.set(-half*.4,1.9,-half+.02);sc.add(win);IS.iwin=win;
   const win2=win.clone();win2.position.x=half*.4;sc.add(win2);IS.iwin2=win2;
   const mat=new THREE.Mesh(new THREE.BoxGeometry(1.2,.03,.7),new THREE.MeshLambertMaterial({color:0x7ac0a0}));mat.position.set(0,.02,half-.4);sc.add(mat);
-  Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[]});sizeIsland();
+  Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[],isolids:[]});sizeIsland();
   IS.iobjs.push({kind:'exit',x:0,z:half-.4,alive:true});
   const room=IS.room||0,dm=new THREE.MeshLambertMaterial({color:0x9a6a42}),dk=new THREE.MeshLambertMaterial({color:0xf6c445});
   for(const [sd,to] of[[-1,room-1],[1,room+1]]){if(to<0||to>=roomCount())continue;
@@ -89,13 +89,14 @@ function buildInterior(){
 function tileCenter(gx,gz){const h=IS.ihalf;return{x:-h+TILE*(gx+.5),z:-h+TILE*(gz+.5)};}
 function addPlaced(it){const m=buildFurnMesh(it);const c=tileCenter(it.gx,it.gz);m.position.set(c.x,0,c.z);m.rotation.y=(it.rot||0)*Math.PI/2;IS.isc.add(m);
   const flat=it.k==='furn'&&FURN[it.d.id].flat;IS.iobjs.push({kind:'placed',it,mesh:m,x:c.x,z:c.z,alive:true,col:flat?0:.55});}
+const spaceItems=()=>IS.inHotel?hotelSpace(IS.hotelSi).items:S.house.items;
 function placeFromPocket(i){
   const s=S.pocket[i];const P=IS.pl.g.position,a=IS.pl.g.rotation.y;const tx=P.x+Math.sin(a)*1.2,tz=P.z+Math.cos(a)*1.2;
   const gx=Math.floor((tx+IS.ihalf)/TILE),gz=Math.floor((tz+IS.ihalf)/TILE);
   if(gx<0||gz<0||gx>=IS.iN||gz>=IS.iN||gz===IS.iN-1&&Math.abs(gx-(IS.iN-1)/2)<1){toast('여기에는 놓을 수 없어요. 방 안쪽을 보고 서 주세요.');return false;}
   const isFlat=s.k==='furn'&&FURN[s.d.id].flat;
-  if(S.house.items.some(o=>(o.room||0)===(IS.room||0)&&o.gx===gx&&o.gz===gz&&!(isFlat||o.k==='furn'&&FURN[o.d.id].flat))){toast('그 자리에는 이미 뭔가 있어요');return false;}
-  const it=slotTake(i,1);const rec={k:it.k,d:it.d,gx,gz,room:IS.room||0,rot:Math.round((a+Math.PI)/(Math.PI/2))%4};S.house.items.push(rec);addPlaced(rec);playAnim('pick');sfx('craft');
+  if(spaceItems().some(o=>(IS.inHotel||(o.room||0)===(IS.room||0))&&o.gx===gx&&o.gz===gz&&!(isFlat||o.k==='furn'&&FURN[o.d.id].flat))){toast('그 자리에는 이미 뭔가 있어요');return false;}
+  const it=slotTake(i,1);const rec={k:it.k,d:it.d,gx,gz,room:IS.room||0,rot:Math.round((a+Math.PI)/(Math.PI/2))%4};spaceItems().push(rec);addPlaced(rec);playAnim('pick');sfx('craft');
   toast(`${itemName(it)}${josa(itemName(it),'을','를').slice(-1)} 놓았어요`);return true;
 }
 function openPlaced(o){
@@ -103,7 +104,7 @@ function openPlaced(o){
   openModal(`<h2>${name}</h2>${isBed?'<p>푹 자고 나면 다음 날 아침 6시가 되고 체력이 가득 차요.</p>':''}<div class="btns">${isBed?'<button class="btn primary" id="mSleep">자기</button>':''}<button class="btn" id="mRot">돌리기</button><button class="btn" id="mBack">주머니에 넣기</button><button class="btn" id="mClose">닫기</button></div>`);
   $('#mClose').onclick=closeModal;
   $('#mRot').onclick=()=>{it.rot=((it.rot||0)+1)%4;o.mesh.rotation.y=it.rot*Math.PI/2;save();closeModal();};
-  $('#mBack').onclick=()=>{if(!freeSlots()){toast('주머니가 가득 찼어요');return;}invAdd(it.k,1,it.d);S.house.items.splice(S.house.items.indexOf(it),1);IS.isc.remove(o.mesh);IS.iobjs.splice(IS.iobjs.indexOf(o),1);save();renderPocket();closeModal();};
+  $('#mBack').onclick=()=>{if(!freeSlots()){toast('주머니가 가득 찼어요');return;}invAdd(it.k,1,it.d);spaceItems().splice(spaceItems().indexOf(it),1);IS.isc.remove(o.mesh);IS.iobjs.splice(IS.iobjs.indexOf(o),1);save();renderPocket();closeModal();};
   if(isBed)$('#mSleep').onclick=()=>{closeModal();sleep();};
 }
 function sleep(){
@@ -131,7 +132,7 @@ function goRoom(to){
     const sd=to>from?-1:1;IS.pl.g.position.set(sd*(IS.ihalf-1.2),0,0);IS.pl.g.rotation.y=sd<0?Math.PI/2:-Math.PI/2;
     toast(`${roomIe(ROOM_NAMES[to])} (${to+1}/${roomCount()}번째 방)`);renderPocket();},350);
 }
-function cycleRoom(kind){const st=roomStyle(IS.room||0);if(kind==='wall')st.wall=(st.wall+1)%WALLS.length;else st.floor=(st.floor+1)%FLOORS.length;if((IS.room||0)===0){S.house.wall=st.wall;S.house.floor=st.floor;}save();
+function cycleRoom(kind){if(IS.inHotel){cycleHotel(kind);return;}const st=roomStyle(IS.room||0);if(kind==='wall')st.wall=(st.wall+1)%WALLS.length;else st.floor=(st.floor+1)%FLOORS.length;if((IS.room||0)===0){S.house.wall=st.wall;S.house.floor=st.floor;}save();
   const p={...IS.pl.g.position},r=IS.pl.g.rotation.y;IS.isc.remove(IS.pl.g);buildInterior();IS.isc.add(IS.pl.g);IS.pl.g.position.set(p.x,p.y,p.z);IS.pl.g.rotation.y=r;}
 function updInterior(dt){
   const P=IS.pl.g.position,h=IS.ihalf;

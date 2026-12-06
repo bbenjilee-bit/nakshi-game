@@ -2,7 +2,7 @@
 /* ================= 마을 상점 (들어가서 사는 가게) ================= */
 // 마을 광장 동쪽에 있는 가게. 문 앞에서 E로 들어가 점원 · 진열대 · 옷걸이 앞에서 E로 사고팔아요.
 const SHOP_POS={x:11,z:-3};
-function addShopBuilding(M){
+function addShopBuilding(M){if(typeof addHotelBuilding==='function')addHotelBuilding(M);
   const g=wadd(new THREE.Group());
   const body=new THREE.Mesh(new THREE.BoxGeometry(4.6,2.6,3.6),lam(0xfff4e0));body.position.y=1.3;g.add(body);
   const base=new THREE.Mesh(new THREE.BoxGeometry(4.8,.3,3.8),lam(0xc8a070));base.position.y=.15;g.add(base);
@@ -50,6 +50,7 @@ function buildResInterior(id){
   furn('bed',-half+1.1,-half+1.3);furn('table',1.2,-.4);furn('chair',1.2,.6,Math.PI);furn('rug',-.6,.6);furn('plant',half-.6,-half+.6);furn('lamp',-half+.6,half-1.2);
   (d.gifts||[]).forEach((fid,i)=>furn(fid,half-.8,-.8+i*1.3,-Math.PI/2));
   Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[]});sizeIsland();
+  IS.isolids=[{x:-half+1.1,z:-half+1.3,hw:.7,hd:1},{x:1.2,z:-.4,hw:.6,hd:.6}];
   IS.iobjs.push({kind:'resexit',x:0,z:half-.4,alive:true});
   const n=IS.npcs.find(k=>k.id===id);
   if(n&&n.inside){const m=makePlayer(IS.M,{npc:true,...d});m.g.position.set(-.4,0,-.6);m.g.rotation.y=.3;sc.add(m.g);IS.iobjs.push({kind:'resident',id,x:-.4,z:-.6,alive:true});}
@@ -146,6 +147,7 @@ function buildShopInterior(){
   // 화분
   for(const [x,z] of[[half-.6,-half+.6],[-half+.6,half-.6]]){add(new THREE.CylinderGeometry(.28,.22,.45,12),L(0xc86a4a),x,.22,z);add(new THREE.SphereGeometry(.42,10,8),L(0x5fbd52),x,.75,z);}
   Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[]});sizeIsland();
+  IS.isolids=[{x:0,z:-half+1.9,hw:1.85,hd:.55},{x:-half+.55,z:0,hw:.45,hd:2.25},{x:half-1.1,z:.2,hw:.4,hd:1.5},{x:-1.2,z:half-1.6,hw:.65,hd:.45}];
   IS.iobjs.push({kind:'shopexit',x:0,z:half-.4,alive:true},{kind:'clerk',x:0,z:-half+2.6,alive:true},{kind:'gearshelf',x:-half+1.3,z:0,alive:true},
     {kind:'rack',x:half-1.8,z:.2,alive:true},{kind:'sellbox',x:-1.2,z:half-2.3,alive:true});
 }

@@ -115,7 +115,8 @@ function buildBobber(id,M){
 function refreshGear(){
   if(!IS.ready)return;
   const rod=IS.pl.tools.rod;
-  if(rod.userData.tier!==S.rod){if(rod.userData.model)rod.remove(rod.userData.model);const m=curveAll(buildRod(S.rod,IS.M));m.position.z=-.15;rod.add(m);rod.userData.model=m;rod.userData.tip=m.userData.tip;rod.userData.tier=S.rod;}
+  if(rod.userData.tier!==S.rod){if(rod.userData.model)rod.remove(rod.userData.model);const m=curveAll(buildRod(S.rod,IS.M));m.position.z=-.15;rod.add(m);rod.userData.model=m;rod.userData.tip=m.userData.tip;rod.userData.tier=S.rod;
+    if(S.goldRod)m.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(0xf6c445),.75);if(o.material.emissive)o.material.emissive.setHex(0x3a2a00);}});}
   if(IS.bob.userData.id!==S.bobber){for(const c of[...IS.bob.children])IS.bob.remove(c);IS.bob.add(curveAll(buildBobber(S.bobber,IS.M)));IS.bob.userData.id=S.bobber;}
 }
 function openBobbers(){

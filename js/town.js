@@ -3,9 +3,9 @@
 // 땅은 2m 칸(타일)으로 나뉘어요. 칸마다 높이 단계(0~3)나 물길을 정할 수 있고, 절벽은 비탈길로만 오르내려요.
 const TILE_W=2,CLIFF_H=1.6,WATER_OFF=-2.3;
 const HALL_POS={x:2,z:-13};
-const LAYOUT_DEF={house:{...HOUSE_POS},shop:{...SHOP_POS},bench:{...BENCH_POS},pen:{x:PEN_POS.x,z:PEN_POS.z},hall:{...HALL_POS}};
+const LAYOUT_DEF={house:{...HOUSE_POS},shop:{...SHOP_POS},bench:{...BENCH_POS},pen:{x:PEN_POS.x,z:PEN_POS.z},hall:{...HALL_POS},hotel:{...HOTEL_DEF}};
 for(const id in RES_HOUSES)LAYOUT_DEF[id]={x:RES_HOUSES[id].x,z:RES_HOUSES[id].z};
-const BLD_INFO=()=>Object.assign({house:{n:'우리 집',r:3.2},shop:{n:'상점',r:3},bench:{n:'작업대',r:1.6},pen:{n:'동물 우리',r:3.9},hall:{n:'시청',r:3.4}},
+const BLD_INFO=()=>Object.assign({house:{n:'우리 집',r:3.2},shop:{n:'상점',r:3},bench:{n:'작업대',r:1.6},pen:{n:'동물 우리',r:3.9},hall:{n:'시청',r:3.4}},S.hotel?{hotel:{n:'호텔',r:4}}:{},
   Object.fromEntries(Object.keys(RES_HOUSES).map(id=>[id,{n:`${RESIDENTS[id]?RESIDENTS[id].name:id}네 집`,r:2.2}])));
 const PRICE={move:1000,bridge:3000,ramp:2000,fence:FENCE_PRICE};
 function layout(){S.layout=S.layout||{};return S.layout[CUR.id]||(S.layout[CUR.id]={bld:{},bridges:[],ramps:[],fences:[]});}
@@ -91,6 +91,7 @@ function openHall(){
       <div class="rcp"><h3>🏗 섬 공사</h3><p>절벽을 쌓고 깎고, 물길을 내고 메워요. 칸 단위로 바뀌어요.</p><button class="btn primary" id="hBuild">공사 시작 (무료)</button></div>
       <div class="rcp"><h3>🌉 다리 놓기</h3><p>물길이나 강을 건너는 나무다리예요.</p><button class="btn" id="hBridge" ${S.gold<PRICE.bridge?'disabled':''}>${fmt(PRICE.bridge)} G</button></div>
       <div class="rcp"><h3>⛰ 비탈길 놓기</h3><p>한 단 높은 절벽으로 걸어 올라가는 길이에요.</p><button class="btn" id="hRamp" ${S.gold<PRICE.ramp?'disabled':''}>${fmt(PRICE.ramp)} G</button></div>
+      <div class="rcp"><h3>🏨 호텔 ${S.hotel?'(지었어요)':'짓기'}</h3><p>${S.hotel?`객실 ${S.hotel.rooms.length}개 · ${hotelFloors()}층이에요. 프런트에서 객실을 늘려요.`:'로비와 객실을 꾸미면 손님이 묵고 숙박비를 벌어요.'}</p><button class="btn" id="hHotel" ${S.hotel||S.gold<HOTEL_BUILD?'disabled':''}>${S.hotel?'운영 중':`${fmt(HOTEL_BUILD)} G`}</button></div>
       <div class="rcp"><h3>🪵 울타리 세우기</h3><p>한 칸(2m)씩 이어서 세워요. 주민이나 동물을 가둘 수도 있어요.</p><button class="btn" id="hFence" ${S.gold<FENCE_PRICE?'disabled':''}>한 칸 ${FENCE_PRICE} G</button></div>
       <div class="rcp"><h3>🧹 다리 · 비탈길 · 울타리 철거</h3><p>놓은 것을 없애고 절반을 돌려받아요.</p><button class="btn" id="hRemove" ${(L.bridges.length+L.ramps.length+(L.fences||[]).length)?'':'disabled'}>철거하기</button></div>
     </div>
@@ -101,6 +102,7 @@ function openHall(){
   $('#hBuild').onclick=()=>hallGo(()=>setBuild('up'));
   $('#hBridge').onclick=()=>hallGo(()=>startPlace({type:'bridge',rot:0}));
   $('#hRamp').onclick=()=>hallGo(()=>startPlace({type:'ramp',dir:0}));
+  $('#hHotel').onclick=()=>{if(S.hotel||S.gold<HOTEL_BUILD)return;S.gold-=HOTEL_BUILD;buildHotel();save();updHud();sfx('win');IS.needRebuild=true;hallGo(()=>{rebuildKeep();banner('🏨 호텔이 문을 열었어요!','',2200);toast('호텔은 마을 서북쪽에 있어요. 시청에서 위치를 옮길 수도 있어요.');});};
   $('#hFence').onclick=()=>hallGo(()=>startPlace({type:'fence',rot:0}));
   $('#hRemove').onclick=()=>hallGo(()=>startPlace({type:'remove'}));
   $('#mClose').onclick=closeModal;

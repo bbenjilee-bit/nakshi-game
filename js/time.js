@@ -14,6 +14,7 @@ function advanceClock(dt){
   if(S.clock>=1440){S.clock-=1440;S.day++;onNewDay();}
 }
 function onNewDay(){
+  if(typeof hotelNight==='function')hotelNight();
   if(S.stings){S.stings=0;setSwell(false);}setTimeout(()=>morningBroadcast(),1500);
   meltSnowmen();
   for(const id in S.res)if(S.res[id])S.res[id].gift=false;

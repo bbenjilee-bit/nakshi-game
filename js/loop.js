@@ -48,6 +48,8 @@ function updIsland(dt){
     else if(fm==='cast'){aR=F.t<.15?lerp(-.9,-2.6,F.t/.15):lerp(-2.6,-1.1,clamp((F.t-.15)/.2,0,1));aL=-.6;}
     else if(fm!=='idle'){aR=-1.15+(fm==='reel'&&F.thrash?Math.sin(IS.t*30)*.08:0)+(fm==='bite'?.15:0);aL=-.9;}
     else if(IS.charge){const p=chargeP();aR=IS.charge.k==='rod'?lerp(-1.1,-2.75,p):lerp(-1,-3,p);aL=IS.charge.k==='rod'?-.7:-.3;}
+    else if(IS.toolShown==='shovel'){// 공사 중: 두 손으로 삽을 쥐고, 땅을 팔 때 푹 찔러요
+      const d=(performance.now()-(IS.digT||0))/380;const dig=d<1?Math.sin(d*Math.PI):0;aR=-.75-dig*.55+sw*.08;aL=-.95-dig*.5;carrying=true;}
     else if(S.equip&&IS.toolShown===S.equip){aR=(S.equip==='rope'||S.equip==='sling')?sw*.5:S.equip==='axe'?-1.8+sw*.06:-2.45;aL=-sw*.8;carrying=true;}
     else{aR=sw*.8;aL=-sw*.8;}
     pl.armR.rotation.x=lerp(pl.armR.rotation.x,aR,Math.min(1,dt*18));pl.armL.rotation.x=lerp(pl.armL.rotation.x,aL,Math.min(1,dt*18));

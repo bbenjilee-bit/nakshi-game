@@ -184,6 +184,7 @@ function tileBlocked(o){
 }
 function doTileBuild(){
   const o=tileTarget();if(!o)return;const now=performance.now();if(now-(IS.lastBuild||0)<200)return;IS.lastBuild=now;
+  IS.digT=performance.now();
   const why=tileBlocked(o);if(why){pop(why,'#5a4632');sfx('miss');return;}
   S.tiles=S.tiles||{};const m=S.tiles[CUR.id]||(S.tiles[CUR.id]={}),key=o.i+','+o.j,cur=m[key]===undefined?0:m[key];
   const baseH=hgt(o.x,o.z)-tileOff(o.x,o.z);

@@ -26,7 +26,7 @@ function makePlayer(M,o){
   const held=new THREE.Group();held.position.set(0,1.97,0);body.add(held);
   const P={g,body,legL,legR,armL,armR,head,held,slot,tools:{},mats:[M.skin,mShirt,mPants,mHair]};
   if(o.npc)return P;
-  const tool=(kind)=>{const t=new THREE.Group();const len=kind==='net'?1.6:kind==='rod'?2.2:kind==='harpoon'?1.8:kind==='rope'?.4:.95;
+  const tool=(kind)=>{const t=new THREE.Group();const len=kind==='shovel'?1.15:kind==='net'?1.6:kind==='rod'?2.2:kind==='harpoon'?1.8:kind==='rope'?.4:.95;
     const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,len,6),kind==='harpoon'?M.iron:M.wood2);handle.rotation.x=Math.PI/2;handle.position.z=len/2-.15;t.add(handle);
     if(kind==='axe'){// 자루는 팔을 따라 앞으로 뻗고, 날은 휘두르는 방향(-x)을 향해요
       handle.rotation.x=0;handle.position.set(0,-(len/2-.15),0);const hy=-(len-.28);
@@ -42,9 +42,14 @@ function makePlayer(M,o){
     if(kind==='sling'){handle.visible=false;const w=M.wood2;const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.32,6),w);st.rotation.x=Math.PI/2;st.position.z=.06;t.add(st);
       for(const sd of[-1,1]){const pr=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.26,6),w);pr.rotation.set(Math.PI/2,0,0);pr.rotation.y=sd*.5;pr.position.set(sd*.06,0,.31);t.add(pr);}
       const band=new THREE.Mesh(new THREE.BoxGeometry(.24,.02,.02),lam(0x8a3a2a));band.position.set(0,0,.42);t.add(band);t.userData.h=band;}
+    if(kind==='shovel'){// 삽: 자루는 팔을 따라 아래로, 끝에 넓적한 날
+      handle.rotation.x=0;handle.position.set(0,-(len/2-.15),.06);handle.rotation.x=-.12;
+      const grip=new THREE.Mesh(new THREE.BoxGeometry(.16,.05,.05),M.wood2);grip.position.set(0,.13,.04);t.add(grip);
+      const sm=lam(0x8a949c);const bl=new THREE.Mesh(new THREE.BoxGeometry(.3,.36,.035),sm);bl.position.set(0,-(len-.05),.17);bl.rotation.x=-.25;t.add(bl);t.userData.h=bl;
+      const lip=new THREE.Mesh(new THREE.BoxGeometry(.3,.05,.07),sm);lip.position.set(0,-(len-.22),.13);t.add(lip);}
     if(kind==='rope'){const r=new THREE.Mesh(new THREE.TorusGeometry(.22,.04,6,16),M.rope);r.position.z=.4;t.add(r);}
     t.traverse(n=>{if(n.isMesh)n.castShadow=true;});t.visible=false;slot.add(t);return t;};
-  for(const k of['axe','pick','net','rod','harpoon','rope','sword','sling'])P.tools[k]=tool(k);
+  for(const k of['axe','pick','net','rod','harpoon','rope','sword','sling','shovel'])P.tools[k]=tool(k);
   // 방패는 왼팔 끝에 달려요. 팔을 앞으로 들면 정면을 막아요.
   const shield=new THREE.Group();shield.position.set(-.04,-.3,.04);shield.rotation.x=Math.PI/2;shield.scale.setScalar(.8);shield.visible=false;armL.add(shield);P.shield=shield;
   {const r=P.tools.rod;for(const c of[...r.children])r.remove(c);r.userData.tier=-1;}
@@ -52,7 +57,7 @@ function makePlayer(M,o){
 }
 function showTool(k){for(const t in IS.pl.tools)IS.pl.tools[t].visible=t===k;IS.toolShown=k;if(IS.pl.shield)IS.pl.shield.visible=k==='sword'&&S.shield>=0;}
 // 손에 든(어깨에 멘) 도구로 돌아가기
-function restTool(){showTool(S.equip||null);}
+function restTool(){showTool(IS.build&&IS.mode!=='interior'?'shovel':S.equip||null);}
 function refreshTools(){
   const T=IS.pl.tools,M=IS.M;
   {const h=T.harpoon;if(h.userData.lv!==S.harpoon){if(h.userData.model)h.remove(h.userData.model);const m=curveAll(buildHarpoon(S.harpoon,M));m.position.z=-.15;h.add(m);h.userData.model=m;h.userData.lv=S.harpoon;}}

@@ -101,7 +101,7 @@ function terraD(x,z){const m=S.terra&&CUR&&S.terra[CUR.id];if(!m)return 0;
   const fx=x/TERRA_C,fz=z/TERRA_C,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>m[a+','+b]||0;
   return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v;}
 const BUILD_KINDS={up:'절벽 올리기 (한 칸)',down:'절벽 내리기',water:'물길 만들기',fill:'메우기 · 원래대로'};
-function setBuild(k){IS.build=k||null;const bar=$('#buildBar');if(bar){bar.hidden=!IS.build;bar.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('primary',b.dataset.b===IS.build));}
+function setBuild(k){IS.build=k||null;if(IS.pl&&F.mode==='idle'&&!B)restTool();const bar=$('#buildBar');if(bar){bar.hidden=!IS.build;bar.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('primary',b.dataset.b===IS.build));}
   if(IS.build)toast('공사 중이에요! 노란 네모 칸을 클릭(도구 버튼)하면 바뀌어요. 절벽은 시청에서 비탈길을 놓아야 오를 수 있어요. G로 끝내요.');}
 function buildTarget(){if(!IS.build||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;const x=P.x+Math.sin(a)*2.4,z=P.z+Math.cos(a)*2.4;return{kind:'build',x,z,y:Math.max(hgt(x,z),0),alive:true};}
 function doBuild(){

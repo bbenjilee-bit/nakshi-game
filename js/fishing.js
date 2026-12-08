@@ -13,7 +13,8 @@ function findCast(dist){
 function rollCatch(zone){
   const L=LOCS[zone];
   const bfx=bobberFx();
-  if(Math.random()<L.monster*(isNight()?1.3:1)*bfx.mon){const pool=MONSTERS.filter(m=>m.loc===zone||(MONZONE[zone]||[]).includes(m.id));const tw=pool.reduce((a,m)=>a+m.w,0);let r=Math.random()*tw;
+  // 괴물은 예전의 40% 정도로만 나와요
+  if(Math.random()<L.monster*.4*(isNight()?1.3:1)*bfx.mon){const pool=MONSTERS.filter(m=>m.loc===zone||(MONZONE[zone]||[]).includes(m.id));const tw=pool.reduce((a,m)=>a+m.w,0);let r=Math.random()*tw;
     const rs=(1+S.rod*.03)*(zone==='ice'?.8:1);for(const m of pool){r-=m.w;if(r<=0)return{monster:true,m,str:m.reel*rs};}return{monster:true,m:pool[0],str:pool[0].reel*rs};}
   let pool=FISH.filter(f=>f.loc===zone&&fishOk(f));if(!pool.length)pool=FISH.filter(f=>f.loc===zone);const luck=RODS[S.rod].luck+bfx.luck+(S.goldRod?.15:0);
   const ws=pool.map(f=>RAR[f.rar].w*(f.rar==='common'?1:1+luck*5));let r=Math.random()*ws.reduce((a,b)=>a+b,0),sp=pool[0];
@@ -49,7 +50,7 @@ function updFishing(dt){
   else if(F.mode==='wait'){const s=F.sh;
     if(s.phase==='approach'){s.wait-=dt;if(s.wait<=0){const dx=F.to.x-s.x,dz=F.to.z-s.z,d=Math.hypot(dx,dz);const tgt=.25+s.size*.5;if(d>tgt){const spd=1.3/bobberFx().wait;s.x+=dx/d*spd*dt;s.z+=dz/d*spd*dt;}else{s.phase='nibble';s.wait=rand(.6,1.2);}}}
     else if(s.phase==='nibble'){s.wait-=dt;if(s.wait<=0){s.bump=1;F.dip=.5;sfx('nibble');ripple(F.to.x,F.to.z);s.n--;s.wait=rand(.8,1.6);
-      if(s.n<=0){F.mode='bite';F.bite=(F.catch.monster?1.2:1.6)+bobberFx().win;F.dip=1;sfx('bite');splash3(F.to.x,F.to.z,16,F.catch.monster);pop('!','#fff',F.to.x,1.2,F.to.z,true);updateUseBtn();}}}
+      if(s.n<=0){F.mode='bite';F.bite=(F.catch.monster?1.2:1.6)+bobberFx().win;F.dip=1;sfx('bite');splash3(F.to.x,F.to.z,16,F.catch.monster);updateUseBtn();}}}
     s.bump=Math.max(0,s.bump-dt*3);}
   else if(F.mode==='bite'){F.bite-=dt;F.dip=1;if(F.bite<=0){toast('미끼만 먹고 도망갔다… 찌가 쑥 가라앉으면 바로 눌러요!');endFishing();return;}}
   else if(F.mode==='reel'){const c=F.catch,rod=RODS[S.rod];

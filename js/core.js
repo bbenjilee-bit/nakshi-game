@@ -332,7 +332,7 @@ function sfx(kind){
       case 'chop':noise(.12,.4,1400);tone(200,110,.12,'square',.07);break;
       case 'mine':tone(1400,900,.08,'square',.06);noise(.1,.35,3500);break;
       case 'pop':tone(620,980,.09,'sine',.09);break;
-      case 'door':tone(180,140,.18,'triangle',.07);noise(.12,.12,700);tone(520,700,.05,'sine',.04,.05);break;
+      case 'door':tone(520,700,.05,'sine',.05);tone(300,420,.5,'sawtooth',.025,.08);tone(330,260,.45,'triangle',.04,.12);noise(.15,.1,600);break;// 철컥 + 끼익
       case 'whoosh':{// 슝~ : 바람 소리가 높아졌다 낮아져요
         const dur=1.1,b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
         const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.6;

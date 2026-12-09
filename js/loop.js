@@ -26,7 +26,8 @@ function updIsland(dt){
     if(!inside&&!okm(nx,nz)){if(okm(nx,P.z))nz=P.z;else if(okm(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}
     for(const o of list){if(!o.col||!o.alive)continue;if(o.kind==='bench'&&!S.bench)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),rr=o.col+.4;if(d<rr&&d>0){nx=o.x+dx/d*rr;nz=o.z+dz/d*rr;}}
     if(inside&&IS.isolids&&IS.isolids.length){const hit=(x,z)=>IS.isolids.some(b=>Math.abs(x-b.x)<b.hw+.35&&Math.abs(z-b.z)<b.hd+.35);// 책상 · 진열대는 뚫고 못 지나가요
-      if(hit(nx,nz)){if(!hit(nx,P.z))nz=P.z;else if(!hit(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}}
+      // 이미 가구에 끼어 있으면 어느 쪽으로든 빠져나갈 수 있어요
+      if(hit(nx,nz)&&!hit(P.x,P.z)){if(!hit(nx,P.z))nz=P.z;else if(!hit(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}}
     if(inside||okm(nx,nz)){P.x=nx;P.z=nz;}
     const ty=Math.atan2(mx,mz);let d=ty-pl.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));pl.g.rotation.y+=d*Math.min(1,dt*12);
     IS.walk+=dt*11*mag;
@@ -80,6 +81,7 @@ function updIsland(dt){
   else{const dd=F.mode!=='idle'?IS.dist*.85:IS.talking?IS.dist*.6:IS.dist;cx=P.x+Math.sin(IS.yaw)*dd;cz=P.z+Math.cos(IS.yaw)*dd;cy=P.y+dd*.78;lx=P.x;ly=P.y+.8;lz=P.z;
     if(F.mode!=='idle'&&F.to){lx=lerp(P.x,F.to.x,.35);lz=lerp(P.z,F.to.z,.35);}
     if(IS.talking){lx=(P.x+IS.talking.x)/2;lz=(P.z+IS.talking.z)/2;ly=P.y+1.2;}}
+  if(IS.doorAnim&&IS.doorAnim.cam&&IS.mode!=='interior'){const c=IS.doorAnim.cam;cx=c.x;cy=c.y;cz=c.z;lx=c.lx;ly=c.ly;lz=c.lz;}
   IS.cam.position.lerp(new THREE.Vector3(cx,cy,cz),Math.min(1,dt*5));
   IS.look=IS.look||new THREE.Vector3(lx,ly,lz);IS.look.lerp(new THREE.Vector3(lx,ly,lz),Math.min(1,dt*6));IS.cam.lookAt(IS.look);
   if(IS.shakeT>0){IS.shakeT-=dt;const s=Math.min(.4,IS.shakeT)*.8;IS.cam.position.x+=rand(-s,s);IS.cam.position.y+=rand(-s,s);}

@@ -6,7 +6,8 @@ const AQUA_DEF={x:30,z:4};
 const MU_HALLS=[{k:'river',n:'강 물고기관',c:0x4ab0c8},{k:'sea',n:'바다 물고기관',c:0x2a6ab0},{k:'bug',n:'곤충관',c:0x5fae4a},{k:'ani',n:'동물관',c:0xc8904a}];
 const FRESH=['river','bloom'];
 const isSmall=sp=>sp.max<=30;
-function museum(){S.museum=S.museum||{fish:{},bug:{},ani:{}};return S.museum;}
+function museum(){S.museum=S.museum||{fish:{},bug:{},ani:{}};S.museum.mon=S.museum.mon||{};return S.museum;}
+const muHasMon=id=>!!museum().mon[id];
 function aquaPos(){const L=S.layout&&S.layout.home;return(L&&L.bld.aqua)||AQUA_DEF;}
 function hallFish(k){const m=museum();return FISH.filter(f=>m.fish[f.id]&&(k==='river'?FRESH.includes(f.loc):!FRESH.includes(f.loc)));}
 /* ---------- 바깥 건물 ---------- */
@@ -30,7 +31,7 @@ function addAquaBuilding(M){
 }
 /* ---------- 안 ---------- */
 function muBase(N,wallC,floorC){
-  if(IS.isc){IS.isc.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  muFreeHQ();if(IS.isc){IS.isc.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   const sc=new THREE.Scene();sc.background=new THREE.Color(0x0e1e30);const cam=new THREE.PerspectiveCamera(42,16/9,.1,200);
   sc.add(new THREE.HemisphereLight(0xdff2ff,0x2a3a4a,.7));const dl=new THREE.DirectionalLight(0xfff6e8,.5);dl.position.set(4,14,8);sc.add(dl);
   const half=N*TILE/2,L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
@@ -75,8 +76,7 @@ function buildMuRoom(r){
       add(new THREE.CylinderGeometry(1.02,1.02,.1,28),L(0x2a2e36),0,2.22,.9);add(new THREE.CylinderGeometry(.9,.9,.1,24),L(0xe8d8b0),0,.65,.9);
       for(let i=0;i<5;i++){const h=.3+Math.random()*.4;add(new THREE.ConeGeometry(.07,h,5),L([0xf08a8a,0xf0a050,0xb08ad0][i%3]),Math.cos(i*1.3)*.55,.7+h/2,.9+Math.sin(i*1.3)*.55);}
       const fs=FISH.filter(f=>m.fish[f.id]&&!FRESH.includes(f.loc)).slice(-5);
-      fs.forEach((f,i)=>{const fm=buildFishSimple(f,m.fish[f.id]),bx=new THREE.Box3().setFromObject(fm).getSize(new THREE.Vector3());fm.scale.setScalar(Math.min(.55/Math.max(bx.x,bx.z,.01),.35/Math.max(bx.y,.01)));
-        const rot=new THREE.Group();rot.position.y=1.05+i*.22;fm.position.x=.55;fm.rotation.y=-Math.PI/2;rot.add(fm);c.add(rot);IS.muAnim.push({k:'circ',o:rot,ph:i*1.3});});
+      fs.forEach(f=>muSwimmer(c,muMakeFish(f,m.fish[f.id],.55,.32),{r:.88,y0:.72,y1:2.12}));
       IS.isolids.push({x:0,z:.9,hw:1.1,hd:1.1});}
     const ts=makeSign('옛 수조',1.1,.3,'#eaf6fc','#2a6ab0');ts.position.set(half-1.2,2.4,half-2.2);ts.rotation.y=-Math.PI/2;sc.add(ts);
     // 문: 뒤쪽 벽 왼쪽 · 오른쪽 = 강 · 바다, 왼쪽 벽 = 곤충, 오른쪽 벽 = 동물
@@ -125,7 +125,7 @@ function streakTex(){if(MU_STREAK)return MU_STREAK;const c=document.createElemen
   const r=mulberry(3);for(let i=0;i<26;i++){x.fillStyle=`rgba(255,255,255,${.3+r()*.5})`;const px=r()*64,py=r()*128,h=20+r()*50;x.fillRect(px,py,1.5+r()*2,h);x.fillRect(px,py-128,1.5,h);}
   MU_STREAK=new THREE.CanvasTexture(c);MU_STREAK.wrapS=MU_STREAK.wrapT=THREE.RepeatWrapping;return MU_STREAK;}
 function muHall(hx,hz,o){
-  if(IS.isc)IS.isc.traverse(k=>{if(k.geometry)k.geometry.dispose();});
+  muFreeHQ();if(IS.isc)IS.isc.traverse(k=>{if(k.geometry)k.geometry.dispose();});
   const sc=new THREE.Scene();sc.background=new THREE.Color(o.bg);sc.fog=new THREE.Fog(o.bg,20,52);
   const cam=new THREE.PerspectiveCamera(42,16/9,.1,200);
   sc.add(new THREE.HemisphereLight(o.sky,o.ground,o.hemi));const dl=new THREE.DirectionalLight(0xfff2e0,o.dir);dl.position.set(3,14,10);sc.add(dl);
@@ -172,17 +172,16 @@ function muTank(sc,it,zk){const Z=MU_ZONE[zk],w=it.w,g=new THREE.Group();g.posit
   for(const sx of[-1,1])for(const sz of[-1,1])muMesh(new THREE.BoxGeometry(.06,1.5,.06),muLm(0x2a2e36),sx*w/2,1.45,sz*.55,g);
   for(let i=0;i<3;i++){const b=muMesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}),-w/2+.3+Math.random()*(w-.6),.9,-.2+Math.random()*.3,g);IS.muAnim.push({k:'bub',o:b,ph:Math.random()});}
   return g;}
-function muAddFish(tank,f,cm,w,n,i){const fm=buildFishSimple(f,cm),box=new THREE.Box3().setFromObject(fm).getSize(new THREE.Vector3());
-  const s=Math.min((w*.7)/Math.max(box.x,box.z,.01),.8/Math.max(box.y,.01),1.8)*(n>1?.6:1);fm.scale.setScalar(s);
-  const h=new THREE.Group();h.add(fm);h.position.set(n>1?((i%4)-1.5)*w*.2:0,n>1?1.15+(Math.floor(i/4)%3)*.32:1.45,n>1?(i%2?.15:-.15):0);tank.add(h);
-  IS.muAnim.push({o:h,f:fm,ph:Math.random()*7,w:n>1?w*.12:w*.3,k:'fish'});}
+function muAddFish(tank,f,cm,w,n,i){const many=n>1,maxL=many?clamp(w*.85/(Math.sqrt(n)+1.2),.24,.5):Math.min(w*.42,.95),maxH=many?.34:.6;
+  muSwimmer(tank,muMakeFish(f,cm,maxL,maxH),{hw:w/2-.04,hd:.5,y0:.9,y1:2.12});}
 function buildFishHall(H){
   const m=museum(),list=hallFish(H.k),sea=H.k==='sea',items=[];
   for(const zk of ZONE_ORDER[H.k]){const fs=list.filter(f=>f.loc===zk);if(!fs.length)continue;const sm=fs.filter(isSmall);
     if(sm.length)items.push({zk,fish:sm,name:`${MU_ZONE[zk].n} 작은 물고기`});
     for(const f of fs.filter(f=>!isSmall(f)&&!BIGF(f)))items.push({zk,fish:[f],name:f.name});
     for(const f of fs.filter(BIGF))items.push({zk,fish:[f],name:f.name,wide:true});}
-  const backD=sea?1.2:3.2,rows=muLayout(items),hz=muHz(rows,backD),hx=7.3;
+  const mons=sea?MONSTERS.filter(x=>m.mon[x.id]):[];
+  const backD=sea?(mons.length?5.6:1.2):3.2,rows=muLayout(items),hz=muHz(rows,backD),hx=7.3;
   const{sc,L,add}=muHall(hx,hz,sea?{bg:0x0a1a30,sky:0x8ab8e0,ground:0x0a1a2a,hemi:.5,dir:.25,floor:0x24364e,wall:0x1e3048,caustic:0x6ac8ff,mat:0x2a6ab0}
     :{bg:0x14241e,sky:0xb8e0c8,ground:0x1a2a20,hemi:.55,dir:.3,floor:0x4a4a3e,wall:0x3a4a3e,caustic:0x8ae8c8,path:0x6a604c,mat:0x3a7a5a});
   for(const it of items){it.z=-hz+backD+1.4+it.row*MU_ROW;const g=muTank(sc,it,it.zk);
@@ -191,6 +190,7 @@ function buildFishHall(H){
     IS.isolids.push({x:it.x,z:it.z,hw:it.w/2+.12,hd:.67});IS.iobjs.push({kind:'exhibit',fish:it.fish.map(f=>f.id),x:it.x,z:it.z+1.05,alive:true});}
   // 서식지가 바뀌는 첫 수조 위에 구역 이름표
   let last=null;for(const it of items){if(it.zk!==last){last=it.zk;const zs=makeSign(MU_ZONE[it.zk].n,1.6,.4,MU_ZONE[it.zk].sign,'#ffffff');zs.position.set(it.x,3.05,it.z+.4);sc.add(zs);}}
+  if(mons.length)muMonTank(sc,hx,hz,mons);
   if(sea){// 안쪽 끝: 바다 전망창 (빛줄기와 물고기 떼)
     const W=hx*2-.8,win=add(new THREE.BoxGeometry(W,3.2,.5),new THREE.MeshPhongMaterial({color:0x1f5a9a,emissive:0x0c2a50,transparent:true,opacity:.85,shininess:120}),0,1.9,-hz+.3);
     add(new THREE.BoxGeometry(W+.3,.3,.7),L(0x1a2230),0,.15,-hz+.35);add(new THREE.BoxGeometry(W+.3,.2,.7),L(0x1a2230),0,3.55,-hz+.35);
@@ -255,9 +255,83 @@ function exitMuseum(){
     const o=IS.objs.find(o=>o.kind==='aquadoor'),ry=IS.aquaRy;IS.pl.g.position.set(o.x+Math.sin(ry)*.6,LAND,o.z+Math.cos(ry)*.6);IS.pl.g.rotation.y=ry;$('#labels').style.visibility='';
     if(IS.needRebuild){IS.needRebuild=false;rebuildKeep();}},400);
 }
+// 괴물 대수조: 쓰러뜨려 건진 괴물들이 바다관 안쪽 큰 수조에서 헤엄쳐요
+function muMonTank(sc,hx,hz,mons){const W=hx*2-1.6,D=3,cz=-hz+.9+D/2+.2,g=new THREE.Group();g.position.set(0,0,cz);sc.add(g);
+  const wc=new THREE.Color(0x1c4a78);
+  muMesh(new THREE.BoxGeometry(W+.3,.4,D+.3),muLm(0x1a2230),0,.2,0,g);muMesh(new THREE.BoxGeometry(W,.12,D),muLm(0x6a6a5a),0,.44,0,g);
+  for(let i=0;i<9;i++){const h=.4+Math.random()*.9;muMesh(new THREE.ConeGeometry(.14+Math.random()*.1,h,5),muLm(0x3a4a3a),-W/2+.6+Math.random()*(W-1.2),.5+h/2,-D/2+.3+Math.random()*.5,g);}
+  const water=muMesh(new THREE.BoxGeometry(W,3,D),new THREE.MeshPhongMaterial({color:wc,emissive:wc.clone().multiplyScalar(.35),transparent:true,opacity:.3,shininess:120,specular:0xffffff,depthWrite:false}),0,1.9,0,g);water.renderOrder=2;
+  muMesh(new THREE.BoxGeometry(W+.3,.18,D+.3),muLm(0x1a2230),0,3.45,0,g);
+  for(const sx of[-1,1])for(const sz of[-1,1])muMesh(new THREE.BoxGeometry(.1,3,.1),muLm(0x1a2230),sx*W/2,1.9,sz*D/2,g);
+  for(const mo of mons){const MP=buildMonster(mo),o=new THREE.Group();o.rotation.order='YXZ';o.add(MP.g);
+    const bx=new THREE.Box3().setFromObject(MP.g),sz=bx.getSize(new THREE.Vector3()),c=bx.getCenter(new THREE.Vector3());
+    const k=Math.min(2.4/Math.max(sz.x,sz.z,.01),1.3/Math.max(sz.y,.01));MP.g.scale.setScalar(k);MP.g.position.copy(c).multiplyScalar(-k);
+    const low=mo.kind==='crab';const a=muSwimmer(g,{o,F:null,L:Math.max(sz.x,sz.z)*k,H:sz.y*k},{hw:W/2-.1,hd:D/2-.1,y0:.5,y1:low?.5+sz.y*k+.05:3.35});a.mp=MP;a.cruise*=.7;}
+  const sg=makeSign('🐙 괴물 대수조',2.6,.42,'#ffffff','#7a2a3a');sg.position.set(0,3.85,cz+D/2);sc.add(sg);
+  IS.isolids.push({x:0,z:cz,hw:W/2+.2,hd:D/2+.2});
+  IS.iobjs.push({kind:'exhibit',mon:mons.map(x=>x.id),x:0,z:cz+D/2+.9,alive:true});}
+/* ---------- 수조 물고기: 잡았을 때와 같은 정밀 모델로 자연스럽게 헤엄쳐요 ---------- */
+// 그래픽이 '낮음'이면 가벼운 모델을 써요. 움직임(방향 전환·속도·상하)은 같아요.
+function muMakeFish(sp,cm,maxL,maxH){
+  const o=new THREE.Group();o.rotation.order='YXZ';
+  if(gfxLevel()!=='low'&&typeof hqFish==='function'){
+    const F=hqFish(sp,cm,{nu:40,nv:16,texK:.125}),S=F.S,total=S.L+F.tailLen,span=Math.max(total,S.W0*2.2);
+    const ht=S.H0*2+(S.dorsal==='sun'?S.H0*1.6:F.sf*.9),k=Math.min(maxL/span,maxH/ht);
+    F.inner.position.set(0,-cuYc(S,.4),F.tailLen/2);
+    const root=new THREE.Group();root.scale.setScalar(k);root.add(F.inner);o.add(root);
+    // 지느러미 기준점은 한 번만 계산해 둬요
+    for(const fn of F.fins){const c=[];for(let i=0;i<fn.ab.length/2;i++){const a=fn.ab[i*2],b=fn.ab[i*2+1],pl=fn.place(a,b);c.push(pl.u,pl.p.x,pl.p.y,pl.p.z,pl.n.x,pl.n.y,pl.n.z,a,b);}fn.c=c;}
+    return{o,F,L:span*k,H:ht*k};}
+  const fm=buildFishSimple(sp,cm),box=new THREE.Box3().setFromObject(fm).getSize(new THREE.Vector3());
+  const k=Math.min(maxL/Math.max(box.x,box.z,.01),maxH/Math.max(box.y,.01));fm.scale.setScalar(k);fm.rotation.y=-Math.PI/2;o.add(fm);
+  return{o,F:null,L:Math.max(box.x,box.z)*k,H:box.y*k};}
+// B: 상자형 {hw,hd,y0,y1} 또는 원통형 {r,y0,y1}
+function muSwimmer(parent,fish,B){
+  const{o,F,L,H}=fish,y0=B.y0+H*.5,y1=Math.max(y0,B.y1-H*.5);
+  const a={k:'swim',o,F,L,B:Object.assign({},B,{y0,y1}),yaw:Math.random()*Math.PI*2,pitch:0,roll:0,turn:0,v:0,cruise:0,tt:0,ph:Math.random()*9,bt:Math.random()*6,tgt:new THREE.Vector3()};
+  muPick(a);o.position.copy(a.tgt);muPick(a);a.v=a.cruise*.6;parent.add(o);IS.muAnim.push(a);return a;}
+function muPick(a){const B=a.B,m=a.L*.5;
+  if(B.r){const rr=Math.max(0,B.r-m)*Math.sqrt(Math.random()),q=Math.random()*Math.PI*2;a.tgt.set(Math.cos(q)*rr,0,Math.sin(q)*rr);}
+  else a.tgt.set(rand(-1,1)*Math.max(0,B.hw-m-.05),0,rand(-1,1)*Math.max(0,B.hd-m*.8));
+  a.tgt.y=Math.random()<.6?rand(B.y0,B.y1):lerp(a.tgt.y||B.y0,rand(B.y0,B.y1),.4);
+  const dash=Math.random()<.08;a.cruise=a.L*(dash?1.7:rand(.35,.8))/Math.max(.7,Math.sqrt(a.L*1.6));a.tt=rand(2.5,6);}
+// 가까운 물고기만 매 프레임 몸을 휘게 해요 (멀면 가끔, 아주 멀면 멈춤)
+const _muV=new THREE.Vector3();
+function muNear(a){const P=IS.pl&&IS.pl.g.position;if(!P)return true;a.o.getWorldPosition(_muV);const d=Math.hypot(_muV.x-P.x,_muV.z-P.z);
+  a.fr=(a.fr||0)+1;return d<7||d<13&&a.fr%3===0;}
+function muDeform(F,t,ph,amp,bias){
+  const P=F.bg.attributes.position,rs=F.rest,us=F.us,bend=u=>amp*Math.pow(Math.min(u,1.25),1.6)*Math.sin(ph-4.4*u)+bias*u*u;
+  for(let i=0;i<us.length;i++)P.setX(i,rs[i*3]+bend(us[i]));
+  P.needsUpdate=true;F.bg.computeVertexNormals();
+  for(const fn of F.fins){const g=fn.mesh.geometry.attributes.position,c=fn.c;
+    for(let i=0,j=0;j<c.length;i++,j+=9){const a=c[j+7],b=c[j+8],fl=Math.sin(t*6+b*4+a*3)*fn.flut*b;
+      g.setXYZ(i,c[j+1]+bend(c[j])+c[j+4]*fl,c[j+2]+c[j+5]*fl,c[j+3]+c[j+6]*fl);}
+    g.needsUpdate=true;fn.mesh.geometry.computeVertexNormals();}}
+function muSwimUpd(a,dt,t){
+  const P=a.o.position,B=a.B,dx=a.tgt.x-P.x,dz=a.tgt.z-P.z;
+  a.tt-=dt;if(Math.hypot(dx,dz)<a.L*.35+.05||a.tt<=0)muPick(a);
+  let d=Math.atan2(dx,dz)-a.yaw;d=((d+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+  const tr=clamp(d*1.8,-1.7,1.7);a.turn=lerp(a.turn,tr,Math.min(1,dt*3));a.yaw+=a.turn*dt;
+  const want=a.cruise*(1-.65*Math.min(1,Math.abs(d)/1.5));a.v=lerp(a.v,want,Math.min(1,dt*(want>a.v?1.6:.9)));
+  P.x+=Math.sin(a.yaw)*a.v*dt;P.z+=Math.cos(a.yaw)*a.v*dt;
+  const dy=a.tgt.y-P.y;P.y+=clamp(dy,-1,1)*dt*.5*Math.min(1,a.v/(a.L*.3)+.3);
+  // 유리에 몸이 닿지 않게: 머리·꼬리가 차지하는 폭만큼 안쪽으로
+  const ex=Math.abs(Math.sin(a.yaw))*a.L*.5+.04,ez=Math.abs(Math.cos(a.yaw))*a.L*.5+.04;
+  if(B.r){const lim=Math.max(0,B.r-a.L*.5),h=Math.hypot(P.x,P.z);if(h>lim){P.x*=lim/h;P.z*=lim/h;}}
+  else{P.x=clamp(P.x,-Math.max(0,B.hw-ex),Math.max(0,B.hw-ex));P.z=clamp(P.z,-Math.max(0,B.hd-ez),Math.max(0,B.hd-ez));}
+  P.y=clamp(P.y,B.y0,B.y1);
+  a.pitch=lerp(a.pitch,clamp(-dy*.9,-.32,.32)*Math.min(1,a.v/(a.L*.25)+.2),Math.min(1,dt*2));a.roll=lerp(a.roll,-a.turn*.12,Math.min(1,dt*3));
+  a.o.rotation.set(a.pitch,a.yaw,a.roll+Math.sin(t*1.1+a.ph)*.03);
+  const sp=a.v/Math.max(a.L,.05);a.bt+=dt*(3.2+sp*7+Math.abs(a.turn)*3);
+  if(a.mp){animMonster(a.mp,t,.25+.2*Math.sin(t*.7+a.ph));return;}
+  if(a.F&&muNear(a)){const S=a.F.S,amp=(.035+.05*Math.min(1.4,sp)+Math.abs(a.turn)*.025)*(S.ray?.45:S.L>5?1.3:1);muDeform(a.F,t,a.bt,amp,-a.turn*.09*(S.ray?.3:1));}
+  else{const c=a.o.children[0];if(c)c.rotation.y=-Math.PI/2+Math.sin(a.bt)*.12;}}
+// 장면을 바꿀 때 정밀 물고기 텍스처를 풀어 줘요
+function muFreeHQ(){for(const a of IS.muAnim||[])if(a.F){a.F.tex.map.dispose();a.F.tex.nrm.dispose();a.o.traverse(n=>{if(n.material){if(n.material.map&&n.material.map!==a.F.tex.map)n.material.map.dispose();n.material.dispose();}});}}
 function updMuseum(dt){
   if(!IS.inMuseum)return;const t=IS.t;
-  for(const a of IS.muAnim||[]){if(a.k==='fish'){a.o.position.x+=0;a.f.position.x=Math.sin(t*.7+a.ph)*a.w;a.f.rotation.y=Math.cos(t*.7+a.ph)>0?0:Math.PI;a.f.position.y=Math.sin(t*1.3+a.ph)*.08;}
+  for(const a of IS.muAnim||[]){if(a.k==='swim')muSwimUpd(a,Math.min(dt,.05),t);
+    else if(a.k==='fish'){a.f.position.x=Math.sin(t*.7+a.ph)*a.w;a.f.rotation.y=Math.cos(t*.7+a.ph)>0?0:Math.PI;a.f.position.y=Math.sin(t*1.3+a.ph)*.08;}
     else if(a.k==='bug'){a.o.position.y=1.35+Math.sin(t*2+a.ph)*.12;a.o.rotation.y=t*.6+a.ph;for(const w of a.f.userData.wings||[])w.rotation.z=w.userData.sd*Math.sin(t*12+a.ph)*.7;}
     else if(a.k==='bub'){const u=(t*.45+a.ph)%1;a.o.position.y=.9+u*1.25;a.o.material.opacity=.6*(1-u);}
     else if(a.k==='sway')a.o.rotation.z=Math.sin(t*1.2+a.ph)*.14;
@@ -279,8 +353,8 @@ function museumCam(dt){const P=IS.pl.g.position,cx=P.x*.7;IS.icam.position.lerp(
 function openDonate(){
   const m=museum(),items=S.pocket.map((s,i)=>[s,i]).filter(([s])=>s&&(s.k==='fish'&&!m.fish[s.d.sp]||s.k==='bug'&&!m.bug[s.d.id]));
   const f=IS.follower&&IS.follower.state==='tamed'&&!m.ani[IS.follower.id]?IS.follower:null;
-  const cnt=Object.keys(m.fish).length+Object.keys(m.bug).length+Object.keys(m.ani).length;
-  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length}</p>
+  const cnt=Object.keys(m.fish).length+Object.keys(m.bug).length+Object.keys(m.ani).length+Object.keys(m.mon).length;
+  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length} · 괴물 ${Object.keys(m.mon).length}/${MONSTERS.length}</p><p class="hint">괴물은 낚시 전투에서 이기면 바로 바다 물고기관의 괴물 대수조에 넣을 수 있어요.</p>
     ${items.length||f?'<p class="hint">아직 전시관에 없는 생물이에요. 기증하면 전시관에 놓이고 골드를 조금 드려요.</p>':'<p class="hint">주머니에 새로 기증할 물고기나 곤충이 없어요. 길들인 동물을 데리고 와도 돼요.</p>'}
     <div class="sell">${items.map(([s,i])=>`<div class="fcard"><div class="nm"><span>${itemName(s)}</span><span class="meta">${s.k==='fish'?`${s.d.cm} cm`:s.d.cm?`${s.d.cm} cm`:''}</span></div><button class="btn primary" data-i="${i}">기증하기</button></div>`).join('')}
     ${f?`<div class="fcard"><div class="nm"><span>${f.def.name} (데려온 동물)</span></div><button class="btn primary" id="dAni">기증하기</button></div>`:''}</div>
@@ -293,6 +367,7 @@ function openDonate(){
 function showExhibit(o){
   const m=museum();
   if(o.fish){const fs=o.fish.map(id=>FISHBY[id]);openModal(`<h2>${fs.length>1?'작은 물고기 수조':fs[0].name}</h2>${fs.map(f=>`<p><b>${f.name}</b> · ${m.fish[f.id]} cm · ${f.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
+  else if(o.mon){const ms=o.mon.map(id=>MONSTERS.find(x=>x.id===id));openModal(`<h2>🐙 괴물 대수조</h2><p class="hint">낚시로 쓰러뜨려 건진 괴물들이에요. 유리가 아주 두꺼우니 안심하세요.</p>${ms.map(x=>`<p><b>${x.name}</b> · ${x.size} cm · ${x.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.bug){const b=BUGBY[o.bug];openModal(`<h2>${b.name}</h2><p>${m.bug[b.id]>1?`${m.bug[b.id]} cm · `:''}${b.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else{const a=ANIMALS[o.ani];openModal(`<h2>${a.name}</h2><p>${a.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   $('#mClose').onclick=closeModal;

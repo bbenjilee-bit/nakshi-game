@@ -11,7 +11,7 @@ function updIsland(dt){
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
   if(!B&&$('#modal').hidden&&!CU.open)advanceClock(dt);
   $('#clock').textContent=clockText();
-  const canMove=!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
+  const canMove=!IS.doorAnim&&!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
   if(IS.charge){IS.charge.t+=dt;const p=chargeP();$('#chargeFill').style.width=`${p*100}%`;$('#charge').classList.toggle('max',p>=1);}
   const mi=canMove?moveInput():{fx:0,fz:0,mag:0};const mag=mi.mag;IS.moving=mag>.08;
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
@@ -40,7 +40,8 @@ function updIsland(dt){
   if(IS.sit){pl.body.position.y=lerp(pl.body.position.y,.06,Math.min(1,dt*10));for(const L of[pl.legL,pl.legR]){L.position.y=lerp(L.position.y,.08,Math.min(1,dt*10));L.rotation.x=lerp(L.rotation.x,-1.5,Math.min(1,dt*10));}
     pl.armR.rotation.x=lerp(pl.armR.rotation.x,-.35,dt*8);pl.armL.rotation.x=lerp(pl.armL.rotation.x,-.35,dt*8);pl.body.rotation.x=0;}
   else if(pl.body.position.y!==.38){pl.body.position.y=lerp(pl.body.position.y,.38,Math.min(1,dt*12));for(const L of[pl.legL,pl.legR])L.position.y=lerp(L.position.y,.36,Math.min(1,dt*12));if(Math.abs(pl.body.position.y-.38)<.005){pl.body.position.y=.38;pl.legL.position.y=pl.legR.position.y=.36;}}
-  if(!IS.sit&&!updAnim(pl,dt)){
+  if(IS.doorAnim){pl.legL.rotation.x=sw;pl.legR.rotation.x=-sw;updDoorAnim(dt);}
+  else if(!IS.sit&&!updAnim(pl,dt)){
     pl.legL.rotation.x=sw;pl.legR.rotation.x=-sw;pl.body.rotation.x=lerp(pl.body.rotation.x,0,.2);pl.body.rotation.y=lerp(pl.body.rotation.y,0,.2);pl.body.rotation.z=0;
     const fm=F.mode;let aR,aL;
     if(fm==='hold'||fm==='landed'&&F.t>.6){aR=-3;aL=-3;}
@@ -128,7 +129,7 @@ function updPrompt(){
   if(IS.charge&&IS.charge.k==='net'&&IS.mode!=='interior'){const s=netSpot(chargeP());IS.ring.visible=true;IS.ring.position.set(s.x,Math.max(hgt(s.x,s.z),0)+.06,s.z);IS.ring.scale.setScalar(s.r/.85);
     IS.ring.material.color.set(netHitAt(s)?0x7be08f:0xf8d24c);return;}
   const tg=IS.cur||IS.tcur;
-  if(tg&&IS.mode!=='interior'){IS.ring.visible=true;const ry=tg.kind==='cast'?.05:tg.kind==='bug'?Math.max(hgt(tg.x,tg.z),0):(tg.y??hgt(tg.x,tg.z));IS.ring.position.set(tg.x,ry+.06,tg.z);
+  if(false&&tg&&IS.mode!=='interior'){IS.ring.visible=true;const ry=tg.kind==='cast'?.05:tg.kind==='bug'?Math.max(hgt(tg.x,tg.z),0):(tg.y??hgt(tg.x,tg.z));IS.ring.position.set(tg.x,ry+.06,tg.z);
     const rs={rock:1.6,tree:1.2,bench:1.8,pick:.75,drop:.6,cast:.6,npc:.8,animal:.9,vehicle:1.4}[tg.kind]||1;IS.ring.scale.setScalar(rs*(1+Math.sin(IS.t*6)*.06));
     const ok=(tg===IS.cur?e:t)?.ok;IS.ring.material.color.set(!ok?0xec7462:tg.kind==='cast'?0x55b6e6:0xf8d24c);}
   else IS.ring.visible=false;

@@ -332,6 +332,13 @@ function sfx(kind){
       case 'chop':noise(.12,.4,1400);tone(200,110,.12,'square',.07);break;
       case 'mine':tone(1400,900,.08,'square',.06);noise(.1,.35,3500);break;
       case 'pop':tone(620,980,.09,'sine',.09);break;
+      case 'door':tone(180,140,.18,'triangle',.07);noise(.12,.12,700);tone(520,700,.05,'sine',.04,.05);break;
+      case 'whoosh':{// 슝~ : 바람 소리가 높아졌다 낮아져요
+        const dur=1.1,b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+        const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.6;
+        f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(1900,t+dur*.45);f.frequency.exponentialRampToValueAtTime(420,t+dur);
+        g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.32,t+dur*.42);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+        s.connect(f).connect(g).connect(AC.destination);s.start(t);tone(700,1100,.35,'sine',.03,dur*.3);break;}
       case 'craft':[523,659,784].forEach((f,i)=>tone(f,f,.12,'square',.06,i*.07));noise(.1,.2,2000);break;
       case 'heal':[523,784].forEach((f,i)=>tone(f,f*1.5,.2,'sine',.09,i*.1));break;
     }

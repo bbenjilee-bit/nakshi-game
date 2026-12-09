@@ -33,7 +33,9 @@ function updGifts(dt){
   const b=IS.balloon;
   if(b){b.t+=dt;
     if(!b.popped){b.x+=b.dx*2.6*dt;b.z+=b.dz*2.6*dt;b.y=5.6+Math.sin(b.t*1.3)*.5;b.g.rotation.y=Math.sin(b.t*.7)*.4;b.g.userData.bal.rotation.z=Math.sin(b.t*1.7)*.12;
-      if(Math.hypot(b.x,b.z)>CUR.R+22&&b.t>10)removeBalloon();else b.g.position.set(b.x,b.y,b.z);}
+      if(Math.hypot(b.x,b.z)>CUR.R+22&&b.t>10)removeBalloon();else b.g.position.set(b.x,b.y,b.z);
+      // 가까이 지나가면 '슝~' (지나갈 때마다 한 번, 멀어지면 다시 준비)
+      const P=IS.pl.g.position,near=Math.hypot(b.x-P.x,b.z-P.z)<16;if(near&&!b.swooshed){b.swooshed=true;sfx('whoosh');}else if(!near&&Math.hypot(b.x-P.x,b.z-P.z)>24)b.swooshed=false;}
     else{// 떨어지는 선물: 물 위면 가까운 땅으로 바람에 밀려가요
       b.vy=Math.min(b.vy+dt*4,3.2);b.y-=b.vy*dt;if(b.land){b.x=lerp(b.x,b.land.x,Math.min(1,dt*3.5));b.z=lerp(b.z,b.land.z,Math.min(1,dt*3.5));}
       b.g.rotation.y+=dt*2;const gy=Math.max(hgt(b.x,b.z),0);b.g.position.set(b.x,Math.max(b.y,gy),b.z);

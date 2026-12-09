@@ -107,7 +107,7 @@ function eInfo(o){
     case'npc':return{t:`${o.def.name}와 이야기하기`,ok:true};
     case'door':return{t:'집에 들어가기',ok:true};
     case'shopdoor':return{t:'상점에 들어가기',ok:true};
-    case'resdoor':return{t:`${RESIDENTS[o.id].name}네 집에 들어가기`,ok:true};
+    case'resdoor':return resHome(o.id)?{t:`${RESIDENTS[o.id].name}네 집에 들어가기`,ok:true}:{t:`${RESIDENTS[o.id].name}네 집 · 아무도 없어요`,ok:false};
     case'resexit':return{t:'밖으로 나가기',ok:true};
     case'resident':return{t:`${RESIDENTS[o.id].name}와 이야기하기`,ok:true};
     case'ride':return{t:`${o.name}의 배에 함께 타기`,ok:true};
@@ -186,17 +186,17 @@ function interact(){
         sfx('pop');afterChange();});break;}
     case'tree':playAnim('shake',()=>shakeTree(o));break;
     case'npc':openTalk(o);break;
-    case'door':enterHouse();break;
-    case'shopdoor':enterShop();break;
-    case'resdoor':enterResHouse(o.id);break;
+    case'door':doorEnter(o,enterHouse);break;
+    case'shopdoor':doorEnter(o,enterShop);break;
+    case'resdoor':if(!resHome(o.id)){sfx('miss');toast(`${RESIDENTS[o.id].name}는 지금 집에 없어요. 문이 잠겨 있어요. (밤이 되면 돌아와요)`);break;}doorEnter(o,()=>enterResHouse(o.id));break;
     case'resexit':exitResHouse();break;
     case'resident':{const n=IS.npcs.find(k=>k.id===o.id);if(n)openTalk(n);break;}
     case'ride':startRide(o);break;
     case'unride':if(o.ok)endRide(o);break;
-    case'cityhall':enterHall();break;
+    case'cityhall':doorEnter(o,enterHall);break;
     case'hallexit':exitHall();break;
-    case'hoteldoor':enterHotel(-1);break;
-    case'aquadoor':enterMuseum(-1);break;
+    case'hoteldoor':doorEnter(o,()=>enterHotel(-1));break;
+    case'aquadoor':doorEnter(o,()=>enterMuseum(-1));break;
     case'muexit':exitMuseum();break;
     case'mudesk':openDonate();break;
     case'muhall':enterMuseum(o.to);break;

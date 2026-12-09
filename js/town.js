@@ -50,6 +50,10 @@ function bridgeList(){const out=[];if(CUR&&CUR.bridge)out.push(Object.assign({ro
 function bLocal(b,x,z){return b.rot?{across:z-b.z,along:x-b.x}:{across:x-b.x,along:z-b.z};}
 function bridgeAt(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<.75&&Math.abs(l.along)<b.half)return b;}return null;}
 function bridgeYAt(x,z){const b=bridgeAt(x,z)||(IS.bridges||[])[0];if(!b)return LAND;const t=clamp(bLocal(b,x,z).along/b.half,-1,1);return LAND+.05+b.arch*Math.cos(t*Math.PI/2);}
+function onDeck(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<1.15&&Math.abs(l.along)<b.half+.05)return b;}return null;}
+function deckY(b,x,z){const t=clamp(bLocal(b,x,z).along/b.half,-1,1);return LAND+.05+b.arch*Math.cos(t*Math.PI/2);}
+// 다리 옆(난간)으로 오르내리면 안 돼요: 다리 위↔밖 이동은 양 끝으로만
+function deckSideCross(x0,z0,x1,z1){const a=onDeck(x0,z0),c=onDeck(x1,z1);if(!!a===!!c)return false;const b=a||c,l=bLocal(b,a?x1:x0,a?z1:z0);return Math.abs(l.along)<b.half-.25;}
 function bridgeSide(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<1.6&&Math.abs(l.along)<b.half+.15&&Math.abs(l.across)>=.75)return true;}return false;}
 function makeBridgeMesh(M,b){
   const g=new THREE.Group(),n=Math.ceil(b.half*2/.5),Y=a=>LAND+.05+b.arch*Math.cos(clamp(a/b.half,-1,1)*Math.PI/2);

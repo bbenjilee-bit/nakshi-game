@@ -131,11 +131,11 @@ function updAnimals(dt){
     if(a.state==='pen'){// 우리 안의 동물은 울타리 밖으로 못 나가요
       const hw=PEN_POS.w/2-.55,hd=PEN_POS.d/2-.55;a.tx=clamp(a.tx,PEN_POS.x-hw,PEN_POS.x+hw);a.tz=clamp(a.tz,PEN_POS.z-hd,PEN_POS.z+hd);a.x=clamp(a.x,PEN_POS.x-hw,PEN_POS.x+hw);a.z=clamp(a.z,PEN_POS.z-hd,PEN_POS.z+hd);}
     const dx=a.tx-a.x,dz=a.tz-a.z,dl=Math.hypot(dx,dz);
-    if(sp>0&&dl>.2){const ok=(nx,nz)=>walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)||escapeOK(a.x,a.z,nx,nz);
+    if(sp>0&&dl>.2){const ok=(nx,nz)=>!deckSideCross(a.x,a.z,nx,nz)&&(walkable(nx,nz)&&stepOK(a.x,a.z,nx,nz)&&!solidBlock(a.x,a.z,nx,nz,.35)&&(a.state!=='wild'||hgt(nx,nz)>LAND-.6)||escapeOK(a.x,a.z,nx,nz));
       const ang=steerMove(a,dx,dz,sp*dt,ok);
       if(ang===null&&(a.stuck||0)>1.2){a.stuck=0;if(a.state==='wild'||a.state==='pen'){a.tx=a.x;a.tz=a.z;a.wait=rand(.5,1.5);}}
       a.g.rotation.y=ang===null?Math.atan2(dx,dz):ang;a.walk+=dt*sp*4;}
-    a.g.position.set(a.x,(onPier(a.x,a.z)?.99:onBridge(a.x,a.z)?bridgeY(a.x,a.z):Math.max(hgt(a.x,a.z),.0))+Math.abs(Math.sin(a.walk))*(d.shell?0:.06),a.z);
+    const dk=onDeck(a.x,a.z);a.g.position.set(a.x,(onPier(a.x,a.z)?.99:dk?deckY(dk,a.x,a.z):Math.max(hgt(a.x,a.z),.0))+Math.abs(Math.sin(a.walk))*(d.shell?0:.06),a.z);
     a.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(a.walk+(i%2?Math.PI:0))*.5*(sp>0?1:0));
     // 꼬리 흔들기 · 고개 끄덕임 (멈춰 있을 때도 살짝)
     {const U=a.g.userData,t=IS.t+a.x;if(U.tail)U.tail.rotation.y=Math.sin(t*(sp>0?9:2.5))*(sp>0?.35:.15);if(U.head){U.head.rotation.x=sp>0?Math.sin(a.walk*2)*.06:Math.sin(t*1.3)*.08-(Math.sin(t*.37)>.7?.25:0);U.head.rotation.y=0;}}
@@ -328,7 +328,10 @@ function updBugs(dt){
     if(IS.bugs.length<9&&ok.size)spawnBug();}
   for(const b of IS.bugs){const t=IS.t*b.sp+b.ph;
     if(b.flee>0){b.flee-=dt;b.cx+=Math.cos(b.ph)*dt*3;b.cz+=Math.sin(b.ph)*dt*3;}
-    const nx=b.cx+Math.sin(t)*b.rad,nz=b.cz+Math.cos(t*.8)*b.rad;const gh=Math.max(hgt(nx,nz),0);
+    let nx=b.cx+Math.sin(t)*b.rad,nz=b.cz+Math.cos(t*.8)*b.rad;
+    // 건물은 뚫고 지나가지 않고 벽을 따라 돌아가요
+    for(const o of IS.objs){if(o.kind!=='deco'||!o.alive||o.col<1)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),R=o.col+.45;if(d<R){const k=d>.01?R/d:1;nx=o.x+dx*k;nz=o.z+(d>.01?dz*k:R);if(Math.hypot(b.cx-o.x,b.cz-o.z)<R){b.cx=nx;b.cz=nz;}}}
+    const gh=Math.max(hgt(nx,nz),0);
     const hop=b.bug.kind==='hopper';const ny=hop?gh+.08+Math.max(0,Math.sin(t*3.2))*.7:gh+(b.bug.kind==='dragon'?1.5:b.bug.kind==='ladybug'?.6:1.0)+Math.sin(t*2.3)*.35+(b.flee>0?1:0);
     b.mesh.rotation.y=Math.atan2(nx-b.x,nz-b.z);b.x=nx;b.z=nz;b.y=ny;b.mesh.position.set(nx,ny,nz);
     const fl=Math.sin(IS.t*({dragon:60,beetle:45,bee:70,ladybug:50,stag:45,cicada:40}[b.bug.kind]||14)+b.ph);for(const w of b.mesh.userData.wings)w.rotation.z=w.userData.sd*fl*(b.bug.kind==='dragon'?.35:.9);}

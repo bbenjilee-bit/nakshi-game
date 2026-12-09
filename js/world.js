@@ -309,13 +309,14 @@ function makeTree(r,M,kind,fruit){
   const addFruit=(x,y,z,rad)=>{const f=new THREE.Mesh(new THREE.SphereGeometry(rad,10,8),M.fruit[fruit]);f.position.set(x,y,z);g.add(f);g.userData.fruits.push(f);};
   if(kind==='palm'){let y=0,x=0;for(let i=0;i<6;i++){const s=sh(new THREE.Mesh(new THREE.CylinderGeometry(.2-i*.015,.24-i*.015,.62,10),M.palmT));x+=.09*i*.4;s.position.set(x,y+.31,0);s.rotation.z=-.08*i;g.add(s);y+=.58;}
     for(let i=0;i<7;i++){const f=sh(new THREE.Mesh(new THREE.SphereGeometry(1,10,6),M.palmL));f.scale.set(.28,.06,1.3);const a=i/7*Math.PI*2;f.position.set(x+Math.cos(a)*1.0,y-.05,Math.sin(a)*1.0);f.rotation.y=-a+Math.PI/2;f.rotation.x=.35;g.add(f);}
-    for(let i=0;i<3;i++)addFruit(x+Math.cos(i*2.1)*.25,y-.25,Math.sin(i*2.1)*.25,.17);
+    for(let i=0;i<5;i++)addFruit(x+Math.cos(i*1.26)*.28,y-.25-(i%2)*.08,Math.sin(i*1.26)*.28,.17);
     g.userData.s=1;return g;}
   const tr=sh(new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,1.5,10),M.trunk));tr.position.y=.75;g.add(tr);
   if(kind==='cedar'){for(let i=0;i<3;i++){const c=sh(new THREE.Mesh(new THREE.ConeGeometry(1.5-i*.38,1.7,14),M.cedar));c.position.y=2.0+i*.9;g.add(c);}}
   else{const m=kind==='blossom'?M.blossom:M.leaf[Math.floor(r()*3)];const a=sh(new THREE.Mesh(new THREE.SphereGeometry(1.45,16,12),m));a.position.y=2.6;a.scale.y=.92;g.add(a);
     for(let i=0;i<5;i++){const b=sh(new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),m));const an=i/5*Math.PI*2;b.position.set(Math.cos(an)*1.1,2.25+(i%2)*.6,Math.sin(an)*1.1);g.add(b);}
-    if(fruit)for(let i=0;i<3;i++){const an=i*2.1+.4;addFruit(Math.cos(an)*1.4,2.2+Math.sin(i)*.4,Math.sin(an)*1.4,.18);}}
+    // 열매가 주렁주렁: 수관 둘레에 8개를 고르게
+    if(fruit)for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.3,y=1.95+(i%3)*.42,rr=Math.sqrt(Math.max(.4,2.3-(y-2.6)*(y-2.6)/.85))+.05;addFruit(Math.cos(an)*rr,y,Math.sin(an)*rr,.17);}}
   const s=.85+r()*.3;g.scale.setScalar(s);g.userData.s=s;return g;
 }
 function makeRock(r,M,ore){

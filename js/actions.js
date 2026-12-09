@@ -15,7 +15,6 @@ const RECIPES=[
   {id:'pick2',cat:'tool',name:'철곡괭이',desc:'바위를 한 번에 깨고 철광석이 잘 나와요.',need:{log:2,ore:4},pre:()=>S.tools.pick>=1,preTxt:'돌곡괭이 먼저',own:()=>S.tools.pick>=2,make:()=>S.tools.pick=2},
   {id:'net2',cat:'tool',name:'황금 잠자리채',desc:'멀리서도 놓치지 않고 잡아요.',need:{log:1,ore:2,shell:3},pre:()=>S.tools.net>=1,preTxt:'잠자리채 먼저',own:()=>S.tools.net>=2,make:()=>S.tools.net=2},
   ...BOBBERS.filter(b=>b.need).map(b=>({id:'b_'+b.id,cat:'bob',name:b.name,desc:b.desc,need:b.need,own:()=>S.bobbers.includes(b.id),make:()=>{S.bobbers.push(b.id);S.bobber=b.id;refreshGear();setTimeout(()=>toast(`${b.name}를 낚싯줄에 달았어요. 섬 화면의 “찌 바꾸기”로 바꿀 수 있어요.`),300);}})),
-  {id:'pen',cat:'etc',name:'동물 우리',desc:'집 옆에 우리를 세워요. 길들인 동물을 6마리까지 키워요.',need:{log:6,branch:8},own:()=>S.penBuilt,make:()=>{S.penBuilt=true;}},
   {id:'pocket',cat:'etc',name:'가방 넓히기',desc:'가방이 10칸 늘어나요. (최대 60칸 · 상점에서 골드로도 넓힐 수 있어요)',need:{fiber:10,shell:4},own:()=>S.pocketCap>=60,make:()=>{S.pocketCap+=10;ensurePocket();}},
   {id:'potion',cat:'etc',name:'회복약',desc:'괴물 전투에서 체력 +45. 여러 개 만들 수 있어요.',need:{herb:2,shell:1},repeat:true,make:()=>S.potions++}
 ];

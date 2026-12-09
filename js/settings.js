@@ -66,4 +66,8 @@ function importSave(){
   const ex=$('#mExport');if(ex)ex.onclick=exportSave;
   const im=$('#mImport');if(im)im.onclick=importSave;
   if(SAVE_NOTE)setTimeout(()=>toast(SAVE_NOTE),2500);
+  // 마을의 동물 우리가 없어졌어요: 우리에 있던 동물은 아쿠아리움 동물관으로 옮겨요
+  if(S.pen&&S.pen.length){S.museum=S.museum||{fish:{},bug:{},ani:{}};S.museum.ani=S.museum.ani||{};const n=S.pen.length;
+    for(const p of S.pen)S.museum.ani[p.id]=true;S.pen=[];S.penBuilt=false;save();setTimeout(()=>toast(`동물 우리에 있던 동물 ${n}마리를 아쿠아리움 동물관으로 옮겼어요 🐾`),3200);}
+  else if(S.penBuilt){S.penBuilt=false;save();}
 })();

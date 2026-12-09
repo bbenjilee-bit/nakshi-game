@@ -68,7 +68,7 @@ function waveH(x,z,t){return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+
 function waveAmp(x,z){const h=hgt(x,z);return islandR(x,z)<CUR.R?.02:.04+.24*sstep(-.3,-2.4,h);}
 const onBoat=(x,z)=>{if(!IS.boatOn)return false;const dx=x-IS.boatPos.x,dz=z-IS.boatPos.z,a=-(IS.boatYaw||0);return Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<1.05&&Math.abs(-dx*Math.sin(a)+dz*Math.cos(a))<2.6;};
 // 동물 우리 울타리: 사람도 동물도 지나갈 수 없어요. 문이 열려 있을 때만 앞쪽 가운데로 드나들어요.
-function fenceHit(x,z){if(typeof userFenceHit==='function'&&userFenceHit(x,z))return true;if(!CUR||!CUR.home||!S.penBuilt)return false;const P=PEN_POS,lx=x-P.x,lz=z-P.z,hw=P.w/2,hd=P.d/2,r=.32;
+function fenceHit(x,z){if(typeof userFenceHit==='function'&&userFenceHit(x,z))return true;if(!CUR||!CUR.home||!S.penBuilt||true)return false;const P=PEN_POS,lx=x-P.x,lz=z-P.z,hw=P.w/2,hd=P.d/2,r=.32;
   if(Math.abs(lx)>hw+1||Math.abs(lz)>hd+1)return false;
   const segs=[[-hw,-hd,hw,-hd],[-hw,-hd,-hw,hd],[hw,-hd,hw,hd],[-hw,hd,-.9,hd],[.9,hd,hw,hd]];if(!IS.gateOpen)segs.push([-.9,hd,.9,hd]);
   return segs.some(s=>segD(lx,lz,...s)<r);}
@@ -277,8 +277,9 @@ function buildHomeVillage(M,rnd){
   Object.assign(IS,{bench,site});
   IS.objs.push({kind:'bench',x:BENCH_POS.x,z:BENCH_POS.z,y:LAND,alive:true,col:1.4});
   IS.benchLabel=addLabel('작업대',BENCH_POS.x,LAND+2.2,BENCH_POS.z);IS.benchLabel.el.hidden=true;
-  // 동물 우리
-  const pen=wadd(new THREE.Group());const P=PEN_POS;
+  // 동물 우리는 없어졌어요 (길들인 동물은 아쿠아리움 동물관에 맡겨요)
+  IS.penMesh=new THREE.Group();IS.penSite=new THREE.Group();IS.penLabel={el:{hidden:true,textContent:''}};
+  if(false){const pen=wadd(new THREE.Group());const P=PEN_POS;
   const post=(x,z)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,6),M.wood2);p.position.set(x,.55,z);pen.add(p);};
   const rail=(x1,z1,x2,z2,y)=>{const len=Math.hypot(x2-x1,z2-z1);const r=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,len),M.wood);r.position.set((x1+x2)/2,y,(z1+z2)/2);r.rotation.y=Math.atan2(x2-x1,z2-z1);pen.add(r);};
   const hw=P.w/2,hd=P.d/2;
@@ -294,7 +295,7 @@ function buildHomeVillage(M,rnd){
     const lk=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),M.gold);lk.position.set(1.72,.65,.06);gate.add(lk);shadowAll(gate);IS.penGate=gate;IS.gateOpen=false;IS.gateA=0;}
   IS.objs.push({kind:'gate',x:P.x,z:P.z+hd+.35,y:LAND,alive:true});
   IS.objs.push({kind:'pen',x:P.x+2.1,z:P.z+hd+.9,y:LAND,alive:true});
-  IS.penLabel=addLabel('동물 우리',P.x,LAND+2,P.z);IS.penLabel.el.hidden=true;
+  IS.penLabel=addLabel('동물 우리',P.x,LAND+2,P.z);IS.penLabel.el.hidden=true;}
   // 주민
   spawnResidents();
 }

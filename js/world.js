@@ -176,6 +176,8 @@ function buildWorld(id){
   for(let i=0;i<wp.count;i++){const h=hgt(wp.getX(i),wp.getZ(i));wa.push(waveAmp(wp.getX(i),wp.getZ(i)));wh.push(islandR(wp.getX(i),wp.getZ(i))<CUR.R-1?-5:h);const c=shc.clone().lerp(dp,sstep(-.5,-2.4,h));if(h>-.4&&h<-.1)c.lerp(fo,.35);wc.push(c.r,c.g,c.b);}
   wg.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));wg.setAttribute('aAmp',new THREE.Float32BufferAttribute(wa,1));wg.setAttribute('aH',new THREE.Float32BufferAttribute(wh,1));
   IS.water=wadd(new THREE.Mesh(wg,waveMat(new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.9,shininess:90,specular:0x8fc8d0}))));IS.water.renderOrder=1;
+  // 먼바다: 섬 바다 밖으로도 끝없이 이어지는 깊은 바다 (배를 따라다녀요)
+  IS.ocean=wadd(new THREE.Mesh(new THREE.PlaneGeometry(1400,1400,80,80).rotateX(-Math.PI/2),lam(0x2f7894)));IS.ocean.position.y=-.14;
   if(CUR.cone){const lava=wadd(new THREE.Mesh(new THREE.CircleGeometry(CUR.cone.r*.14,20),M.lava));lava.rotation.x=-Math.PI/2;lava.position.set(CUR.cone.x,LAND+CUR.cone.h-1.05,CUR.cone.z);
     const smoke=wadd(new THREE.Group());for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1+i*.3,10,8),lam(0xbfb8b0,{transparent:true,opacity:.5}));s.position.set(Math.sin(i)*.6,i*1.4,Math.cos(i)*.6);smoke.add(s);}
     smoke.position.set(CUR.cone.x,LAND+CUR.cone.h+1,CUR.cone.z);IS.smoke=smoke;}else IS.smoke=null;

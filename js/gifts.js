@@ -40,6 +40,7 @@ function updGifts(dt){
       b.vy=Math.min(b.vy+dt*4,3.2);b.y-=b.vy*dt;if(b.land){b.x=lerp(b.x,b.land.x,Math.min(1,dt*3.5));b.z=lerp(b.z,b.land.z,Math.min(1,dt*3.5));}
       b.g.rotation.y+=dt*2;const gy=Math.max(hgt(b.x,b.z),0);b.g.position.set(b.x,Math.max(b.y,gy),b.z);
       if(b.y<=gy+.02){IS.sc.remove(b.g);IS.balloon=null;addPresent(b.x,b.z,b.col);}}}
+  updHomeMark();
   // 화면에 풍선 위치 표시 (화면 밖이면 가장자리에 화살표)
   {let m=$('#balloonMark');if(!m){m=document.createElement('div');m.id='balloonMark';m.className='lbl';$('#labels').appendChild(m);}
     const bb=IS.balloon;if(!bb||bb.popped||IS.mode==='interior'){m.style.display='none';}else{const s=toScreen(bb.x,bb.y+2.6,bb.z),r=$('#stageWrap').getBoundingClientRect();

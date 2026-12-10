@@ -297,7 +297,23 @@ const MONZONE={tropical:['spiny','volt','piranha'],volcano:['angler','megalodon'
 
 /* ================= 소리 ================= */
 let AC=null;
-function sfx(kind){
+// 첫 클릭/키 입력 때 소리를 켜 둬요 (브라우저 정책)
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{try{if(!S.sound)return;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}},{passive:true}));
+/* 파도 소리: 끊김 없이 반복되는 잡음을 낮은 음으로 걸러서, 밀려왔다 빠지는 너울처럼 크기와 음색을 바꿔요.
+   바닷가에 가까울수록 크고, 섬 안쪽으로 들어가면 작아지고, 건물 안에서는 아주 작게 들려요. */
+let WAVE=null,waveT=0;
+function updWaves(dt,P,inside){
+  if(!AC||AC.state!=='running'){return;}
+  if(!WAVE){try{const len=4,b=AC.createBuffer(2,AC.sampleRate*len,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=.4;f.frequency.value=500;
+    const f2=AC.createBiquadFilter();f2.type='lowpass';f2.frequency.value=2400;const g=AC.createGain();g.gain.value=0;s.connect(f).connect(f2).connect(g).connect(AC.destination);s.start();WAVE={s,f,g};}catch(e){return;}}
+  waveT+=dt;let vol=0;
+  if(S.sound&&P){if(inside)vol=.012;else{const d=Math.abs(islandR(P.x,P.z)-CUR.R);vol=IS.sailing?.09+.05*(1-sstep(10,60,d)):.17*(1-sstep(5,45,d))+.015;}}
+  // 두 개의 느린 너울이 겹쳐서 매번 조금씩 다른 파도가 쳐요
+  const a=Math.pow(.5+.5*Math.sin(waveT*.85),2.2),b=Math.pow(.5+.5*Math.sin(waveT*.53+1.7),3),sw=.35+.65*Math.max(a,b*.9);
+  const now=AC.currentTime;WAVE.g.gain.setTargetAtTime(vol*sw,now,.12);WAVE.f.frequency.setTargetAtTime(260+900*sw*sw,now,.15);}
+
+function sfx(kind,o={}){
   if(!S.sound)return;
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -340,6 +356,14 @@ function sfx(kind){
         g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.32,t+dur*.42);g.gain.exponentialRampToValueAtTime(.001,t+dur);
         s.connect(f).connect(g).connect(AC.destination);s.start(t);tone(700,1100,.35,'sine',.03,dur*.3);break;}
       case 'craft':[523,659,784].forEach((f,i)=>tone(f,f,.12,'square',.06,i*.07));noise(.1,.2,2000);break;
+      case 'step':{// 발소리: 바닥 재질마다 달라요 (뛰면 조금 더 크게)
+        const v=(o.run?1.45:1)*(.85+Math.random()*.3),f=1+(Math.random()-.5)*.25;
+        if(o.s==='wood'){tone(190*f,120*f,.06,'triangle',.05*v);noise(.05,.06*v,1100*f);}
+        else if(o.s==='floor'){tone(260*f,170*f,.04,'sine',.035*v);noise(.035,.05*v,2600*f);}
+        else if(o.s==='sand'){noise(.11,.07*v,1700*f);}
+        else if(o.s==='snow'){noise(.13,.06*v,2400*f);tone(120,90,.05,'sine',.02*v);}
+        else{noise(.08,.065*v,750*f);}// 풀 · 흙
+        break;}
       case 'heal':[523,784].forEach((f,i)=>tone(f,f*1.5,.2,'sine',.09,i*.1));break;
     }
   }catch(e){}

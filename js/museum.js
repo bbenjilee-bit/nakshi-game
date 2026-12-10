@@ -26,7 +26,7 @@ function addAquaBuilding(M){
     const wv=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),lam(0xf6c445));wv.position.set(sx+.3,1.6,2.58);g.add(wv);}
   const sign=makeSign('아쿠아리움',2.6,.55,'#eaf6fc','#2a6ab0');sign.position.set(0,2.75,2.6);g.add(sign);
   shadowAll(g,true);g.position.set(P.x,LAND,P.z);const ry=Math.atan2(-P.x,-P.z);g.rotation.y=ry;IS.aquaRy=ry;
-  IS.objs.push({kind:'deco',x:P.x,z:P.z,col:3.6,alive:true});
+  IS.objs.push({kind:'deco',x:P.x,z:P.z,col:2.7,box:{hw:4,hd:2.8,ry},alive:true});// 네모난 건물 모양 그대로 막아요
   IS.objs.push({kind:'aquadoor',x:P.x+Math.sin(ry)*3.6,z:P.z+Math.cos(ry)*3.6,y:LAND,alive:true});
 }
 /* ---------- 안 ---------- */
@@ -67,6 +67,7 @@ function buildMuRoom(r){
     add(new THREE.BoxGeometry(3.2,1.05,.8),L(0x3a6a9a),0,.52,-half+3.4);add(new THREE.BoxGeometry(3.4,.08,1),L(0xf6f2ea),0,1.08,-half+3.4);
     const cur=makePlayer(IS.M,{npc:true,style:'long',shirt:0x2a6ab0,hair:0xd8d0c0,pants:0x3a3a4a});cur.g.position.set(0,0,-half+2.5);sc.add(cur.g);
     IS.isolids.push({x:0,z:-half+3.4,hw:1.75,hd:.55});
+    muWallTank(sc,0,-half,6.6,3.1,1.0,muPickFish(FISH.filter(f=>!FRESH.includes(f.loc)&&!BIGF(f)),7),null,0x2a8ac0);// 뒤쪽 벽 대형 수조
     IS.iobjs.push({kind:'mudesk',x:0,z:-half+4.3,alive:true},{kind:'muexit',x:0,z:half-.4,alive:true},{kind:'mutank',x:half-1.2,z:half-2.2,alive:true});
     const tk=makeTank(sc,half-1.2,half-2.2,1.4,0x4ab0c8);tk.rotation.y=-Math.PI/2;IS.isolids.push({x:half-1.2,z:half-2.2,hw:.7,hd:.8});
     // 로비 가운데 둥근 환영 수조: 기증한 바다 물고기 몇 마리가 빙글빙글
@@ -254,6 +255,31 @@ function exitMuseum(){
     const o=IS.objs.find(o=>o.kind==='aquadoor'),ry=IS.aquaRy;IS.pl.g.position.set(o.x+Math.sin(ry)*.6,LAND,o.z+Math.cos(ry)*.6);IS.pl.g.rotation.y=ry;$('#labels').style.visibility='';
     if(IS.needRebuild){IS.needRebuild=false;rebuildKeep();}},400);
 }
+// 벽면 대형 수조: 벽에 붙어 있는 커다란 수조 (물고기 떼 + 기증한 물고기 몇 마리)
+function muWallTank(sc,x,zb,W,H,D,fish,label,wcol){const g=new THREE.Group();g.position.set(x,0,zb+D/2);sc.add(g);const A=IS.muAnim,r=mulberry(Math.round(W*31+zb*7));
+  const wc=new THREE.Color(wcol||0x2a8ac0),fr=muLm(0x2a2e36);
+  muMesh(new THREE.BoxGeometry(W+.3,.32,D+.12),fr,0,.16,0,g);muMesh(new THREE.BoxGeometry(W+.3,.22,D+.12),fr,0,H+.11,0,g);
+  for(const sx of[-1,1])muMesh(new THREE.BoxGeometry(.16,H,D+.12),fr,sx*(W/2+.07),H/2,0,g);
+  muMesh(new THREE.BoxGeometry(W,H-.32,.05),new THREE.MeshBasicMaterial({color:wc.clone().multiplyScalar(.42)}),0,.32+(H-.32)/2,-D/2+.03,g);
+  muMesh(new THREE.BoxGeometry(W,.12,D),muLm(0xe8d8b0),0,.38,0,g);
+  for(let i=0;i<Math.round(W*.9);i++){const k=muMesh(new THREE.DodecahedronGeometry(.18+r()*.28,0),muLm(r()<.5?0x7a7a74:0x8a8478),-W/2+.4+r()*(W-.8),.45,-D/2+.2+r()*D*.5,g);k.rotation.set(r()*3,r()*3,0);}
+  for(let i=0;i<Math.round(W*1.4);i++){const h=.8+r()*(H-1.4),c=new THREE.Group();c.position.set(-W/2+.2+r()*(W-.4),.44,-D/2+.12+r()*.3);g.add(c);muMesh(new THREE.BoxGeometry(.12,h,.02),muLm(r()<.5?0x5a8a3a:0x6a7a34),0,h/2,0,c);A.push({k:'sway',o:c,ph:r()*6});}
+  const cs=[0xf08a8a,0xf0a050,0xb08ad0,0xf4d06a];for(let i=0;i<Math.round(W);i++){const x2=-W/2+.3+r()*(W-.6),h=.3+r()*.5;if(i%2)muMesh(new THREE.SphereGeometry(.14+r()*.1,8,6),muLm(cs[i%4]),x2,.5,-D/2+.2+r()*.4,g);else muMesh(new THREE.ConeGeometry(.08,h,5),muLm(cs[i%4]),x2,.44+h/2,-D/2+.2+r()*.3,g);}
+  for(let i=0;i<Math.max(3,Math.round(W/1.6));i++){const ray=muMesh(new THREE.PlaneGeometry(.6,H-.4),new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),-W/2+.6+i*(W-1.2)/Math.max(1,Math.round(W/1.6)-1),.3+(H-.3)/2,-D/2+.1,g);ray.rotation.z=.22;A.push({k:'ray',o:ray,ph:i});}
+  for(let i=0;i<Math.round(W*1.2);i++){const b=muMesh(new THREE.SphereGeometry(.035,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}),-W/2+.3+r()*(W-.6),.5,-D/2+.15+r()*(D-.3),g);A.push({k:'bubw',o:b,ph:r(),y0:.5,h:H-.75});}
+  // 작은 물고기 떼
+  const sch=new THREE.Group();sch.position.set(0,H*.55,0);g.add(sch);const sm=new THREE.MeshLambertMaterial({color:0xd8e8f0,emissive:0x203040});
+  for(let i=0;i<Math.round(W*4);i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.045,.2,4),sm);f.rotation.z=Math.PI/2;f.position.set((r()-.5)*Math.min(3,W*.4),(r()-.5)*.8,(r()-.5)*(D-.4));sch.add(f);}
+  A.push({k:'schoolw',o:sch,W:W/2-Math.min(1.6,W*.22),y:H*.55,ph:r()*6});
+  for(const f of fish)muSwimmer(g,muMakeFish(f.sp,f.cm,Math.min(1.25,W*.3),.6),{hw:W/2-.05,hd:D/2-.05,y0:.46,y1:H-.08});
+  const water=muMesh(new THREE.BoxGeometry(W,H-.32,D),new THREE.MeshPhongMaterial({color:wc,emissive:wc.clone().multiplyScalar(.3),transparent:true,opacity:.3,shininess:120,specular:0xffffff,depthWrite:false}),0,.32+(H-.32)/2,0,g);water.renderOrder=2;
+  muMesh(new THREE.BoxGeometry(W*.94,.03,.08),new THREE.MeshBasicMaterial({color:0xfff6dc}),0,H-.04,D/2-.12,g);
+  if(label){const sg=makeSign(label,Math.min(W*.5,2.6),.36,'#ffffff','#2a6ab0');sg.position.set(x,H+.42,zb+D+.02);sc.add(sg);}
+  IS.isolids.push({x,z:zb+D/2,hw:W/2+.2,hd:D/2+.1});
+  IS.iobjs.push({kind:'exhibit',fish:fish.map(f=>f.sp.id),wall:true,x,z:zb+D+.6,alive:true});
+  return g;}
+// 기증한 물고기 중에서 무작위로 몇 마리 (대형 수조에도 함께 살아요)
+function muPickFish(list,n){const m=museum(),a=list.filter(f=>m.fish[f.id]).slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n).map(f=>({sp:f,cm:m.fish[f.id]}));}
 // 괴물 수조 하나: 쓰러뜨려 건진 괴물이 큰 수조 안에서 헤엄쳐요
 function muMonTank(sc,x,cz,W,D,mons,label,maxL){const g=new THREE.Group();g.position.set(x,0,cz);sc.add(g);
   const wc=new THREE.Color(0x2a2a5a),rk=mulberry(Math.round(x*7+cz*13));
@@ -345,6 +371,8 @@ function updMuseum(dt){
   for(const a of IS.muAnim||[]){if(a.k==='swim')muSwimUpd(a,Math.min(dt,.05),t);
     else if(a.k==='fish'){a.f.position.x=Math.sin(t*.7+a.ph)*a.w;a.f.rotation.y=Math.cos(t*.7+a.ph)>0?0:Math.PI;a.f.position.y=Math.sin(t*1.3+a.ph)*.08;}
     else if(a.k==='bug'){a.o.position.y=1.35+Math.sin(t*2+a.ph)*.12;a.o.rotation.y=t*.6+a.ph;for(const w of a.f.userData.wings||[])w.rotation.z=w.userData.sd*Math.sin(t*12+a.ph)*.7;}
+    else if(a.k==='bubw'){const u=(t*.32+a.ph)%1;a.o.position.y=a.y0+u*a.h;a.o.material.opacity=.6*(1-u);}
+    else if(a.k==='schoolw'){const q=t*.18+a.ph;a.o.position.x=Math.sin(q)*a.W;a.o.rotation.y=Math.cos(q)>0?Math.PI:0;a.o.position.y=a.y+Math.sin(t*.6+a.ph)*.3;a.o.children.forEach((f,i)=>{f.position.y+=Math.sin(t*3+i)*.002;});}
     else if(a.k==='bub'){const u=(t*.45+a.ph)%1;a.o.position.y=.9+u*1.25;a.o.material.opacity=.6*(1-u);}
     else if(a.k==='sway')a.o.rotation.z=Math.sin(t*1.2+a.ph)*.14;
     else if(a.k==='twinkle')a.o.material.color.setScalar(.5+.5*Math.sin(t*2+a.ph));
@@ -378,7 +406,7 @@ function openDonate(){
 }
 function showExhibit(o){
   const m=museum();
-  if(o.fish){const fs=o.fish.map(id=>FISHBY[id]);openModal(`<h2>${fs.length>1?'작은 물고기 수조':fs[0].name}</h2>${fs.map(f=>`<p><b>${f.name}</b> · ${m.fish[f.id]} cm · ${f.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
+  if(o.fish){const fs=o.fish.map(id=>FISHBY[id]);openModal(`<h2>${o.wall?'🌊 대형 수조':fs.length>1?'작은 물고기 수조':fs[0].name}</h2>${o.wall?`<p class="hint">벽 전체가 수조예요. 작은 물고기 떼와 함께 ${fs.length?'기증한 물고기들이 헤엄쳐요':'물고기를 기증하면 이곳에도 함께 헤엄쳐요'}.</p>`:''}${fs.map(f=>`<p><b>${f.name}</b> · ${m.fish[f.id]} cm · ${f.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.mon){const ms=o.mon.map(id=>MONSTERS.find(x=>x.id===id));openModal(`<h2>🐙 ${ms.length>1?'괴물 수조':ms[0].name}</h2><p class="hint">낚시로 쓰러뜨려 건진 괴물들이에요. 유리가 아주 두꺼우니 안심하세요.</p>${ms.map(x=>`<p><b>${x.name}</b> · ${x.size} cm · ${x.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.bug){const b=BUGBY[o.bug];openModal(`<h2>${b.name}</h2><p>${m.bug[b.id]>1?`${m.bug[b.id]} cm · `:''}${b.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else{const a=ANIMALS[o.ani];openModal(`<h2>${a.name}</h2><p>${a.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}

@@ -9,6 +9,7 @@ function setSit(on){if(on&&(F.mode!=='idle'||B||IS.sailing||IS.ride||animBusy())
 function updIsland(dt){
   if(!IS.ready)return;
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
+  updWaves(dt,P,inside);
   if(!B&&$('#modal').hidden&&!CU.open)advanceClock(dt);
   $('#clock').textContent=clockText();
   const canMove=!IS.doorAnim&&!IS.ride&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
@@ -24,6 +25,8 @@ function updIsland(dt){
     const list=inside?IS.iobjs:IS.objs;
     const okm=(x,z)=>walkable(x,z)&&stepOK(P.x,P.z,x,z)||escapeOK(P.x,P.z,x,z);// 절벽은 비탈길로만
     if(!inside&&!okm(nx,nz)){if(okm(nx,P.z))nz=P.z;else if(okm(P.x,nz))nx=P.x;else{nx=P.x;nz=P.z;}}
+    for(const o of list){if(!o.box||!o.alive)continue;const b=o.box,c=Math.cos(b.ry),sn=Math.sin(b.ry),wx=nx-o.x,wz=nz-o.z;let lx=wx*c-wz*sn,lz=wx*sn+wz*c;const hw=b.hw+.35,hd=b.hd+.35;// 네모난 건물
+      if(Math.abs(lx)<hw&&Math.abs(lz)<hd){if(hw-Math.abs(lx)<hd-Math.abs(lz))lx=Math.sign(lx||1)*hw;else lz=Math.sign(lz||1)*hd;nx=o.x+lx*c+lz*sn;nz=o.z-lx*sn+lz*c;}}
     for(const o of list){if(!o.col||!o.alive)continue;if(o.kind==='bench'&&!S.bench)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),rr=o.col+.4;if(d<rr&&d>0){nx=o.x+dx/d*rr;nz=o.z+dz/d*rr;}}
     if(inside&&IS.isolids&&IS.isolids.length){const hit=(x,z)=>IS.isolids.some(b=>Math.abs(x-b.x)<b.hw+.35&&Math.abs(z-b.z)<b.hd+.35);// 책상 · 진열대는 뚫고 못 지나가요
       // 이미 가구에 끼어 있으면 어느 쪽으로든 빠져나갈 수 있어요
@@ -31,6 +34,13 @@ function updIsland(dt){
     if(inside||okm(nx,nz)){P.x=nx;P.z=nz;}
     const ty=Math.atan2(mx,mz);let d=ty-pl.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));pl.g.rotation.y+=d*Math.min(1,dt*12);
     IS.walk+=dt*11*mag;
+    // 발소리: 다리가 땅에 닿을 때마다
+    const ph=Math.floor(IS.walk/Math.PI);if(ph!==IS.stepPh){IS.stepPh=ph;if(mag>.3&&!IS.sailing){let su='grass';
+      if(inside)su=IS.inMuseum||IS.inHotel||IS.inHall||IS.inShop?'floor':'wood';
+      else if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z)||(typeof onDeck==='function'&&onDeck(P.x,P.z)))su='wood';
+      else if(CUR.id==='ice'||seasonKey()==='wi')su='snow';
+      else if(hgt(P.x,P.z)<LAND-.05)su='sand';
+      sfx('step',{s:su,run:mi.run});}}
   }else IS.walk*=.85;
   if(IS.ride&&!inside)updRide(dt);
   if(!inside&&!IS.ride){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}

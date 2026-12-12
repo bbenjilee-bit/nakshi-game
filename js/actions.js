@@ -58,6 +58,7 @@ function bindIslandInput(){
       if(B.turn==='player'){const map={Digit1:'attack',Digit2:'bind',Digit3:'defend',Digit4:'potion',Digit5:'flee'};if(map[k])act(map[k]);}return;}
     if(k==='KeyG'&&!e.repeat&&F.mode==='idle'&&IS.mode!=='interior'){endPlace();setBuild(IS.build?null:'up');return;}
     if(IS.place&&k==='KeyR'&&!e.repeat){rotatePlace();return;}
+    if(IS.place&&k==='KeyT'&&!e.repeat){cycleFence();return;}
     if(k==='Escape'&&(IS.place||IS.build)){endPlace();setBuild(null);return;}
     if(k==='KeyZ'&&!e.repeat&&F.mode==='idle'){setSit(!IS.sit);return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
@@ -80,7 +81,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={aquadoor:2.6,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={xmastree:3.2,aquadoor:2.6,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -88,7 +89,7 @@ function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','pen','vehicle'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','pen','vehicle','xmastree'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
@@ -129,6 +130,7 @@ function eInfo(o){
     case'gate':return{t:IS.gateOpen?'울타리 문 닫기':'울타리 문 열기',ok:true};
     case'snow':return{t:invCount('snowball')>=3?'눈사람 만들기 ☃️ (눈덩이 3개)':`눈 뭉치기 (눈덩이 ${invCount('snowball')}/3)`,ok:true};
     case'snowman':return{t:'눈사람',ok:true};
+    case'xmastree':return{t:'🎄 크리스마스 트리',ok:true};
     case'shopexit':return{t:'밖으로 나가기',ok:true};
     case'clerk':return{t:'점원과 이야기 · 장비 사기',ok:true};
     case'gearshelf':return{t:'진열대 보기 · 장비',ok:true};
@@ -209,6 +211,7 @@ function interact(){
     case'present':openPresent(o);break;
     case'gate':toggleGate();break;
     case'snow':snowAction();break;
+    case'xmastree':xmTreeAct();break;
     case'snowman':{const L=['눈사람이 방긋 웃고 있어요.','차가운 코가 반짝여요.','눈사람에게 인사했어요!'];toast(L[Math.floor(Math.random()*L.length)]);break;}
     case'shopexit':exitShop();break;
     case'clerk':case'gearshelf':openShopModal('gear');break;

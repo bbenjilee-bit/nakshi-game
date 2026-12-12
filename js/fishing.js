@@ -34,7 +34,7 @@ function endFishing(){
 }
 function fishPress(){
   if(F.mode==='wait'){if(F.sh&&F.sh.phase==='nibble'){toast('너무 일찍 당겼어요. 찌가 쑥 가라앉을 때 당겨요!');}else toast('줄을 거뒀다');endFishing();}
-  else if(F.mode==='bite'){F.mode='reel';F.P=34;F.Tn=8;F.thrash=true;F.phaseT=.6;sfx('hit');splash3(F.bob.x,F.bob.z,12,F.catch.monster);$('#reel').hidden=false;
+  else if(F.mode==='bite'){F.mode='reel';F.P=26;F.Tn=12;F.thrash=true;F.phaseT=.7;F.rk=0;F.wasHold=false;sfx('hit');vib([70,40,90]);splash3(F.bob.x,F.bob.z,12,F.catch.monster);$('#reel').hidden=false;
     if(F.catch.monster){toast('…?! 엄청난 힘이다. 뭔가 이상하다!');shakeCam(.4);}updateUseBtn();}
 }
 function updFishing(dt){
@@ -50,14 +50,18 @@ function updFishing(dt){
   else if(F.mode==='wait'){const s=F.sh;
     if(s.phase==='approach'){s.wait-=dt;if(s.wait<=0){const dx=F.to.x-s.x,dz=F.to.z-s.z,d=Math.hypot(dx,dz);const tgt=.25+s.size*.5;if(d>tgt){const spd=1.3/bobberFx().wait;s.x+=dx/d*spd*dt;s.z+=dz/d*spd*dt;}else{s.phase='nibble';s.wait=rand(.6,1.2);}}}
     else if(s.phase==='nibble'){s.wait-=dt;if(s.wait<=0){s.bump=1;F.dip=.5;sfx('nibble');ripple(F.to.x,F.to.z);s.n--;s.wait=rand(.8,1.6);
-      if(s.n<=0){F.mode='bite';F.bite=(F.catch.monster?1.2:1.6)+bobberFx().win;F.dip=1;sfx('bite');splash3(F.to.x,F.to.z,16,F.catch.monster);updateUseBtn();}}}
+      if(s.n<=0){F.mode='bite';F.bite=(F.catch.monster?1.0:1.25)+bobberFx().win;F.dip=1;sfx('bite');vib([50,40,50]);splash3(F.to.x,F.to.z,16,F.catch.monster);updateUseBtn();}}}
     s.bump=Math.max(0,s.bump-dt*3);}
   else if(F.mode==='bite'){F.bite-=dt;F.dip=1;if(F.bite<=0){toast('미끼만 먹고 도망갔다… 찌가 쑥 가라앉으면 바로 눌러요!');endFishing();return;}}
   else if(F.mode==='reel'){const c=F.catch,rod=RODS[S.rod];
-    F.phaseT-=dt;if(F.phaseT<=0){F.thrash=!F.thrash;F.phaseT=F.thrash?rand(.6,1.3)*(c.monster?1.25:1):rand(1.1,2.4)/Math.max(.8,c.str*.75);if(F.thrash)splash3(F.bob.x,F.bob.z,8,c.monster);}
-    // 쉬운 손맛: 감는 속도는 빠르게, 장력은 천천히 오르고 빨리 풀려요
-    const pull=c.str*(F.thrash?1.55:.45);
-    if(IS.hold){F.P+=(28*rod.reel-pull*5)*dt;F.Tn+=(11+pull*22)/rod.tough*dt;}else{F.Tn-=60*dt;F.P-=pull*4.5*dt;}
+    F.phaseT-=dt;if(F.phaseT<=0){F.thrash=!F.thrash;F.phaseT=F.thrash?rand(.7,1.5)*(c.monster?1.25:1):rand(.75,1.9)/Math.max(.8,c.str*.8);if(F.thrash){splash3(F.bob.x,F.bob.z,8,c.monster);sfx('thrash');vib(c.monster?[120,50,120]:90);}}
+    // 손맛: 날뛸 때 감으면 장력이 빠르게 올라요. 손을 떼도 장력은 천천히 풀리고, 그동안 물고기가 줄을 끌고 가요
+    const pull=c.str*(F.thrash?1.75:.5);
+    if(IS.hold){F.P+=(25*rod.reel-pull*5.2)*dt;F.Tn+=(13.5+pull*30)/rod.tough*dt;}else{F.Tn-=47*dt;F.P-=pull*4.8*dt;}
+    // 소리 · 진동: 감을 때 릴 딸깍, 손을 떼면 줄 풀리는 소리, 날뛰는 동안 줄이 끌려 나가는 드랙 소리
+    if(F.wasHold&&!IS.hold){sfx('slack');vib(15);}if(!F.wasHold&&IS.hold)sfx('reelOn');F.wasHold=IS.hold;
+    F.rk-=dt;if(F.rk<=0){if(IS.hold){sfx('reel',{tn:F.Tn});F.rk=.075;if(F.thrash)vib(22);if(F.Tn>78){sfx('strain');vib(35);F.rk=.12;}}
+      else if(F.thrash){sfx('drag');F.rk=.09;}else F.rk=.1;}
     F.Tn=Math.max(0,F.Tn);
     const u=clamp(F.P/100,0,1),near={x:P.x+Math.sin(IS.pl.g.rotation.y)*1.6,z:P.z+Math.cos(IS.pl.g.rotation.y)*1.6};
     F.bob.x=lerp(F.to.x,near.x,u*.8)+(F.thrash?Math.sin(F.t*23)*.18:0);F.bob.z=lerp(F.to.z,near.z,u*.8)+(F.thrash?Math.cos(F.t*19)*.18:0);F.bob.y=-.08;
@@ -66,13 +70,13 @@ function updFishing(dt){
     if(Math.random()<dt*2)ripple(F.bob.x,F.bob.z);
     const rm=$('#reelMsg');rm.textContent=c.monster?(F.thrash?'정체불명의 괴력! 손을 떼요!':'잠시 힘이 빠졌다… 지금 감아요!'):(F.thrash?'날뛴다! 손을 떼서 버텨요':'잠잠하다. 지금 꾹 눌러 감아요!');rm.className=F.thrash?'bad':'good';
     $('#reelP').style.width=`${u*100}%`;$('#reelT').style.width=`${clamp(F.Tn,0,100)}%`;$('#reelTbar').classList.toggle('warn',F.Tn>75);
-    if(F.Tn>=100){sfx('snap');toast('줄이 끊어졌다! 날뛸 때는 손을 떼서 장력을 낮춰요.');splash3(F.bob.x,F.bob.z,14);shakeCam(.25);endFishing();return;}
+    if(F.Tn>=100){sfx('snap');vib([220,60,140]);toast('줄이 끊어졌다! 날뛸 때는 손을 떼서 장력을 낮춰요.');splash3(F.bob.x,F.bob.z,14);shakeCam(.25);endFishing();return;}
     if(F.P<=0){toast(c.monster?'거대한 그림자가 사라졌다…':josa(c.sp.name,'이','가')+' 도망쳤다…');endFishing();return;}
     if(F.P>=100){$('#reel').hidden=true;F.t=0;IS.shadow.visible=false;IS.line.visible=false;IS.bob.visible=false;
       if(c.monster){F.mode='encounter';sfx('monster');shakeCam(1.2);$('#vignette').classList.add('on');splash3(F.bob.x,F.bob.z,46,true,1.6);
         const MP=buildMonster(c.m);curveAll(MP.g);const dx=F.bob.x-P.x,dz=F.bob.z-P.z,dl=Math.hypot(dx,dz)||1,md=c.m.kind==='kraken'?9:c.m.kind==='shark'?11:9.5;const mx=P.x+dx/dl*md,mz=P.z+dz/dl*md;MP.g.position.set(mx,-5,mz);IS.sc.add(MP.g);F.mon=MP;F.monPos={x:mx,z:mz};
         banner(`괴물이 나타났다!<small>${c.m.name}</small>`,'danger',2000);}
-      else{F.mode='landed';sfx('catch');banner(`${josa(c.sp.name,'을','를')} 잡았다!`,'',1800);splash3(F.bob.x,F.bob.z,20,false,1.2);const fm=buildFish(c.sp,c.cm);curveAll(fm);fm.position.set(F.bob.x,0,F.bob.z);IS.sc.add(fm);F.fishMesh=fm;F.from={x:F.bob.x,z:F.bob.z};}
+      else{F.mode='landed';sfx('catch');vib([40,30,40,30,140]);banner(`${josa(c.sp.name,'을','를')} 잡았다!`,'',1800);splash3(F.bob.x,F.bob.z,20,false,1.2);const fm=buildFish(c.sp,c.cm);curveAll(fm);fm.position.set(F.bob.x,0,F.bob.z);IS.sc.add(fm);F.fishMesh=fm;F.from={x:F.bob.x,z:F.bob.z};}
       updateUseBtn();}}
   else if(F.mode==='landed'){const u=clamp(F.t/.7,0,1),fm=F.fishMesh;const H=new THREE.Vector3();IS.pl.held.getWorldPosition(H);
     fm.position.set(lerp(F.from.x,H.x,u),lerp(0,H.y,u)+Math.sin(u*Math.PI)*2.5,lerp(F.from.z,H.z,u));fm.rotation.x+=dt*14;

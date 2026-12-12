@@ -96,7 +96,7 @@ function openHall(){
       <div class="rcp"><h3>🌉 다리 놓기</h3><p>물길이나 강을 건너는 나무다리예요.</p><button class="btn" id="hBridge" ${S.gold<PRICE.bridge?'disabled':''}>${fmt(PRICE.bridge)} G</button></div>
       <div class="rcp"><h3>⛰ 비탈길 놓기</h3><p>한 단 높은 절벽으로 걸어 올라가는 길이에요.</p><button class="btn" id="hRamp" ${S.gold<PRICE.ramp?'disabled':''}>${fmt(PRICE.ramp)} G</button></div>
       <div class="rcp"><h3>🏨 호텔 ${S.hotel?'(지었어요)':'짓기'}</h3><p>${S.hotel?`객실 ${S.hotel.rooms.length}개 · ${hotelFloors()}층이에요. 프런트에서 객실을 늘려요.`:'로비와 객실을 꾸미면 손님이 묵고 숙박비를 벌어요.'}</p><button class="btn" id="hHotel" ${S.hotel||S.gold<HOTEL_BUILD?'disabled':''}>${S.hotel?'운영 중':`${fmt(HOTEL_BUILD)} G`}</button></div>
-      <div class="rcp"><h3>🪵 울타리 세우기</h3><p>한 칸(2m)씩 이어서 세워요. 주민이나 동물을 가둘 수도 있어요.</p><button class="btn" id="hFence" ${S.gold<FENCE_PRICE?'disabled':''}>한 칸 ${FENCE_PRICE} G</button></div>
+      <div class="rcp"><h3>🪵 울타리 세우기</h3><p>한 칸(2m)씩 이어서 세워요. 나무 · 하얀 울타리 · 생울타리 · 돌담 · 철제 · 나무 문 중에서 골라요. 공사 도구(삽)에서도 바로 세울 수 있어요.</p><button class="btn" id="hFence" ${S.gold<FENCE_PRICE?'disabled':''}>한 칸 ${FENCE_PRICE} G</button></div>
       <div class="rcp"><h3>🧹 다리 · 비탈길 · 울타리 철거</h3><p>놓은 것을 없애고 절반을 돌려받아요.</p><button class="btn" id="hRemove" ${(L.bridges.length+L.ramps.length+(L.fences||[]).length)?'':'disabled'}>철거하기</button></div>
     </div>
     <h3 style="margin:6px 0 0">🏠 건물 옮기기 · ${fmt(PRICE.move)} G</h3>
@@ -107,7 +107,7 @@ function openHall(){
   $('#hBridge').onclick=()=>hallGo(()=>startPlace({type:'bridge',rot:0}));
   $('#hRamp').onclick=()=>hallGo(()=>startPlace({type:'ramp',dir:0}));
   $('#hHotel').onclick=()=>{if(S.hotel||S.gold<HOTEL_BUILD)return;S.gold-=HOTEL_BUILD;buildHotel();save();updHud();sfx('win');IS.needRebuild=true;hallGo(()=>{rebuildKeep();banner('🏨 호텔이 문을 열었어요!','',2200);toast('호텔은 마을 서북쪽에 있어요. 시청에서 위치를 옮길 수도 있어요.');});};
-  $('#hFence').onclick=()=>hallGo(()=>startPlace({type:'fence',rot:0}));
+  $('#hFence').onclick=()=>hallGo(()=>startPlace({type:'fence',rot:0,st:S.fenceSt||'wood'}));
   $('#hRemove').onclick=()=>hallGo(()=>startPlace({type:'remove'}));
   $('#mClose').onclick=closeModal;
   $('#mcard').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>hallGo(()=>startPlace({type:'building',id:b.dataset.mv,rot:0})));
@@ -118,13 +118,15 @@ function startPlace(p){
   endPlace(true);setBuild(null);IS.place=p;
   const mat=new THREE.MeshBasicMaterial({color:0x3aa86a,transparent:true,opacity:.38,depthWrite:false});curveMat(mat);
   let geo;if(p.type==='building'){const r=BLD_INFO()[p.id].r;geo=new THREE.CylinderGeometry(r,r,.25,28);}
-  else if(p.type==='bridge')geo=new THREE.BoxGeometry(2.8,.3,10.8);else if(p.type==='ramp')geo=new THREE.BoxGeometry(TILE_W,.3,TILE_W);else if(p.type==='fence')geo=new THREE.BoxGeometry(FENCE_LEN,.9,.2);else geo=new THREE.CylinderGeometry(1.2,1.2,.3,20);
+  else if(p.type==='bridge')geo=new THREE.BoxGeometry(2.8,.3,10.8);else if(p.type==='ramp')geo=new THREE.BoxGeometry(TILE_W,.3,TILE_W);else if(p.type==='fence')geo=new THREE.BoxGeometry(FENCE_LEN,.9,.3);else geo=new THREE.CylinderGeometry(1.2,1.2,.3,20);
   IS.ghost=new THREE.Mesh(geo,mat);IS.ghost.renderOrder=5;IS.sc.add(IS.ghost);
   if(p.type==='ramp'){const ar=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,4),new THREE.MeshBasicMaterial({color:0xffffff}));curveMat(ar.material);ar.rotation.x=Math.PI/2;ar.position.set(0,.3,.4);IS.ghost.add(ar);}
-  $('#placeBar').hidden=false;$('#plRot').hidden=p.type==='remove'||p.type==='building';
-  $('#plTitle').textContent=p.type==='building'?`${BLD_INFO()[p.id].n} 옮기기`:p.type==='bridge'?'다리 놓기':p.type==='ramp'?'비탈길 놓기':p.type==='fence'?`울타리 세우기 (한 칸 ${FENCE_PRICE} G · 계속 세울 수 있어요)`:'철거하기';
-  toast(p.type==='remove'?'없앨 다리나 비탈길 앞에 서서 클릭(도구 버튼)해요.':'초록색이 될 때 클릭(도구 버튼)하면 놓여요. R로 방향을 바꿔요.');
+  $('#placeBar').hidden=false;$('#plRot').hidden=p.type==='remove'||p.type==='building';$('#plSt').hidden=p.type!=='fence';
+  $('#plTitle').textContent=p.type==='building'?`${BLD_INFO()[p.id].n} 옮기기`:p.type==='bridge'?'다리 놓기':p.type==='ramp'?'비탈길 놓기':p.type==='fence'?fenceTitle(p):'철거하기';
+  toast(p.type==='fence'?'초록색이 될 때 클릭(도구 버튼)하면 세워져요. 계속 이어서 세울 수 있어요. R 방향 · T 종류':p.type==='remove'?'없앨 다리나 비탈길 앞에 서서 클릭(도구 버튼)해요.':'초록색이 될 때 클릭(도구 버튼)하면 놓여요. R로 방향을 바꿔요.');
 }
+function fenceTitle(p){const st=fenceSt(p);return`${st.n} 세우기 · 한 칸 ${st.p} G`;}
+function cycleFence(){const p=IS.place;if(!p||p.type!=='fence')return;const i=FENCE_ORDER.indexOf(p.st||'wood');p.st=FENCE_ORDER[(i+1)%FENCE_ORDER.length];S.fenceSt=p.st;$('#plTitle').textContent=fenceTitle(p);sfx('pop');toast(`${fenceSt(p).n} (한 칸 ${fenceSt(p).p} G)${fenceSt(p).gate?' · 다가가면 열려요':''}`);}
 function endPlace(silent){if(IS.ghost){IS.sc.remove(IS.ghost);IS.ghost=null;}IS.place=null;const b=$('#placeBar');if(b)b.hidden=true;}
 function placeTarget(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,p=IS.place;const d=p.type==='building'?BLD_INFO()[p.id].r+1.6:p.type==='bridge'?4:p.type==='fence'?1.6:2.4;
   let x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
@@ -145,7 +147,7 @@ function placeValid(t){
     for(const o of IS.bridges||[])if(Math.hypot(o.x-t.x,o.z-t.z)<8)return'다른 다리와 너무 가까워요';return null;}
   if(p.type==='ramp'){if(!rampLevelOK(t.i,t.j,p.dir))return'바로 한 단 높은 절벽 쪽을 향해 놓아요 (R로 방향 바꾸기)';if(rampAt(t.i,t.j))return'이미 비탈길이 있어요';return null;}
   if(p.type==='remove'){return removeTarget(t)?null:'여기엔 없앨 다리 · 비탈길 · 울타리가 없어요';}
-  if(p.type==='fence'){if(S.gold<FENCE_PRICE)return'골드가 모자라요';const [x1,z1,x2,z2]=fenceEnds({...t,rot:p.rot});for(const [x,z] of[[x1,z1],[t.x,t.z],[x2,z2]]){if(hgt(x,z)<LAND-.4||onPier(x,z)||onBridge(x,z)||bridgeSide(x,z))return'땅 위에만 세울 수 있어요';}
+  if(p.type==='fence'){if(S.gold<fencePrice(p))return'골드가 모자라요';const [x1,z1,x2,z2]=fenceEnds({...t,rot:p.rot});for(const [x,z] of[[x1,z1],[t.x,t.z],[x2,z2]]){if(hgt(x,z)<LAND-.4||onPier(x,z)||onBridge(x,z)||bridgeSide(x,z))return'땅 위에만 세울 수 있어요';}
     if((layout().fences||[]).some(f=>Math.abs(f.x-t.x)<.1&&Math.abs(f.z-t.z)<.1&&(f.rot||0)===p.rot))return'이미 울타리가 있어요';
     for(const o of IS.objs)if(o.kind==='deco'&&o.col>=1&&Math.hypot(o.x-t.x,o.z-t.z)<o.col+.6)return'건물과 너무 가까워요';
     const P=IS.pl.g.position;if(segD(P.x,P.z,x1,z1,x2,z2)<.5)return'내가 서 있는 자리에는 못 세워요';return null;}
@@ -164,10 +166,10 @@ function updPlace(){
 function placeInfo(){const p=IS.place;if(!p||!p.t)return null;return p.why?{t:p.why,ok:false}:{t:p.type==='remove'?'여기를 철거하기':'여기에 놓기',ok:true};}
 function confirmPlace(){
   const p=IS.place;if(!p||!p.t)return;if(p.why){pop(p.why,'#5a4632');sfx('miss');return;}const L=layout(),t=p.t;
-  if(p.type==='remove'){const r=removeTarget(t);if(r.fence){L.fences.splice(L.fences.indexOf(r.fence),1);S.gold+=FENCE_PRICE/2;}else if(r.ramp){L.ramps.splice(L.ramps.indexOf(r.ramp),1);S.gold+=PRICE.ramp/2;}else{L.bridges.splice(L.bridges.indexOf(r.bridge),1);S.gold+=PRICE.bridge/2;}toast('철거했어요. 비용의 절반을 돌려받았어요.');}
-  else{const cost=p.type==='building'?PRICE.move:PRICE[p.type];if(S.gold<cost){toast('골드가 모자라요');return;}S.gold-=cost;
+  if(p.type==='remove'){const r=removeTarget(t);if(r.fence){L.fences.splice(L.fences.indexOf(r.fence),1);S.gold+=fencePrice(r.fence)/2;}else if(r.ramp){L.ramps.splice(L.ramps.indexOf(r.ramp),1);S.gold+=PRICE.ramp/2;}else{L.bridges.splice(L.bridges.indexOf(r.bridge),1);S.gold+=PRICE.bridge/2;}toast('철거했어요. 비용의 절반을 돌려받았어요.');}
+  else{const cost=p.type==='building'?PRICE.move:p.type==='fence'?fencePrice(p):PRICE[p.type];if(S.gold<cost){toast('골드가 모자라요');return;}S.gold-=cost;
     if(p.type==='building'){L.bld[p.id]={x:t.x,z:t.z};toast(`${BLD_INFO()[p.id].n}을(를) 옮겼어요!`);}
-    else if(p.type==='fence'){L.fences=L.fences||[];const f={x:t.x,z:t.z,rot:p.rot};L.fences.push(f);addFenceMesh(IS.M,f);sfx('mine');save();updHud();return;}// 울타리는 계속 이어서 세워요
+    else if(p.type==='fence'){L.fences=L.fences||[];const f={x:t.x,z:t.z,rot:p.rot,st:p.st||'wood'};L.fences.push(f);addFenceMesh(IS.M,f);sfx('mine');save();updHud();return;}// 울타리는 계속 이어서 세워요
     else if(p.type==='bridge'){L.bridges.push({x:t.x,z:t.z,rot:p.rot});toast('다리가 놓였어요!');}
     else{L.ramps.push({i:t.i,j:t.j,dir:p.dir});toast('비탈길이 생겼어요!');}}
   sfx('win');endPlace();save();updHud();rebuildKeep();

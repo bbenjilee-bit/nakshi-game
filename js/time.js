@@ -78,6 +78,7 @@ function wxFor(day,seg){
   if(!CUR||CUR.id==='volcano')return null;
   const x=Math.sin((day*3+seg)*12.9898+(CUR.seed%997)*78.233)*43758.5453,r=x-Math.floor(x);
   if(CUR.id==='ice')return r<.2?'blizzard':r<.6?'snow':null;
+  if(CUR.home&&typeof isXmas==='function'&&isXmas())return r<.08?'blizzard':r<.5?'snow':null;// 12월엔 눈이 자주 와요
   if(seasonKey()==='wi')return r<.16?'blizzard':r<.45?'snow':null;
   return r<(CUR.id==='tropical'?.35:.27)?'rain':null;
 }

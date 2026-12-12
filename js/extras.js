@@ -23,16 +23,44 @@ function openTimeSet(){
 
 /* ---------- 2. 울타리 (주민 · 동물을 가둘 수 있어요) ---------- */
 const FENCE_LEN=2,FENCE_PRICE=100;
+// 울타리 종류: 값과 생김새가 달라요. 나무 문은 가까이 가면 저절로 열려서 지나갈 수 있어요.
+const FENCE_ST={wood:{n:'나무 울타리',p:100},white:{n:'하얀 울타리',p:150},hedge:{n:'생울타리',p:150},stone:{n:'돌담',p:200},iron:{n:'철제 울타리',p:250},gate:{n:'나무 문',p:200,gate:true}};
+const FENCE_ORDER=Object.keys(FENCE_ST);
+const fenceSt=f=>FENCE_ST[f&&f.st]||FENCE_ST.wood,fencePrice=f=>fenceSt(f).p;
 function fenceSegs(){const L=S.layout&&CUR&&S.layout[CUR.id];return L&&L.fences?L.fences:[];}
 function fenceEnds(f){const h=FENCE_LEN/2;return f.rot?[f.x,f.z-h,f.x,f.z+h]:[f.x-h,f.z,f.x+h,f.z];}
-function userFenceHit(x,z){for(const f of fenceSegs()){if(Math.abs(x-f.x)>1.6||Math.abs(z-f.z)>1.6)continue;if(segD(x,z,...fenceEnds(f))<.3)return true;}return false;}
-function buildFences(M){for(const f of fenceSegs())addFenceMesh(M,f);}
+function userFenceHit(x,z){for(const f of fenceSegs()){if(fenceSt(f).gate)continue;if(Math.abs(x-f.x)>1.6||Math.abs(z-f.z)>1.6)continue;if(segD(x,z,...fenceEnds(f))<(f.st==='stone'||f.st==='hedge'?.4:.3))return true;}return false;}
+function buildFences(M){IS.gates=[];for(const f of fenceSegs())addFenceMesh(M,f);}
+const FMAT={};function fmat(k,c){return FMAT[k]||(FMAT[k]=lam(c));}
 function addFenceMesh(M,f){
-  const g=new THREE.Group();{const [x1,z1,x2,z2]=fenceEnds(f),y=Math.max(hgt(f.x,f.z),0);
-    for(const [px,pz] of[[x1,z1],[x2,z2]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,1.05,6),M.wood2);p.position.set(px,Math.max(hgt(px,pz),0)+.52,pz);g.add(p);}
-    for(const yy of[.42,.82]){const r=new THREE.Mesh(new THREE.BoxGeometry(f.rot?.08:FENCE_LEN,.1,f.rot?FENCE_LEN:.08),M.wood);r.position.set(f.x,y+yy,f.z);g.add(r);}}
-  wadd(shadowAll(g,true));
+  const g=new THREE.Group(),y=Math.max(hgt(f.x,f.z),0),st=f.st||'wood';g.position.set(f.x,y,f.z);g.rotation.y=f.rot?-Math.PI/2:0;
+  const box=(w,h,d,m,x,yy,z,par)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);k.position.set(x,yy,z);(par||g).add(k);return k;};
+  const post=(m,x,h=1.05,r=.09)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r+.01,h,6),m);p.position.set(x,h/2,0);g.add(p);return p;};
+  if(st==='wood'){post(M.wood2,-1);post(M.wood2,1);for(const yy of[.42,.82])box(FENCE_LEN,.1,.08,M.wood,0,yy,0);}
+  else if(st==='white'){const w=fmat('white',0xfbf8f0);for(const x of[-1,1])box(.16,1.05,.16,w,x,.52,0);for(const yy of[.3,.72])box(FENCE_LEN,.08,.05,w,0,yy,-.06);
+    for(let i=0;i<6;i++){const x=-.78+i*.312;box(.13,.82,.04,w,x,.45,0);const tip=new THREE.Mesh(new THREE.ConeGeometry(.092,.14,4),w);tip.rotation.y=Math.PI/4;tip.position.set(x,.93,0);g.add(tip);}}
+  else if(st==='hedge'){const h=fmat('hedge',0x4f8a3a),h2=fmat('hedge2',0x5f9e46);box(FENCE_LEN,.85,.62,h,0,.43,0);
+    const r=mulberry(Math.round(f.x*13+f.z*7));for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.28+r()*.1,8,6),r()<.5?h:h2);b.position.set(-.8+i*.4,.82+r()*.06,(r()-.5)*.15);b.scale.y=.7;g.add(b);}
+    if(r()<.5){const fl=fmat('hfl',0xf4a8c8);for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.06,6,4),fl);d.position.set(-.7+r()*1.4,.5+r()*.4,.32);g.add(d);}}}
+  else if(st==='stone'){const r=mulberry(Math.round(f.x*11+f.z*5)),cs=[0x9a968c,0x8a867e,0xa8a498,0x7e7a72];
+    for(let row=0;row<2;row++){let x=-1;while(x<.99){const w=Math.min(1-x,.45+r()*.3);box(w-.04,.3,.48,fmat('st'+(Math.floor(r()*4)),cs[Math.floor(r()*4)]),x+w/2,.17+row*.31,(r()-.5)*.04);x+=w;}}
+    box(FENCE_LEN+.06,.1,.54,fmat('stcap',0xb8b4a8),0,.68,0);}
+  else if(st==='iron'){const ir=fmat('iron',0x2e3236);for(const x of[-1,1])box(.14,1.2,.14,ir,x,.6,0);for(const yy of[.15,.95])box(FENCE_LEN,.06,.05,ir,0,yy,0);
+    for(let i=0;i<9;i++){const x=-.8+i*.2;box(.035,1,.035,ir,x,.55,0);const tip=new THREE.Mesh(new THREE.ConeGeometry(.05,.14,4),ir);tip.position.set(x,1.1,0);g.add(tip);}
+    for(const x of[-1,1]){const k=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),fmat('irgold',0xd8b04a));k.position.set(x,1.25,0);g.add(k);}}
+  else if(st==='gate'){for(const x of[-1,1]){post(M.wood2,x,1.25,.11);const cap=new THREE.Mesh(new THREE.ConeGeometry(.15,.16,4),M.wood2);cap.position.set(x,1.32,0);g.add(cap);}
+    const hinge=new THREE.Group();hinge.position.set(-.9,0,0);g.add(hinge);
+    for(const yy of[.3,.95])box(1.8,.1,.06,M.wood,.9,yy,0,hinge);for(let i=0;i<5;i++)box(.24,.8,.05,M.wood,.2+i*.35,.62,.04,hinge);
+    const br=box(1.9,.08,.05,M.wood2,.9,.62,.07,hinge);br.rotation.z=.38;
+    const lk=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),M.iron);lk.position.set(1.7,.62,.1);hinge.add(lk);
+    (IS.gates=IS.gates||[]).push({f,hinge,open:0});}
+  curveAll(g);wadd(shadowAll(g,true));
 }
+// 나무 문: 사람이나 동물이 다가오면 스르륵 열리고, 멀어지면 닫혀요
+function updGates(dt){if(!IS.gates||!IS.gates.length||IS.mode==='interior')return;const P=IS.pl.g.position;
+  for(const G of IS.gates){let near=Math.hypot(P.x-G.f.x,P.z-G.f.z)<2.3;if(!near)for(const a of IS.animals||[])if(Math.hypot(a.x-G.f.x,a.z-G.f.z)<2)near=true;if(!near)for(const n of IS.npcs||[])if(!n.inside&&Math.hypot(n.x-G.f.x,n.z-G.f.z)<2)near=true;
+    const was=G.open;G.open=clamp(G.open+(near?2.2:-1.6)*dt,0,1);if(was===0&&G.open>0)sfx('door');
+    G.hinge.rotation.y=-(.5-.5*Math.cos(G.open*Math.PI))*1.45;}}
 function snapFence(x,z,rot){return rot?{x:Math.round(x/2)*2,z:Math.round((z-1)/2)*2+1}:{x:Math.round((x-1)/2)*2+1,z:Math.round(z/2)*2};}
 
 /* ---------- 4. 시청 안 ---------- */

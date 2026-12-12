@@ -297,6 +297,8 @@ const MONZONE={tropical:['spiny','volt','piranha'],volcano:['angler','megalodon'
 
 /* ================= 소리 ================= */
 let AC=null;
+// 휴대폰 진동 (지원하는 기기에서만, 소리를 끄면 같이 꺼져요)
+function vib(p){try{if(S.sound&&S.vib!==false&&isPhone()&&navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 // 첫 클릭/키 입력 때 소리를 켜 둬요 (브라우저 정책)
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{try{if(!S.sound)return;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}},{passive:true}));
 /* 파도 소리: 끊김 없이 반복되는 잡음을 낮은 음으로 걸러서, 밀려왔다 빠지는 너울처럼 크기와 음색을 바꿔요.
@@ -364,6 +366,16 @@ function sfx(kind,o={}){
         else if(o.s==='snow'){noise(.13,.06*v,2400*f);tone(120,90,.05,'sine',.02*v);}
         else{noise(.08,.065*v,750*f);}// 풀 · 흙
         break;}
+      case 'reel':{const k=clamp((o.tn||0)/100,0,1);tone(1500+k*900,1300+k*700,.025,'square',.022);noise(.02,.05,5200);break;}// 릴 딸깍 (장력이 높을수록 높은 소리)
+      case 'reelOn':tone(900,1300,.05,'square',.03);break;
+      case 'slack':{// 줄이 스르륵 풀려요
+        const dur=.35,b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+        const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+dur);
+        g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);break;}
+      case 'drag':tone(2600,2200,.018,'square',.02);tone(170,140,.05,'sawtooth',.025);break;// 드르륵 (줄이 끌려 나가요)
+      case 'strain':tone(240,190,.16,'sawtooth',.035);noise(.08,.06,1800);break;// 끼익 (줄이 팽팽해요)
+      case 'thrash':noise(.18,.18,1400);tone(160,90,.12,'sine',.06);break;// 첨벙
+      case 'jingle':[[659,0],[659,.16],[659,.32],[659,.6],[659,.76],[659,.92],[659,1.2],[784,1.36],[523,1.52],[587,1.68],[659,1.84]].forEach(([f,d])=>{tone(f,f,.2,'triangle',.09,d);tone(f*2,f*2,.08,'sine',.03,d);});break;// 징글벨
       case 'heal':[523,784].forEach((f,i)=>tone(f,f*1.5,.2,'sine',.09,i*.1));break;
     }
   }catch(e){}

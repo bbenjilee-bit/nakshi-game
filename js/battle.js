@@ -94,10 +94,10 @@ function winBattle(){
   openModal(`<h2>${josa(m.name,'을','를')} 쓰러뜨렸다!</h2><canvas id="mcv"></canvas>
     <div class="facts"><div><span>보상</span><b>+${fmt(rg)} G</b></div><div><span>경험치</span><b>+${rx}</b></div><div><span>전리품</span><b style="font-size:14px">${m.trophy}</b></div></div>
     ${first?'<span class="new">새로운 괴물을 도감에 기록했다.</span>':''}${lv?`<span class="new">레벨 업! Lv.${S.level} · 체력과 공격력이 올랐다.</span>`:''}
-    ${muHasMon(m.id)?'<span class="new">이 괴물은 이미 아쿠아리움 괴물 물고기관에 있어요.</span>':'<span class="new">기절한 괴물을 그물로 건졌다! 아쿠아리움 괴물 물고기관에 넣을 수 있어요.</span>'}
-    <div class="btns">${muHasMon(m.id)?'':'<button class="btn primary" id="mAq">🐙 아쿠아리움에 넣기</button>'}<button class="btn${muHasMon(m.id)?' primary':''}" id="mOk">섬으로 돌아가기</button></div>`,'win');
+    ${muHasMon(m.id)?`<span class="new">괴물 물고기관 수조에 이미 ${MU_MON_MAX}마리가 있어요. 수조가 꽉 찼어요.</span>`:`<span class="new">기절한 괴물을 그물로 건졌다! 아쿠아리움 괴물 물고기관(${isRiverMon(m)?'강 괴물':'바다 괴물'})에 넣을 수 있어요. (지금 ${muMonN(m.id)}/${MU_MON_MAX}마리)</span>`}
+    <div class="btns">${muHasMon(m.id)?'':`<button class="btn primary" id="mAq">🐙 아쿠아리움에 넣기 (${muMonN(m.id)+1}/${MU_MON_MAX})</button>`}<button class="btn${muHasMon(m.id)?' primary':''}" id="mOk">섬으로 돌아가기</button></div>`,'win');
   drawModalMonster(m);$('#mOk').onclick=()=>{closeModal();endBattle();};B.turn='end';
-  const aq=$('#mAq');if(aq)aq.onclick=()=>{museum().mon[m.id]=1;S.gold+=100;save();sfx('win');toast(`${josa(m.name,'이','가')} 아쿠아리움 괴물 물고기관으로 옮겨졌어요! +100 G`);closeModal();endBattle();};
+  const aq=$('#mAq');if(aq)aq.onclick=()=>{museum().mon[m.id]=Math.min(MU_MON_MAX,muMonN(m.id)+1);S.gold+=100;save();sfx('win');toast(`${josa(m.name,'이','가')} 아쿠아리움 괴물 물고기관으로 옮겨졌어요! (${muMonN(m.id)}/${MU_MON_MAX}) +100 G`);closeModal();endBattle();};
 }
 function loseBattle(){
   if(!B)return;const m=B.m;sfx('lose');const lost=0;S.hp=maxHp();save();

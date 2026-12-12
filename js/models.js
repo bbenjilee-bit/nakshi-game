@@ -41,10 +41,20 @@ function buildMonster(m){
     case 'shark':{sph(mb,1.05,1,3.2);sph(mbe,.95,.65,2.9,0,-.38,.1);const d=cone(mf,.9,1.9,0,1.55,-.3);d.scale.x=.25;d.rotation.x=-.25;
       const t1=cone(mf,.7,1.8,0,.7,-3.5);t1.scale.x=.2;t1.rotation.x=-.9;const t2=cone(mf,.5,1.2,0,-.5,-3.35);t2.scale.x=.2;t2.rotation.x=-2.3;
       for(const sx of[-1,1]){const p=cone(mf,.5,1.4,sx*1.1,-.5,.4);p.scale.z=.3;p.rotation.z=sx*1.9;}
-      sph(mm,.7,.3,.8,0,-.35,2.45);teethRow(g,7,1.1,-.12,2.85,1,.32);
-      const jaw=new THREE.Group();jaw.position.set(0,-.45,1.8);g.add(jaw);sph(mbe,.78,.25,1.1,0,0,.7,jaw);teethRow(jaw,6,1,.15,1.4,-1,.28);P.jaw=jaw;
+      const TR=m.noteeth?()=>{}:teethRow;sph(mm,.7,.3,.8,0,-.35,2.45);TR(g,7,1.1,-.12,2.85,1,.32);
+      const jaw=new THREE.Group();jaw.position.set(0,-.45,1.8);g.add(jaw);sph(mbe,.78,.25,1.1,0,0,.7,jaw);TR(jaw,6,1,.15,1.4,-1,.28);P.jaw=jaw;
+      // 청새치 · 황새치: 창 주둥이 / 돛 지느러미 / 고래상어 점박이 / 철갑상어 갑옷 / 가아 긴 주둥이
+      if(m.bill){const b=cone(mb,.16,3,0,.1,4.2,g,8);b.rotation.x=Math.PI/2;}
+      if(m.sail){const sl=cone(mf,1.1,2.3,0,2,.2,g,8);sl.scale.x=.08;sl.scale.z=1.7;sl.rotation.x=-.3;}
+      if(m.spots){const wm=L(0xf2f6f8);for(let i=0;i<60;i++){const z=-2.6+hash(i)*5.2,a=(hash(i+60)-.5)*2.4,rr=Math.sqrt(Math.max(0,1-(z/3.2)*(z/3.2)));if(rr<.2)continue;sph(wm,.09,.09,.09,Math.sin(a)*1.03*rr,Math.cos(a)*.98*rr,z,g,6);}
+        for(let i=0;i<4;i++){const st=sph(wm,.04,.02,2.4,(i-1.5)*.35,.95,-.3,g,6);}}
+      if(m.scutes){const sm=L(k.belly);for(let i=0;i<9;i++){const z=2-i*.6,rr=Math.sqrt(Math.max(0,1-(z/3.2)*(z/3.2)));const t=cone(sm,.16,.32,0,1*rr+.08,z,g,4);for(const sd of[-1,1]){const c=cone(sm,.12,.24,sd*.85*rr,.45*rr,z,g,4);c.rotation.z=-sd*1.1;}}
+        for(let i=0;i<4;i++){const w=sph(mbe,.03,.03,.3,(i-1.5)*.15,-.55,2.95,g,5);w.rotation.x=.9;}}
+      if(m.gar){sph(mb,.32,.24,1.6,0,-.05,3.9);sph(mbe,.28,.12,1.5,0,-.28,3.85);for(let i=0;i<10;i++)for(const sd of[-1,1]){const t=cone(mt,.04,.16,sd*.24,-.16,2.8+i*.24,g,4);t.rotation.x=Math.PI;}}
       eyes(.72,.35,2.25,.15);if(m.hammer){const hb=sph(mb,1.9,.28,.45,0,.15,2.7);for(const sx of[-1,1])sph(me,.16,.16,.16,sx*1.85,.2,2.75,g,10);}break;}
     case 'eel':{for(let i=0;i<13;i++){const r=lerp(.62,.16,i/12);const s=sph(i%2?mb:L(k.b),r,r*.95,r*1.3,0,0,2.4-i*.62);P.segs.push(s);}
+      if(m.ribbon){for(const sg of P.segs){const r=sg.scale.x,c=cone(mf,.12,r*1.6+.2,0,r*.9+.3,0,sg.parent===g?g:g,4);c.scale.z=2.2;sg.userData.crest=c;}
+        P.crest=P.segs.map(sg=>sg.userData.crest);}
       const hd=P.segs[0];const head=new THREE.Group();head.position.set(0,0,2.4);g.add(head);sph(mb,.6,.55,.9,0,.1,.5,head);sph(mm,.45,.2,.5,0,-.15,.9,head);teethRow(head,6,.6,-.02,1.25,1,.22);
       const jaw=new THREE.Group();jaw.position.set(0,-.25,.3);head.add(jaw);sph(mbe,.5,.18,.75,0,0,.6,jaw);teethRow(jaw,5,.55,.1,1.05,-1,.2);P.jaw=jaw;P.head=head;
       for(const sx of[-1,1])sph(me,.12,.12,.12,sx*.42,.38,.85,head,10);
@@ -87,12 +97,12 @@ function buildMonster(m){
       break;}
   }
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  P.size=1.4*(m.kind==='kraken'?1:m.kind==='shark'?1.25:m.kind==='puffer'||m.kind==='piranha'?1.1:1);g.scale.setScalar(P.size);
+  P.size=1.4*(m.kind==='kraken'?1:m.kind==='shark'?1.25:m.kind==='puffer'||m.kind==='piranha'?1.1:1);g.scale.setScalar(P.size);if(m.long){g.scale.z=P.size*1.9;g.scale.y=P.size*.8;}if(m.ribbon){g.scale.z=P.size*1.6;}
   return P;
 }
 function animMonster(P,t,open){
   if(P.jaw)P.jaw.rotation.x=.12+open*.5;
-  if(P.kind==='eel'){P.segs.forEach((s,i)=>{s.position.x=Math.sin(t*3-i*.55)*.45*(i/12+.2);s.position.y=Math.sin(t*2-i*.4)*.15;});if(P.head){P.head.position.x=P.segs[0].position.x;P.head.rotation.y=Math.sin(t*3)*.15;}}
+  if(P.kind==='eel'){P.segs.forEach((s,i)=>{s.position.x=Math.sin(t*3-i*.55)*.45*(i/12+.2);s.position.y=Math.sin(t*2-i*.4)*.15;});if(P.crest)P.crest.forEach((c,i)=>{const s=P.segs[i];c.position.x=s.position.x;c.position.y=s.position.y+s.scale.y*.9+.3;c.position.z=s.position.z;c.rotation.z=Math.sin(t*6-i)*.15;});if(P.head){P.head.position.x=P.segs[0].position.x;P.head.rotation.y=Math.sin(t*3)*.15;}}
   for(const w of P.whisk)w.rotation.set(Math.sin(t*2+w.position.x)*.4+.4,Math.sin(t*1.6+w.position.x*3)*.4,0);
   for(const T of P.tents){if(T.crabLeg){T.crabLeg.rotation.x=Math.sin(t*4+T.ph)*.25;continue;}
     if(T.jelly){T.segs.forEach((s2,j)=>{const v=j/8;s2.position.set(Math.sin(t*2+T.ph+v*4)*.35*v,-j*.42,Math.cos(t*1.7+T.ph+v*3)*.25*v);});continue;}

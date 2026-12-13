@@ -193,7 +193,8 @@ function showCatch(k){
   let done;
   if(window.THREE&&cuOpen(sp,k.cm,info))done=()=>{cuClose();endFishing();updHud();};
   else{openModal(info.replace('<div class="btns">','<canvas id="mcv"></canvas><div class="btns">'));drawModalFish(sp,k.cm);done=()=>{closeModal();endFishing();updHud();};}
-  if(isNew||isRecord)sfx('win');
+  if(isNew){sfx('win');setTimeout(()=>sfx('catch'),450);vib([40,60,40,60,80]);const P=IS.pl&&IS.pl.g.position;if(P)pop('🆕 첫 발견!','#ffe066',P.x,P.y+2.8,P.z,true);toast(`🆕 처음 잡았다! ${sp.name} · 도감에 새로 등록했어요 (${FISH.filter(f=>S.dex[f.id]).length}/${FISH.length})`);}
+  else if(isRecord)sfx('win');
   $('#mTank').onclick=()=>{if(S.tank.length>=cap)return;S.tank.push({id:S.uid++,sp:sp.id,cm:k.cm,value:k.value});sfx('buy');toast(`${josa(sp.name,'을','를')} 수조에 넣었다`);save();done();};
   $('#mPocket').onclick=()=>{if(!freeSlots())return;invAdd('fish',1,{sp:sp.id,cm:k.cm,value:k.value});sfx('pop');toast(`${josa(sp.name,'을','를')} 주머니에 넣었다`);save();done();renderPocket();};
   $('#mSell').onclick=()=>{S.gold+=k.value;sfx('buy');toast(`+${fmt(k.value)} G`);save();done();};

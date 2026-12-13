@@ -255,7 +255,7 @@ function cuInfoHtml(sp,cm,o={}){
   const sizeTxt=cm>=100?`${(cm/100).toFixed(2)} m`:`${cm} cm`;
   const pct=Math.round((cm-sp.min)/(sp.max-sp.min)*100);
   return`<div class="cu-head"><span class="chip" style="color:${r.c}">${r.n}</span><span class="chip" style="color:#3a8fbc">${LOCS[sp.loc].name}</span></div>
-    <h2>${o.title||sp.name}</h2>
+    ${o.isNew?'<div class="firstcatch">🆕 첫 발견! 처음 잡은 물고기예요</div>':''}<h2>${o.title||sp.name}</h2>
     <div class="cu-size"><div class="cu-sw"><b>${sizeTxt}</b><em>${fmtWeight(fishGrams(sp,cm))}</em></div><span>이 물고기는 ${sp.min}~${sp.max} cm까지 자라요</span><div class="cu-meter"><i style="width:${clamp(pct,2,100)}%"></i></div><span>${pct>=85?'아주 큰 편이에요!':pct>=55?'꽤 큰 편이에요':pct>=25?'보통 크기예요':'작은 편이에요'}</span></div>
     <div class="facts"><div><span>가치</span><b>${fmt(o.value??Math.round(sp.price))} G</b></div><div><span>나오는 때</span><b style="font-size:13px">${when}</b></div><div><span>힘</span><b>${'●'.repeat(clamp(Math.round(sp.str*2),1,5))}</b></div></div>
     <p>${sp.desc}</p>${rec}${o.extra||''}<div class="btns">${o.buttons||'<button class="btn primary" id="cuClose">닫기</button>'}</div>`;

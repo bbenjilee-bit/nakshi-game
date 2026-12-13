@@ -78,11 +78,26 @@ function xmHats(){const red=lam(0xd83a3a),wh=lam(0xfaf8f4);for(const n of IS.npc
   const g=new THREE.Group();g.position.set(0,.42,-.02);g.rotation.x=-.25;const c=new THREE.Mesh(new THREE.ConeGeometry(.42,.75,14),red);c.position.y=.32;c.rotation.z=.35;g.add(c);
   const br=new THREE.Mesh(new THREE.TorusGeometry(.43,.09,8,18),wh);br.rotation.x=Math.PI/2;g.add(br);const pp=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),wh);pp.position.set(.26,.64,0);g.add(pp);
   curveAll(g);h.add(g);}}
-function addXmas(){XM.mats.length=0;XM.star=XM.light=XM.tree=null;if(!isXmas()||!CUR||!CUR.home)return;try{addXmasTree();xmDoors();xmHats();}catch(e){console.warn(e);}}
+function addXmas(){XM.mats.length=0;XM.star=XM.light=XM.tree=null;if(!isXmas()||!CUR||!CUR.home)return;try{addXmasTree();xmDoors();xmHats();xmTreeOrnaments();}catch(e){console.warn(e);}}
 function updXmas(dt,inside){if(!XM.tree||inside)return;const t=IS.t;
   XM.mats.forEach((m,i)=>{m.emissiveIntensity=.25+.75*Math.max(0,Math.sin(t*2.2+i*1.3));});
   if(XM.star){XM.star.rotation.y+=dt*.8;XM.star.material.emissiveIntensity=.7+.3*Math.sin(t*3);}
   if(XM.light){const night=(IS.lampLights&&IS.lampLights[0]&&IS.lampLights[0].intensity>0);XM.light.intensity=night?1.1+.15*Math.sin(t*4):0;}}
+// 섬의 나무마다 반짝이는 오너먼트: 나뭇잎 겉면에 장식 공 · 작은 전구를 달아요 (나무를 흔들면 같이 흔들려요)
+function xmTreeOrnaments(){
+  const balls=[0xd82a2a,0xf2c43a,0x2a7ad8,0xe8e8f0,0xc83a8a].map(c=>lam(c,{emissive:new THREE.Color(c).multiplyScalar(.18)}));
+  const shiny=balls.map(m=>{m.shininess=90;return m;}),bulbs=xmBulbMats(),gB=new THREE.SphereGeometry(.15,10,8),gS=new THREE.SphereGeometry(.08,8,6),gCap=new THREE.CylinderGeometry(.045,.045,.06,6),cap=lam(0xd8c070);
+  const rc=new THREE.Raycaster(),c=new THREE.Vector3(),box=new THREE.Box3(),dir=new THREE.Vector3(),from=new THREE.Vector3();let n=0;
+  for(const o of IS.objs){if(o.kind!=='tree'||!o.alive||!o.mesh)continue;const g=o.mesh;g.updateMatrixWorld(true);box.setFromObject(g);if(box.isEmpty())continue;
+    const h=box.max.y-box.min.y,r=mulberry(Math.round(o.x*31+o.z*17));const cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2;
+    const meshes=[];g.traverse(k=>{if(k.isMesh)meshes.push(k);});const cnt=o.palm?6:11;
+    for(let i=0;i<cnt*2&&g.userData.orn!==cnt;i++){
+      const y=box.min.y+h*(o.palm?.78+r()*.18:.4+r()*.5),a=r()*Math.PI*2;c.set(cx,y,cz);dir.set(Math.cos(a),-.15,Math.sin(a)).normalize();from.copy(c).addScaledVector(dir,6);
+      rc.set(from,dir.clone().negate());const hit=rc.intersectObjects(meshes,false)[0];if(!hit||hit.point.y<box.min.y+h*.3)continue;
+      const big=r()<.6,m=new THREE.Mesh(big?gB:gS,big?shiny[Math.floor(r()*shiny.length)]:bulbs[Math.floor(r()*bulbs.length)]);
+      const p=g.worldToLocal(hit.point.clone().addScaledVector(dir,big?.08:.04));m.position.copy(p);if(big){const cp=new THREE.Mesh(gCap,cap);cp.position.set(0,.15,0);m.add(cp);}
+      m.scale.setScalar(1/(g.scale.x||1));g.add(m);g.userData.orn=(g.userData.orn||0)+1;n++;}}
+  return n;}
 // 트리에 말 걸기: 캐럴 · 하루 한 번 선물
 function xmTreeAct(){sfx('jingle');banner('🎄 메리 크리스마스!','',1800);const k=new Date().toDateString();
   if(S.xmasGift!==k){S.xmasGift=k;S.gold+=200;updHud();save();setTimeout(()=>toast('트리 아래 선물 상자에서 200 G를 찾았어요! 🎁 (내일 또 와요)'),900);}

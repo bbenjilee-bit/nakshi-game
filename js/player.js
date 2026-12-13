@@ -1,6 +1,15 @@
 'use strict';
 /* ================= 캐릭터 모델 ================= */
 // 상체(body)는 엉덩이 높이에 축이 있어서 허리를 숙이거나 비틀 수 있어요.
+let _eyeTex=null,_eyeMat=null,_eyeGeo=null;
+function eyeTex(){if(_eyeTex)return _eyeTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#24180f';x.beginPath();x.ellipse(64,64,46,58,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#4a3020';x.beginPath();x.ellipse(64,80,30,30,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#24180f';x.beginPath();x.ellipse(64,62,40,48,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(80,40,15,0,Math.PI*2);x.fill();x.beginPath();x.arc(52,88,7,0,Math.PI*2);x.fill();
+  _eyeTex=new THREE.CanvasTexture(c);_eyeTex.anisotropy=4;return _eyeTex;}
+const eyeMat=()=>_eyeMat||(_eyeMat=new THREE.MeshBasicMaterial({map:eyeTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+const eyeGeo=()=>_eyeGeo||(_eyeGeo=new THREE.PlaneGeometry(.15,.19));
 function makePlayer(M,o){
   const C={shirt:o.shirt??0xf59a7a,pants:o.pants??0x5b8bd0,hair:o.hair??0x6b4423,shoe:o.shoe??0x7a5236};
   const mShirt=lam(C.shirt),mPants=lam(C.pants),mHair=lam(C.hair),mShoe=lam(C.shoe);
@@ -16,15 +25,16 @@ function makePlayer(M,o){
   if(o.style==='bun'){add(new THREE.SphereGeometry(.2,12,10),mHair,0,.5,-.25,head);}
   if(o.style==='long'){const lh=add(new THREE.SphereGeometry(.48,16,12),mHair,0,-.25,-.18,head);lh.scale.set(1.05,1,.7);}
   if(o.style==='cap'){const cp=add(new THREE.SphereGeometry(.55,16,10,0,Math.PI*2,0,Math.PI*.45),lam(o.cap||0xe8705c),0,.08,0,head);const br=add(new THREE.CylinderGeometry(.3,.3,.05,12),lam(o.cap||0xe8705c),0,.13,.45,head);br.scale.z=1.4;}
-  for(const sx of[-1,1]){const e=add(new THREE.SphereGeometry(.07,10,8),M.dark,sx*.17,-.02,.45,head);e.scale.set(.8,1.25,.5);
-    add(new THREE.SphereGeometry(.022,6,4),M.white,sx*.17+.02,.03,.49,head);
+  // 눈: 작은 공 대신 동그란 눈 그림을 얼굴에 붙여요 (멀리서도 네모로 깨지지 않아요)
+  const eyes=[];for(const sx of[-1,1]){const ex=sx*.17,ey=-.01,ez=Math.sqrt(.5*.5-ex*ex-ey*ey);const e=new THREE.Mesh(eyeGeo(),eyeMat());
+    const k=.512/.5;e.position.set(ex*k,ey*k,ez*k);e.rotation.set(-Math.asin(ey/.5),Math.atan2(ex,ez),0,'YXZ');e.renderOrder=2;head.add(e);eyes.push(e);
     const ch=add(new THREE.SphereGeometry(.08,10,8),M.cheek,sx*.29,-.15,.38,head);ch.scale.set(1,.6,.4);}
   const mo=add(new THREE.SphereGeometry(.035,8,6),M.dark,0,-.17,.47,head);mo.scale.set(1.4,.6,.5);
   const arm=x=>{const p=new THREE.Group();p.position.set(x,.42,0);body.add(p);add(new THREE.CylinderGeometry(.075,.075,.32,8),mShirt,0,-.16,0,p);add(new THREE.SphereGeometry(.09,10,8),M.skin,0,-.34,0,p);return p;};
   const armL=arm(-.36),armR=arm(.36);
   const slot=new THREE.Group();slot.position.set(0,-.34,0);armR.add(slot);
   const held=new THREE.Group();held.position.set(0,1.97,0);body.add(held);
-  const P={g,body,legL,legR,armL,armR,head,held,slot,tools:{},mats:[M.skin,mShirt,mPants,mHair]};
+  const P={g,body,legL,legR,armL,armR,head,held,slot,eyes,tools:{},mats:[M.skin,mShirt,mPants,mHair]};
   if(o.npc)return P;
   const tool=(kind)=>{const t=new THREE.Group();const len=kind==='shovel'?1.15:kind==='net'?1.6:kind==='rod'?2.2:kind==='harpoon'?1.8:kind==='rope'?.4:.95;
     const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,len,6),kind==='harpoon'?M.iron:M.wood2);handle.rotation.x=Math.PI/2;handle.position.z=len/2-.15;t.add(handle);

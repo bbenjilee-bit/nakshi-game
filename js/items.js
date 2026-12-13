@@ -64,7 +64,7 @@ function renderPocketActs(){
   if(!s){box.innerHTML='<span class="hint">물건을 누르면 먹기 · 풀어주기 · 배치하기 같은 일을 할 수 있어요.</span>';return;}
   const t=ITEMS[s.k].type,acts=[];
   if(t==='fruit')acts.push(['eat','먹기 (체력 +20 · 힘 충전)']);
-  if(t==='fish'||t==='bug')acts.push(['release','풀어주기']);
+  if(t==='fish'||t==='bug'||t==='sea')acts.push(['release','풀어주기']);
   if(t==='fish')acts.push(['tank','수조에 넣기']);
   if(IS.mode==='interior'&&!IS.inShop&&(t==='furn'||t==='fish'||t==='bug'||t==='fruit'))acts.push(['place','방에 배치하기']);
   if(IS.follower&&t==='fruit'||IS.follower&&s.k==='fiber')acts.push(['feed',`${IS.follower.def.name}에게 먹이 주기`]);

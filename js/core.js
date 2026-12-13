@@ -407,6 +407,15 @@ function sfx(kind,o={}){
       case 'strain':tone(240,190,.16,'sawtooth',.035);noise(.08,.06,1800);break;// 끼익 (줄이 팽팽해요)
       case 'thrash':noise(.18,.18,1400);tone(160,90,.12,'sine',.06);break;// 첨벙
       case 'jingle':[[659,0],[659,.16],[659,.32],[659,.6],[659,.76],[659,.92],[659,1.2],[784,1.36],[523,1.52],[587,1.68],[659,1.84]].forEach(([f,d])=>{tone(f,f,.2,'triangle',.09,d);tone(f*2,f*2,.08,'sine',.03,d);});break;// 징글벨
+      case 'wade':{// 얕은 물을 걸을 때 찰박찰박
+        const v=(o.run?1.4:1)*(.85+Math.random()*.3),f=1+(Math.random()-.5)*.3;noise(.16,.11*v,1500*f);tone(420*f,180*f,.07,'sine',.035*v);tone(900*f,1500*f,.04,'sine',.015*v,.03);break;}
+      case 'swim':{// 헤엄칠 때 첨벙: 물 튀는 소리 + 물방울
+        const v=(o.run?1.35:1)*(.8+Math.random()*.4),f=1+(Math.random()-.5)*.3;noise(.28,.16*v,1100*f);noise(.12,.07*v,3200*f);tone(300*f,130*f,.12,'sine',.05*v);
+        for(let i=0;i<3;i++){const ff=(600+Math.random()*900)*f;tone(ff,ff*1.8,.05,'sine',.018*v,.06+i*.05+Math.random()*.04);}break;}
+      case 'jumpin':noise(.5,.32,900);noise(.25,.14,3000);tone(220,70,.35,'sine',.12);for(let i=0;i<5;i++){const ff=500+Math.random()*1000;tone(ff,ff*1.7,.06,'sine',.03,.15+i*.06);}break;// 풍덩!
+      case 'dive':noise(.35,.18,700);tone(380,120,.3,'sine',.07);for(let i=0;i<6;i++){const ff=300+Math.random()*700;tone(ff,ff*1.6,.07,'sine',.035,.1+i*.07);}break;// 꼬르륵 잠수
+      case 'bubble':{const ff=400+Math.random()*600;tone(ff,ff*1.9,.06,'sine',.03);break;}
+      case 'surface':noise(.22,.16,1600);tone(200,420,.18,'sine',.06);break;// 푸하! 물 위로
       case 'heal':[523,784].forEach((f,i)=>tone(f,f*1.5,.2,'sine',.09,i*.1));break;
     }
   }catch(e){}

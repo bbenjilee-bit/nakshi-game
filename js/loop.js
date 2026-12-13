@@ -5,7 +5,7 @@ function moveInput(){
   if(K.has('KeyW')||K.has('ArrowUp'))fz+=1;if(K.has('KeyS')||K.has('ArrowDown'))fz-=1;if(K.has('KeyA')||K.has('ArrowLeft'))fx-=1;if(K.has('KeyD')||K.has('ArrowRight'))fx+=1;
   fx+=IS.joy.x;fz-=IS.joy.y;return{fx,fz,mag:Math.min(1,Math.hypot(fx,fz)),run:K.has('ShiftLeft')||K.has('ShiftRight')||!!S.autoRun||Math.hypot(IS.joy.x,IS.joy.y)>.92};// 조이스틱을 끝까지 밀어도 달려요
 }
-function setSit(on){if(on&&(F.mode!=='idle'||B||IS.sailing||IS.ride||animBusy()))return;IS.sit=on;const b=$('#mSit');if(b){b.textContent=on?'🧍 일어나기':'🪑 앉기';b.classList.toggle('on',on);}if(on){showTool(null);toast('털썩 앉았어요. 움직이면 일어나요.');}else restTool();}
+function setSit(on){if(on&&(F.mode!=='idle'||B||IS.sailing||IS.swim||IS.ride||animBusy()))return;IS.sit=on;const b=$('#mSit');if(b){b.textContent=on?'🧍 일어나기':'🪑 앉기';b.classList.toggle('on',on);}if(on){showTool(null);toast('털썩 앉았어요. 움직이면 일어나요.');}else restTool();}
 function updIsland(dt){
   if(!IS.ready)return;
   IS.t+=dt;const pl=IS.pl,P=pl.g.position,inside=IS.mode==='interior';
@@ -16,7 +16,8 @@ function updIsland(dt){
   if(IS.charge){IS.charge.t+=dt;const p=chargeP();$('#chargeFill').style.width=`${p*100}%`;$('#charge').classList.toggle('max',p>=1);}
   const mi=canMove?moveInput():{fx:0,fz:0,mag:0};const mag=mi.mag;IS.moving=mag>.08;
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
-  if(IS.sailing&&!inside){updSail(dt,canMove?mi:null);}
+  if(IS.swim&&!inside){updSwim(dt,canMove?mi:null);}
+  else if(IS.sailing&&!inside){updSail(dt,canMove?mi:null);}
   else if(mag>.08){
     if(IS.sit)setSit(false);
     const y=inside?0:IS.yaw,mx=(-Math.sin(y)*mi.fz+Math.cos(y)*mi.fx),mz=(-Math.cos(y)*mi.fz-Math.sin(y)*mi.fx);const l=Math.hypot(mx,mz)||1;
@@ -39,13 +40,16 @@ function updIsland(dt){
       if(inside)su=IS.inMuseum||IS.inHotel||IS.inHall||IS.inShop?'floor':'wood';
       else if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z)||(typeof onDeck==='function'&&onDeck(P.x,P.z)))su='wood';
       else if(CUR.id==='ice'||seasonKey()==='wi')su='snow';
+      else if(hgt(P.x,P.z)<.06)su='water';
       else if(hgt(P.x,P.z)<LAND-.05)su='sand';
-      sfx('step',{s:su,run:mi.run});}}
+      if(su==='water'){sfx('wade',{run:mi.run});if(Math.random()<.7)splash3(P.x+rand(-.2,.2),P.z+rand(-.2,.2),2,false,.35);if(Math.random()<.35)ripple(P.x,P.z);}// 얕은 물에서는 찰박찰박
+      else sfx('step',{s:su,run:mi.run});}}
   }else IS.walk*=.85;
   if(IS.ride&&!inside)updRide(dt);
-  if(!inside&&!IS.ride){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
+  if(!inside&&!IS.ride&&!IS.swim){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
   const sw=Math.sin(IS.walk)*.7*Math.min(1,mag*2);
   pl.head.position.y=.9+Math.abs(Math.sin(IS.walk))*.04;
+  {IS.blinkT=(IS.blinkT??3)-dt;if(IS.blinkT<-.13)IS.blinkT=rand(2.2,5.5);const ey=IS.blinkT<0?.12:1;for(const e of pl.eyes||[])e.scale.y=ey;}// 가끔 눈을 깜빡여요
   // 자세: 동작 애니메이션 > 낚시 · 전투 > 걷기
   let carrying=false;
   if(IS.sit){pl.body.position.y=lerp(pl.body.position.y,.06,Math.min(1,dt*10));for(const L of[pl.legL,pl.legR]){L.position.y=lerp(L.position.y,.08,Math.min(1,dt*10));L.rotation.x=lerp(L.rotation.x,-1.5,Math.min(1,dt*10));}
@@ -76,8 +80,9 @@ function updIsland(dt){
     const down=(IS._nd||(IS._nd=new THREE.Vector3())).set(0,-.3,0).applyQuaternion(q);bag.position.copy(net.userData.ring).add(down);
     bag.quaternion.copy(q).multiply(IS._qx||(IS._qx=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI)));}}
   if(B&&B.pHurt>0)pl.g.position.x+=Math.sin(IS.t*60)*.02;
+  if(IS.swim&&!inside)swimPose(pl,dt);
   if(inside){updInterior(dt);findTargets();updPrompt();updTime(dt);updMulti(dt);return;}
-  updFishing(dt);updBattle(dt);updAnimals(dt);if(CUR.home)updNPCs(dt);
+  updFishing(dt);updBattle(dt);updAnimals(dt);updSea(dt);updSeaBubbles(dt);if(CUR.home)updNPCs(dt);
   // 카메라
   let cx,cy,cz,lx,ly,lz;
   if(B){const mx=B.mx,mz=B.mz,mxp=(P.x+mx)/2,mzp=(P.z+mz)/2;const dx=mx-P.x,dz=mz-P.z,d=Math.hypot(dx,dz)||1;const sx=dz/d,sz=-dx/d;
@@ -168,6 +173,7 @@ let last=performance.now(),incAcc=0,saveAcc=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(view==='island'){updIsland(dt);renderIsland();}
+  if(typeof updBgm==='function')updBgm(dt);
   if(view==='aquarium'&&AQ3.ready){aq3Update(dt);aq3Render();}
   else if(view==='aquarium'){updAquarium(dt);updParts(dt);const c=ctx;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);renderAquarium(c);}
   if(!B&&S.hp<maxHp()){S.hp=Math.min(maxHp(),S.hp+maxHp()/150*dt);}

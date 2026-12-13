@@ -62,16 +62,27 @@ function swimShore(){
     let da=an-a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));const sc=d+da*.8;if(sc<bs){bs=sc;best={kind:'swimout',x,z,alive:true};}}}
   return best;}
 
+/* ---------- 수경 · 수영복 ---------- */
+// 물에 들어가면 저절로 수영복(래시가드 + 수영 바지)으로 갈아입고 수경을 써요. 나오면 원래 옷으로.
+function swimGear(on){const P=IS.pl;if(!P)return;
+  if(on){if(P.swimG)return;applyOutfit(P,{});P.mats[1].color.set(0x2ab0d8);P.mats[2].color.set(0xf07a3a);
+    const g=new THREE.Group(),strap=lam(0x2a3a5a),rim=lam(0x3ac8f0),lens=new THREE.MeshPhongMaterial({color:0x9ae8ff,transparent:true,opacity:.45,shininess:140,specular:0xffffff,depthWrite:false});
+    const st=new THREE.Mesh(new THREE.TorusGeometry(.515,.035,6,32),strap);st.rotation.x=Math.PI/2-.12;st.position.y=.0;g.add(st);
+    for(const sx of[-1,1]){const ex=sx*.17,ez=Math.sqrt(.25-ex*ex),k=.54/.5;const r=new THREE.Mesh(new THREE.TorusGeometry(.105,.03,8,20),rim);r.position.set(ex*k,-.01,ez*k);r.rotation.y=Math.atan2(ex,ez);g.add(r);
+      const l=new THREE.Mesh(new THREE.CircleGeometry(.1,20),lens);l.position.set(ex*k*1.01,-.01,ez*k*1.01);l.rotation.y=Math.atan2(ex,ez);l.renderOrder=4;g.add(l);}
+    const br=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.12,6),rim);br.rotation.z=Math.PI/2;br.position.set(0,-.01,.535);g.add(br);
+    curveAll(g);P.head.add(g);P.swimG=g;}
+  else{if(!P.swimG)return;P.head.remove(P.swimG);P.swimG.traverse(n=>{if(n.geometry)n.geometry.dispose();});P.swimG=null;applyOutfit(P);}}
 /* ---------- 들어가기 · 나오기 ---------- */
 function startSwim(o){
   const P=IS.pl.g.position;if(IS.sit)setSit(false);IS.charge=null;$('#charge').hidden=true;
   IS.swim={t:0,dive:null,cd:0,stroke:0,jump:{t:0,fx:P.x,fz:P.z,fy:P.y,tx:o.x,tz:o.z}};
-  IS.pl.g.rotation.order='YXZ';IS.pl.g.rotation.y=Math.atan2(o.x-P.x,o.z-P.z);showTool(null);
+  IS.pl.g.rotation.order='YXZ';IS.pl.g.rotation.y=Math.atan2(o.x-P.x,o.z-P.z);showTool(null);swimGear(true);
   if(IS.follower&&IS.follower.state==='tamed')toast(`${IS.follower.def.name}는 바닷가에서 기다려요.`);
   if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('풍덩! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),700);}
 }
 function endSwim(o){
-  const pl=IS.pl,P=pl.g.position;IS.swim=null;pl.g.rotation.x=0;pl.body.rotation.x=0;pl.armL.rotation.z=pl.armR.rotation.z=0;
+  const pl=IS.pl,P=pl.g.position;IS.swim=null;swimGear(false);pl.g.rotation.x=0;pl.body.rotation.x=0;pl.armL.rotation.z=pl.armR.rotation.z=0;
   if(o){P.set(o.x,onPier(o.x,o.z)?1:Math.max(hgt(o.x,o.z),-.2),o.z);sfx('surface');splash3(P.x,P.z,8,false,.7);ripple(P.x,P.z,true);}
   restTool();}
 function swimAct(){
@@ -139,10 +150,10 @@ function swimPose(pl,dt){
 
 /* ---------- 거품 ---------- */
 IS.seaBub=[];
-function seaBubble(x,z,s=1){if(!IS.sc)return;const g=IS._bubG||(IS._bubG=new THREE.SphereGeometry(.11,8,6)),m=IS._bubM||(IS._bubM=curveMat(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false})));
-  const b=new THREE.Mesh(g,m.clone());b.position.set(x,waterY(x,z)+.02,z);b.scale.setScalar(s*rand(.6,1.3));b.renderOrder=3;IS.sc.add(b);IS.seaBub.push({m:b,t:0,life:rand(.5,.9),x,z,s:b.scale.x});}
+function seaBubble(x,z,s=1){if(!IS.sc)return;const g=IS._bubG||(IS._bubG=new THREE.SphereGeometry(.14,10,8)),m=IS._bubM||(IS._bubM=curveMat(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,depthTest:false})));
+  const b=new THREE.Mesh(g,m.clone());b.position.set(x,waterY(x,z)+.02,z);b.scale.setScalar(s*rand(.6,1.3));b.renderOrder=6;IS.sc.add(b);IS.seaBub.push({m:b,t:0,life:rand(.7,1.2),x,z,s:b.scale.x});}
 function updSeaBubbles(dt){for(let i=IS.seaBub.length-1;i>=0;i--){const b=IS.seaBub[i];b.t+=dt;const k=b.t/b.life;
-  b.m.position.y=waterY(b.x,b.z)+.03+k*.08;b.m.scale.setScalar(b.s*(1+k*.6));b.m.material.opacity=.85*(1-k);
+  b.m.position.y=waterY(b.x,b.z)+.03+k*.08;b.m.scale.setScalar(b.s*(1+k*.6));b.m.material.opacity=.95*(1-k*k);
   if(k>=1){IS.sc.remove(b.m);b.m.material.dispose();IS.seaBub.splice(i,1);}}}
 
 /* ---------- 바닷속 해산물 ---------- */
@@ -158,14 +169,16 @@ function spawnSea(){
   const p=seaSpawnSpot();if(!p)return;const sz=SEA_SZ[d.sz];
   const sh=new THREE.Mesh(IS._seaShG||(IS._seaShG=new THREE.CircleGeometry(1,20)),curveMat(new THREE.MeshBasicMaterial({color:0x0a2030,transparent:true,opacity:0,depthWrite:false})));
   sh.rotation.x=-Math.PI/2;sh.scale.set(sz*.75,sz,1);sh.renderOrder=2;IS.sc.add(sh);
-  IS.seaC.push({d,x:p.x,z:p.z,tx:p.x,tz:p.z,home:p,mesh:sh,yaw:Math.random()*6,bub:rand(.2,1),flee:0,tired:0,fade:0,wait:rand(1,4)});}
-function clearSea(){for(const c of IS.seaC){IS.sc&&IS.sc.remove(c.mesh);c.mesh.material.dispose();}IS.seaC=[];for(const b of IS.seaBub){IS.sc&&IS.sc.remove(b.m);}IS.seaBub=[];}
+  const fm=new THREE.Mesh(IS._seaFmG||(IS._seaFmG=new THREE.RingGeometry(.55,.75,28)),curveMat(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,depthTest:false,side:THREE.DoubleSide})));
+  fm.rotation.x=-Math.PI/2;fm.renderOrder=5;IS.sc.add(fm);
+  IS.seaC.push({d,x:p.x,z:p.z,tx:p.x,tz:p.z,home:p,mesh:sh,foam:fm,yaw:Math.random()*6,bub:rand(.2,1),flee:0,tired:0,fade:0,wait:rand(1,4)});}
+function clearSea(){for(const c of IS.seaC){IS.sc&&IS.sc.remove(c.mesh);c.mesh.material.dispose();IS.sc&&IS.sc.remove(c.foam);c.foam.material.dispose();}IS.seaC=[];for(const b of IS.seaBub){IS.sc&&IS.sc.remove(b.m);}IS.seaBub=[];}
 // 물가에서 계속 걸어 들어가면 저절로 헤엄치기 시작해요
 function autoSwim(){
   if(IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
   const P=IS.pl.g.position;if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z))return;
   if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
-  if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);
+  if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);swimGear(true);
   sfx('jumpin');splash3(P.x,P.z,10,false,.8);ripple(P.x,P.z,true);
   if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('헤엄치기 시작! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),500);}}
 function updSea(dt){
@@ -188,9 +201,10 @@ function updSea(dt){
       const ty=Math.atan2(vx,vz);let da=ty-c.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));c.yaw+=da*Math.min(1,dt*6);}
     c.fade=Math.min(1,c.fade+dt*.7);
     c.mesh.position.set(c.x,waterY(c.x,c.z)+.035,c.z);c.mesh.rotation.z=-c.yaw;
-    c.mesh.material.opacity=c.fade*(diving&&dp<6?.5:.26);
+    c.mesh.material.opacity=c.fade*(diving&&dp<6?.6:.42);
+    {const u=(IS.t*.7+c.home.x)%1,fs=(.55+SEA_SZ[d.sz])*(.6+u*1.1);c.foam.position.set(c.x,waterY(c.x,c.z)+.06,c.z);c.foam.scale.set(fs,fs,1);c.foam.material.opacity=c.fade*.55*(1-u);}// 물결 고리가 퍼져요
     // 보글보글: 해산물이 있다는 신호
-    c.bub-=dt;if(c.bub<=0){c.bub=sp>=2?rand(.25,.6):rand(.5,1.2);const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++)seaBubble(c.x+rand(-.25,.25),c.z+rand(-.25,.25),.5+SEA_SZ[d.sz]*.6);
+    c.bub-=dt;if(c.bub<=0){c.bub=sp>=2?rand(.18,.4):rand(.3,.7);const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)seaBubble(c.x+rand(-.35,.35),c.z+rand(-.35,.35),.7+SEA_SZ[d.sz]*.7);
       if(dp<9&&Math.random()<.35&&IS.mode!=='interior')sfx('bubble');}
   }
 }
@@ -199,7 +213,7 @@ function seaCatchCheck(){
   for(const c of IS.seaC){const r=.7+SEA_SZ[c.d.sz]*.5;if(Math.hypot(P.x-c.x,P.z-c.z)>r)continue;
     if(!freeSlots()){toast('주머니가 가득 찼어요! 물건을 정리하고 다시 와요.');c.flee=.01;W.dive.t=Math.max(W.dive.t,W.dive.dur-.35);return;}
     const d=c.d;invAdd('sea',1,{id:d.id});S.seadex=S.seadex||{};const first=!S.seadex[d.id];S.seadex[d.id]=(S.seadex[d.id]||0)+1;
-    IS.sc.remove(c.mesh);c.mesh.material.dispose();IS.seaC.splice(IS.seaC.indexOf(c),1);IS.seaSpawnT=rand(8,16);
+    IS.sc.remove(c.mesh);c.mesh.material.dispose();IS.sc.remove(c.foam);c.foam.material.dispose();IS.seaC.splice(IS.seaC.indexOf(c),1);IS.seaSpawnT=rand(8,16);
     W.dive.t=Math.max(W.dive.t,W.dive.dur-.35);// 잡으면 바로 물 위로
     sfx('catch');vib([30,40,60]);gainXp(3+d.spd*3);
     pop(`${d.name}!`,'#fff6c8',P.x,P.y+2.4,P.z,true);

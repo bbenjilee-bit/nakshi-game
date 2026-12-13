@@ -45,7 +45,7 @@ const SWIM_FAR=58;// 섬에서 이만큼 넘게는 못 가요
 function waterY(x,z){return (IS.water?IS.water.position.y:0)+waveH(x,z,IS.t)*waveAmp(x,z);}
 // 바닷가에서 바다를 보고 있으면 "뛰어들기"
 function swimSpot(){
-  const P=IS.pl.g.position;if(!walkable(P.x,P.z))return null;
+  const P=IS.pl.g.position;
   const onP=onPier(P.x,P.z);if(!onP&&hgt(P.x,P.z)>LAND-.15)return null;// 모래사장 · 부두에서만
   const a=IS.pl.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
   for(const d of[1,1.5,2.1,2.8]){const x=P.x+fx*d,z=P.z+fz*d;if(seaWater(x,z,-.4))return{kind:'swimin',x,z,alive:true};}
@@ -157,8 +157,16 @@ function spawnSea(){
   sh.rotation.x=-Math.PI/2;sh.scale.set(sz*.75,sz,1);sh.renderOrder=2;IS.sc.add(sh);
   IS.seaC.push({d,x:p.x,z:p.z,tx:p.x,tz:p.z,home:p,mesh:sh,yaw:Math.random()*6,bub:rand(.2,1),flee:0,tired:0,fade:0,wait:rand(1,4)});}
 function clearSea(){for(const c of IS.seaC){IS.sc&&IS.sc.remove(c.mesh);c.mesh.material.dispose();}IS.seaC=[];for(const b of IS.seaBub){IS.sc&&IS.sc.remove(b.m);}IS.seaBub=[];}
+// 물가에서 계속 걸어 들어가면 저절로 헤엄치기 시작해요
+function autoSwim(){
+  if(IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
+  const P=IS.pl.g.position;if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z))return;
+  if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
+  if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);
+  sfx('jumpin');splash3(P.x,P.z,10,false,.8);ripple(P.x,P.z,true);
+  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('헤엄치기 시작! 보글보글 거품이 올라오는 곳 위에서 E(스페이스)로 잠수하면 해산물을 잡을 수 있어요. 뭍 가까이에서 E로 올라와요.'),500);}}
 function updSea(dt){
-  if(!CUR)return;
+  if(!CUR)return;autoSwim();
   const want=CUR.home?8:6;IS.seaSpawnT=(IS.seaSpawnT||0)-dt;
   if(IS.seaC.length<want&&IS.seaSpawnT<=0){spawnSea();IS.seaSpawnT=IS.seaC.length<4?.2:rand(3,7);}
   const P=IS.pl.g.position,W=IS.swim,diving=!!(W&&W.dive);

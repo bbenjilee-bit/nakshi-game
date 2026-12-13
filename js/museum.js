@@ -3,10 +3,10 @@
 // 로비의 관장에게 잡은 생물을 기증하면 전시관에 하나씩 놓여요. 한 수조 · 우리에는 한 종류만,
 // 다 자라도 30cm가 안 되는 작은 물고기는 관마다 "작은 물고기 수조" 하나에 같이 살아요.
 const AQUA_DEF={x:30,z:4};
-const MU_HALLS=[{k:'river',n:'강 물고기관',c:0x4ab0c8},{k:'sea',n:'바다 물고기관',c:0x2a6ab0},{k:'bug',n:'곤충관',c:0x5fae4a},{k:'ani',n:'동물관',c:0xc8904a},{k:'mon',n:'괴물 물고기관',c:0x6a2a8a}];
+const MU_HALLS=[{k:'river',n:'강 물고기관',c:0x4ab0c8},{k:'sea',n:'바다 물고기관',c:0x2a6ab0},{k:'bug',n:'곤충관',c:0x5fae4a},{k:'ani',n:'동물관',c:0xc8904a},{k:'mon',n:'괴물 물고기관',c:0x6a2a8a},{k:'seafood',n:'해산물관',c:0x2a9a8a}];
 const FRESH=['river','bloom'];
 const isSmall=sp=>sp.max<=30;
-function museum(){S.museum=S.museum||{fish:{},bug:{},ani:{}};S.museum.mon=S.museum.mon||{};return S.museum;}
+function museum(){S.museum=S.museum||{fish:{},bug:{},ani:{}};S.museum.mon=S.museum.mon||{};S.museum.sea=S.museum.sea||{};return S.museum;}
 const MU_MON_MAX=2;// 같은 괴물은 한 수조에 2마리까지
 const muMonN=id=>+museum().mon[id]||0,muHasMon=id=>muMonN(id)>=MU_MON_MAX;
 const isRiverMon=m=>m.loc==='river'||m.loc==='bloom';
@@ -70,8 +70,8 @@ function buildMuRoom(r){
     const cur=makePlayer(IS.M,{npc:true,style:'long',shirt:0x2a6ab0,hair:0xd8d0c0,pants:0x3a3a4a});cur.g.position.set(0,0,-half+2.5);sc.add(cur.g);
     IS.isolids.push({x:0,z:-half+3.4,hw:1.75,hd:.55});
     muWallTank(sc,0,-half,6.6,3.1,1.0,muPickFish(FISH.filter(f=>!FRESH.includes(f.loc)&&!BIGF(f)),7),null,0x2a8ac0);// 뒤쪽 벽 대형 수조
-    IS.iobjs.push({kind:'mudesk',x:0,z:-half+4.3,alive:true},{kind:'muexit',x:0,z:half-.4,alive:true},{kind:'mutank',x:half-1.2,z:half-2.2,alive:true});
-    const tk=makeTank(sc,half-1.2,half-2.2,1.4,0x4ab0c8);tk.rotation.y=-Math.PI/2;IS.isolids.push({x:half-1.2,z:half-2.2,hw:.7,hd:.8});
+    IS.iobjs.push({kind:'mudesk',x:0,z:-half+4.3,alive:true},{kind:'muexit',x:0,z:half-.4,alive:true},{kind:'mutank',x:half-1.7,z:half-2.1,alive:true});
+    const tk=makeTank(sc,half-1.7,half-.85,1.4,0x4ab0c8);tk.rotation.y=Math.PI;IS.isolids.push({x:half-1.7,z:half-.85,hw:.8,hd:.7});
     // 로비 가운데 둥근 환영 수조: 기증한 바다 물고기 몇 마리가 빙글빙글
     {const c=new THREE.Group();c.position.set(0,0,.9);sc.add(c);
       add(new THREE.CylinderGeometry(1.05,1.15,.6,28),L(0x3a5a7a),0,.3,.9);
@@ -81,9 +81,9 @@ function buildMuRoom(r){
       const fs=FISH.filter(f=>m.fish[f.id]&&!FRESH.includes(f.loc)).slice(-5);
       fs.forEach(f=>muSwimmer(c,muMakeFish(f,m.fish[f.id],.55,.32),{r:.88,y0:.72,y1:2.12}));
       IS.isolids.push({x:0,z:.9,hw:1.1,hd:1.1});}
-    const ts=makeSign('옛 수조',1.1,.3,'#eaf6fc','#2a6ab0');ts.position.set(half-1.2,2.4,half-2.2);ts.rotation.y=-Math.PI/2;sc.add(ts);
+    const ts=makeSign('옛 수조',1.1,.3,'#eaf6fc','#2a6ab0');ts.position.set(half-1.7,2.4,half-.85);ts.rotation.y=Math.PI;sc.add(ts);
     // 문: 뒤쪽 벽 왼쪽 · 오른쪽 = 강 · 바다, 왼쪽 벽 = 곤충, 오른쪽 벽 = 동물
-    const spots=[{x:-half+1.8,z:-half,ry:0},{x:half-1.8,z:-half,ry:0},{x:-half,z:-1,ry:Math.PI/2},{x:half,z:-1,ry:-Math.PI/2},{x:-half,z:half-2.4,ry:Math.PI/2}];
+    const spots=[{x:-half+1.8,z:-half,ry:0},{x:half-1.8,z:-half,ry:0},{x:-half,z:-1,ry:Math.PI/2},{x:half,z:-1,ry:-Math.PI/2},{x:-half,z:half-2.4,ry:Math.PI/2},{x:half,z:half-2.4,ry:-Math.PI/2}];
     MU_HALLS.forEach((h,i)=>{const p=spots[i],nx=Math.sin(p.ry),nz=Math.cos(p.ry);
       const d=add(new THREE.BoxGeometry(1.4,2.3,.1),L(h.c),p.x+nx*.12,1.15,p.z+nz*.12);d.rotation.y=p.ry;
       const sg=makeSign(h.n,1.9,.42,'#ffffff','#'+new THREE.Color(h.c).getHexString());sg.position.set(p.x+nx*.2,2.65,p.z+nz*.2);sg.rotation.y=p.ry;sc.add(sg);
@@ -94,6 +94,7 @@ function buildMuRoom(r){
   if(H.k==='river'||H.k==='sea'){buildFishHall(H);return;}
   if(H.k==='bug'){buildBugHall();return;}
   if(H.k==='mon'){buildMonHall();return;}
+  if(H.k==='seafood'){buildSeaHall();return;}
   // 동물관
   const list=Object.keys(ANIMALS).filter(id=>m.ani[id]);const N=muNeedN(list.length);const{sc,half}=muBase(N,0xf4ead8,[0xd8c8a0,0xc8b890]);const slots=muSlots(half);
   IS.iobjs.push({kind:'muexit',x:0,z:half-.4,alive:true});
@@ -377,7 +378,7 @@ function muSwimUpd(a,dt,t){
 function muFreeHQ(){for(const a of IS.muAnim||[])if(a.F){a.F.tex.map.dispose();a.F.tex.nrm.dispose();a.o.traverse(n=>{if(n.material){if(n.material.map&&n.material.map!==a.F.tex.map)n.material.map.dispose();n.material.dispose();}});}}
 function updMuseum(dt){
   if(!IS.inMuseum)return;const t=IS.t;
-  for(const a of IS.muAnim||[]){if(a.k==='swim')muSwimUpd(a,Math.min(dt,.05),t);
+  for(const a of IS.muAnim||[]){if(a.fn)a.fn(t,dt);else if(a.k==='swim')muSwimUpd(a,Math.min(dt,.05),t);
     else if(a.k==='fish'){a.f.position.x=Math.sin(t*.7+a.ph)*a.w;a.f.rotation.y=Math.cos(t*.7+a.ph)>0?0:Math.PI;a.f.position.y=Math.sin(t*1.3+a.ph)*.08;}
     else if(a.k==='bug'){a.o.position.y=1.35+Math.sin(t*2+a.ph)*.12;a.o.rotation.y=t*.6+a.ph;for(const w of a.f.userData.wings||[])w.rotation.z=w.userData.sd*Math.sin(t*12+a.ph)*.7;}
     else if(a.k==='bubw'){const u=(t*.32+a.ph)%1;a.o.position.y=a.y0+u*a.h;a.o.material.opacity=.6*(1-u);}
@@ -400,23 +401,24 @@ function updMuseum(dt){
 function museumCam(dt){const P=IS.pl.g.position,cx=P.x*.7;IS.icam.position.lerp(new THREE.Vector3(cx,7.6,P.z+8),Math.min(1,dt*4));IS.icam.lookAt(cx,.9,P.z-1.5);}
 /* ---------- 기증 ---------- */
 function openDonate(){
-  const m=museum(),items=S.pocket.map((s,i)=>[s,i]).filter(([s])=>s&&(s.k==='fish'&&!m.fish[s.d.sp]||s.k==='bug'&&!m.bug[s.d.id]));
+  const m=museum(),items=S.pocket.map((s,i)=>[s,i]).filter(([s])=>s&&(s.k==='fish'&&!m.fish[s.d.sp]||s.k==='bug'&&!m.bug[s.d.id]||s.k==='sea'&&!m.sea[s.d.id]));
   const f=IS.follower&&IS.follower.state==='tamed'&&!m.ani[IS.follower.id]?IS.follower:null;
-  const cnt=Object.keys(m.fish).length+Object.keys(m.bug).length+Object.keys(m.ani).length+Object.keys(m.mon).length;
-  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length} · 괴물 ${Object.keys(m.mon).filter(k=>m.mon[k]).length}/${MONSTERS.length}</p><p class="hint">괴물은 낚시 전투에서 이기면 바로 괴물 물고기관에 넣을 수 있어요.</p>
-    ${items.length||f?'<p class="hint">아직 전시관에 없는 생물이에요. 기증하면 전시관에 놓이고 골드를 조금 드려요.</p>':'<p class="hint">주머니에 새로 기증할 물고기나 곤충이 없어요. 길들인 동물을 데리고 와도 돼요.</p>'}
+  const cnt=Object.keys(m.fish).length+Object.keys(m.bug).length+Object.keys(m.ani).length+Object.keys(m.mon).filter(k=>m.mon[k]).length+Object.keys(m.sea).length;
+  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length} · 괴물 ${Object.keys(m.mon).filter(k=>m.mon[k]).length}/${MONSTERS.length} · 해산물 ${Object.keys(m.sea).length}/${SEA.length}</p><p class="hint">괴물은 낚시 전투에서 이기면 바로 괴물 물고기관에 넣을 수 있어요.</p>
+    ${items.length||f?'<p class="hint">아직 전시관에 없는 생물이에요. 기증하면 전시관에 놓이고 골드를 조금 드려요.</p>':'<p class="hint">주머니에 새로 기증할 물고기 · 곤충 · 해산물이 없어요. 길들인 동물을 데리고 와도 돼요.</p>'}
     <div class="sell">${items.map(([s,i])=>`<div class="fcard"><div class="nm"><span>${itemName(s)}</span><span class="meta">${s.k==='fish'?`${s.d.cm} cm`:s.d.cm?`${s.d.cm} cm`:''}</span></div><button class="btn primary" data-i="${i}">기증하기</button></div>`).join('')}
     ${f?`<div class="fcard"><div class="nm"><span>${f.def.name} (데려온 동물)</span></div><button class="btn primary" id="dAni">기증하기</button></div>`:''}</div>
     <div class="btns"><button class="btn" id="mClose">닫기</button></div>`,'shopm');
   $('#mClose').onclick=closeModal;
   $('#mcard').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,s=S.pocket[i];if(!s)return;
-    if(s.k==='fish'){m.fish[s.d.sp]=s.d.cm;}else{m.bug[s.d.id]=s.d.cm||1;}S.pocket[i]=null;const g=s.k==='fish'?60:40;S.gold+=g;sfx('win');toast(`기증해 줘서 고마워요! +${g} G`);save();updHud();renderPocket();openDonate();});
+    if(s.k==='fish'){m.fish[s.d.sp]=s.d.cm;}else if(s.k==='sea'){m.sea[s.d.id]=1;}else{m.bug[s.d.id]=s.d.cm||1;}S.pocket[i]=null;const g=s.k==='fish'?60:s.k==='sea'?50:40;S.gold+=g;sfx('win');toast(`기증해 줘서 고마워요! +${g} G`);save();updHud();renderPocket();openDonate();});
   if(f)$('#dAni').onclick=()=>{m.ani[f.id]=true;removeAnimal(f);IS.follower=null;S.gold+=100;sfx('win');toast(`${f.def.name}를 동물관에 맡겼어요! +100 G`);save();updHud();openDonate();};
 }
 function showExhibit(o){
   const m=museum();
   if(o.fish){const fs=o.fish.map(id=>FISHBY[id]);openModal(`<h2>${o.wall?'🌊 대형 수조':fs.length>1?'작은 물고기 수조':fs[0].name}</h2>${o.wall?`<p class="hint">벽 전체가 수조예요. 작은 물고기 떼와 함께 ${fs.length?'기증한 물고기들이 헤엄쳐요':'물고기를 기증하면 이곳에도 함께 헤엄쳐요'}.</p>`:''}${fs.map(f=>`<p><b>${f.name}</b> · ${m.fish[f.id]} cm · ${f.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.mon){const ms=o.mon.map(id=>MONSTERS.find(x=>x.id===id));openModal(`<h2>🐙 ${ms.length>1?'괴물 수조':ms[0].name}</h2><p class="hint">낚시로 쓰러뜨려 건진 괴물들이에요. 유리가 아주 두꺼우니 안심하세요.</p>${ms.map(x=>`<p><b>${x.name}</b>${muMonN(x.id)>1?' ×2':''} · ${isRiverMon(x)?'강 괴물':'바다 괴물'} · ${x.size} cm · ${x.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
+  else if(o.sea){const d=SEABY[o.sea];openModal(`<h2>${d.name}</h2><p class="hint">${['움직이지 않아요','느릿느릿 움직여요','재빠른 녀석이에요','아주 빨라요'][d.spd]} · ${fmt(d.price)} G</p><p>${d.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.bug){const b=BUGBY[o.bug];openModal(`<h2>${b.name}</h2><p>${m.bug[b.id]>1?`${m.bug[b.id]} cm · `:''}${b.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else{const a=ANIMALS[o.ani];openModal(`<h2>${a.name}</h2><p>${a.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   $('#mClose').onclick=closeModal;

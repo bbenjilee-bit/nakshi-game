@@ -81,7 +81,7 @@ function updIsland(dt){
     bag.quaternion.copy(q).multiply(IS._qx||(IS._qx=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI)));}}
   if(B&&B.pHurt>0)pl.g.position.x+=Math.sin(IS.t*60)*.02;
   if(IS.swim&&!inside)swimPose(pl,dt);
-  if(inside){updInterior(dt);findTargets();updPrompt();updTime(dt);updMulti(dt);return;}
+  if(inside){if(typeof swimUI==='function')swimUI(dt,true);updInterior(dt);findTargets();updPrompt();updTime(dt);updMulti(dt);return;}
   updFishing(dt);updBattle(dt);updAnimals(dt);updSea(dt);updSeaBubbles(dt);if(CUR.home)updNPCs(dt);
   // 카메라
   let cx,cy,cz,lx,ly,lz;

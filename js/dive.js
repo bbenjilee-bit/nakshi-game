@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 수영 · 잠수 · 해산물 =================
-   바닷가에서 바다를 보고 E → 풍덩 뛰어들어 헤엄쳐요. 물 위에 보글보글 거품이 올라오는 곳이 해산물이 있는 자리예요.
+   바닷가에서 🏊 버튼(Q) → 풍덩 뛰어들어 헤엄쳐요. 물 위에 보글보글 거품이 올라오는 곳이 해산물이 있는 자리예요.
    그 위에서 E(또는 스페이스 · 클릭)로 잠수하면 물속으로 들어가고, 닿으면 잡아요. 빠른 녀석은 도망가니 쫓아가요.
    뭍 가까이에서 E를 누르면 올라와요. */
 const SEA=[
@@ -45,11 +45,15 @@ const SWIM_FAR=58;// 섬에서 이만큼 넘게는 못 가요
 function waterY(x,z){return (IS.water?IS.water.position.y:0)+waveH(x,z,IS.t)*waveAmp(x,z);}
 // 바닷가에서 바다를 보고 있으면 "뛰어들기"
 function swimSpot(){
-  const P=IS.pl.g.position;
-  const onP=onPier(P.x,P.z);if(!onP&&hgt(P.x,P.z)>LAND-.15)return null;// 모래사장 · 부두에서만
-  const a=IS.pl.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a);
-  for(const d of[1,1.5,2.1,2.8]){const x=P.x+fx*d,z=P.z+fz*d;if(seaWater(x,z,-.4))return{kind:'swimin',x,z,alive:true};}
-  return null;}
+  const P=IS.pl.g.position,onP=onPier(P.x,P.z);if(!onP&&hgt(P.x,P.z)>LAND-.15)return null;// 모래사장 · 얕은 물 · 부두에서만
+  const a=IS.pl.g.rotation.y;let best=null,bs=1e9;
+  for(let i=0;i<24;i++){const an=i/24*Math.PI*2;for(const d of[1,1.6,2.3,3,3.8]){const x=P.x+Math.sin(an)*d,z=P.z+Math.cos(an)*d;if(!seaWater(x,z,-.4))continue;
+    let da=an-a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));const sc=d+da*.6;if(sc<bs){bs=sc;best={kind:'swimin',x,z,alive:true};}break;}}
+  return best;}
+// 뛰어들기 자리는 잠깐 벗어나도 1.5초 동안 기억해요 (버튼이 금방 사라지지 않게)
+function swimSpotSticky(dt){const P=IS.pl.g.position,c=IS._ssc;const o=swimSpot();
+  if(o){IS._ssc={o,t:1.5,x:P.x,z:P.z};return o;}
+  if(c&&c.t>0&&Math.hypot(P.x-c.x,P.z-c.z)<3){c.t-=dt;return c.o;}IS._ssc=null;return null;}
 // 헤엄치다 뭍(또는 부두)으로 올라갈 자리
 function swimShore(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y;let best=null,bs=1e9;
@@ -64,7 +68,7 @@ function startSwim(o){
   IS.swim={t:0,dive:null,cd:0,stroke:0,jump:{t:0,fx:P.x,fz:P.z,fy:P.y,tx:o.x,tz:o.z}};
   IS.pl.g.rotation.order='YXZ';IS.pl.g.rotation.y=Math.atan2(o.x-P.x,o.z-P.z);showTool(null);
   if(IS.follower&&IS.follower.state==='tamed')toast(`${IS.follower.def.name}는 바닷가에서 기다려요.`);
-  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('풍덩! 보글보글 거품이 올라오는 곳 위에서 E(스페이스)로 잠수하면 해산물을 잡을 수 있어요. 뭍 가까이에서 E로 올라와요.'),700);}
+  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('풍덩! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),700);}
 }
 function endSwim(o){
   const pl=IS.pl,P=pl.g.position;IS.swim=null;pl.g.rotation.x=0;pl.body.rotation.x=0;pl.armL.rotation.z=pl.armR.rotation.z=0;
@@ -80,11 +84,10 @@ function swimAct(){
 {const _f=findTargets;findTargets=function(){
   if(IS.swim&&IS.mode!=='interior'){const sh=swimShore();IS.cur=IS.swim.dive?null:sh||{kind:'divehere',x:0,z:0,alive:true};IS.tcur=null;return;}
   _f();
-  if(IS.mode!=='interior'&&!IS.sailing&&!IS.ride&&!IS.build&&!IS.place&&!IS.cur&&!IS.doorAnim){const sp=swimSpot();if(sp)IS.cur=sp;}};}
+};}
 {const _e=eInfo;eInfo=function(o){if(o){if(o.kind==='swimin')return{t:'🏊 바다에 뛰어들기',ok:true};if(o.kind==='swimout')return{t:'🏖 뭍으로 올라가기',ok:true};if(o.kind==='divehere')return{t:IS.swim&&IS.swim.cd>0?'숨 고르는 중…':'🤿 잠수하기',ok:!(IS.swim&&IS.swim.cd>0)};}return _e(o);};}
 {const _i=interact;interact=function(){const o=IS.cur;
   if(IS.swim){if(canAct())swimAct();return;}
-  if(o&&o.kind==='swimin'){if(!canAct())return;startSwim(o);return;}
   _i();};}
 {const _t=toolUse;toolUse=function(){if(IS.swim){if(canActBase())swimAct();return;}_t();};
  const _c=chargeStart;chargeStart=function(){if(IS.swim){if(canActBase())swimAct();return true;}return _c();};
@@ -164,9 +167,10 @@ function autoSwim(){
   if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
   if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);
   sfx('jumpin');splash3(P.x,P.z,10,false,.8);ripple(P.x,P.z,true);
-  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('헤엄치기 시작! 보글보글 거품이 올라오는 곳 위에서 E(스페이스)로 잠수하면 해산물을 잡을 수 있어요. 뭍 가까이에서 E로 올라와요.'),500);}}
+  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('헤엄치기 시작! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),500);}}
 function updSea(dt){
-  if(!CUR)return;autoSwim();
+  if(!CUR)return;autoSwim();swimUI(dt,false);
+  {const bb=IS.bob&&IS.bob.children[0],spn=bb&&bb.userData.spin;if(spn&&IS.bob.visible)spn.rotation.y+=dt*9;}// 루어 찌는 빙글빙글
   const want=CUR.home?8:6;IS.seaSpawnT=(IS.seaSpawnT||0)-dt;
   if(IS.seaC.length<want&&IS.seaSpawnT<=0){spawnSea();IS.seaSpawnT=IS.seaC.length<4?.2:rand(3,7);}
   const P=IS.pl.g.position,W=IS.swim,diving=!!(W&&W.dive);
@@ -207,7 +211,7 @@ function seaCatchCheck(){
 
 /* ---------- 도감 ---------- */
 {const _d=renderDex;renderDex=function(){_d();const wrap=$('#dexWrap');if(!wrap)return;const dx=S.seadex||{};
-  const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<span class="hint">해산물 · 바닷가에서 바다로 뛰어들어 헤엄치다가, 거품이 보글보글 올라오는 곳에서 잠수해서 잡아요</span>';
+  const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<span class="hint">해산물 · 바닷가에서 🏊 버튼(Q)으로 뛰어들어 헤엄치다가, 거품이 보글보글 올라오는 곳에서 잠수해서 잡아요. 아쿠아리움에 기증하면 해산물관에 전시돼요</span>';
   const grid=document.createElement('div');grid.className='dex';
   for(const s of SEA){const n=dx[s.id];const d=document.createElement('div');d.className='dcard bug';const cvs=document.createElement('canvas');d.appendChild(cvs);
     const where=s.isl?{ice:'눈꽃 섬',tropical:'야자 섬',bloom:'꽃잎 섬',volcano:'불꽃 섬'}[s.isl[0]]+(s.isl[1]?' 등':'')+' 바다':'';
@@ -241,3 +245,114 @@ function drawSea2d(c,s,x,y,sil){
   else if(K==='worm'){c.fillStyle=a;c.beginPath();c.moveTo(-30,4);c.bezierCurveTo(-30,-16,30,-16,30,0);c.bezierCurveTo(30,14,-30,18,-30,4);c.fill();if(!sil){c.fillStyle=b;for(let i=0;i<6;i++)ell(-20+i*8,-2,2,6,0,b);}}
   else if(K==='pen'){c.fillStyle=a;c.beginPath();c.moveTo(-30,16);c.lineTo(30,-6);c.quadraticCurveTo(34,10,18,22);c.closePath();c.fill();if(!sil){c.strokeStyle=b;c.lineWidth=2;for(let i=1;i<5;i++){c.beginPath();c.moveTo(-30,16);c.lineTo(30-i*4,-6+i*6);c.stroke();}}}
   c.restore();}
+
+/* ---------- 해산물 3D 모형 (해산물관 전시용) ---------- */
+function buildSeaMesh(d){
+  const g=new THREE.Group(),A=lam(d.col),Bm=lam(d.col2),dk=lam(0x1a1a1a),wh=lam(0xffffff),anim={};
+  const sp=(r,m,x,y,z,sx=1,sy=1,sz=1,par=g,seg=12)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,seg,Math.max(6,seg*.7|0)),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);par.add(o);return o;};
+  const cy=(r1,r2,h,m,x,y,z,par=g,seg=8)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);par.add(o);return o;};
+  const cn=(r,h,m,x,y,z,par=g,seg=6)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),m);o.position.set(x,y,z);par.add(o);return o;};
+  const eyes=(x,y,z,r=.035,par=g)=>{for(const s of[-1,1]){sp(r,wh,s*x,y,z,1,1,1,par,8);sp(r*.55,dk,s*x,y,z+r*.6,1,1,1,par,6);}};
+  const K=d.kind;
+  if(K==='weed'){anim.sway=[];for(let k=0;k<5;k++){const st=new THREE.Group();st.position.set((k-2)*.12,0,(k%2)*.1-.05);g.add(st);let par=st;
+      for(let i=0;i<6;i++){const seg=new THREE.Group();seg.position.y=i?.16:0;par.add(seg);const l=cy(.05,.06,.17,i%2?Bm:A,0,.08,0,seg);l.scale.z=.35;anim.sway.push({o:seg,i,k});par=seg;}}}
+  else if(K==='urchin'){sp(.2,A,0,.18,0,1,.85,1);for(let i=0;i<46;i++){const a=i*2.4,b=Math.acos(1-2*(i+.5)/46);if(Math.cos(b)<-.5)continue;const c=cn(.022,.26,A,0,0,0);
+      const v=new THREE.Vector3(Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a));c.position.copy(v.clone().multiplyScalar(.27)).add(new THREE.Vector3(0,.18,0));c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);}
+    sp(.05,Bm,0,.36,0);}
+  else if(K==='star'){for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const arm=sp(.09,A,Math.sin(a)*.18,.05,Math.cos(a)*.18,1,.45,2.6);arm.rotation.y=a;for(const r of[.1,.2,.28])sp(.022,Bm,Math.sin(a)*r,.09,Math.cos(a)*r);}sp(.1,A,0,.06,0,1,.5,1);anim.star=1;}
+  else if(K==='clam'||K==='abalone'||K==='scallop'||K==='pen'){
+    const big=d.sz==='xl'?1.6:1,Ls=K==='pen'?1.7:1;
+    const bot=sp(.24*big,A,0,.08*big,0,1.2*Ls,.4,1);
+    const lid=new THREE.Group();lid.position.set(0,.1*big,-.2*big);g.add(lid);const top=sp(.24*big,K==='abalone'?A:A,0,0,.2*big,1.2*Ls,.42,1,lid);
+    if(K==='scallop'){for(let i=-4;i<=4;i++){const r=cy(.012*big,.012*big,.46*big,Bm,i*.05*big,.05*big,.22*big,lid,4);r.rotation.x=Math.PI/2;r.rotation.z=i*.12;}lid.rotation.x=-.15;anim.clap=lid;}
+    else if(K==='abalone'){lid.rotation.x=0;sp(.2,Bm,0,.06,.02,1.1,.25,.9);for(let i=0;i<5;i++)sp(.022,dk,-.18+i*.07,.12,-.1+i*.02);}
+    else{lid.rotation.x=-.28;sp(.18*big,Bm,0,.1*big,.02,1.05*Ls,.12,.8);anim.breathe=lid;}
+    if(d.id==='gianclam'){for(let i=0;i<6;i++)sp(.06,lam(0x3ac8b8,{emissive:0x0a4a40}),-.3+i*.12,.17,.35,1,.6,1);}}
+  else if(K==='shell'){const s=new THREE.Group();g.add(s);for(let i=0;i<5;i++){const r=.16-i*.028;const t=new THREE.Mesh(new THREE.TorusGeometry(r,.06-i*.009,8,16),A);t.position.y=.08+i*.07;t.rotation.x=Math.PI/2;s.add(t);
+      for(let k=0;k<4;k++){const a=k/4*Math.PI*2+i;cn(.025,.08,Bm,Math.cos(a)*r,.12+i*.07,Math.sin(a)*r,s);}}cn(.04,.12,A,0,.45,0,s);sp(.1,Bm,.14,.08,.12,1,.6,1);s.rotation.z=.5;s.position.y=.05;anim.crawl=1;}
+  else if(K==='cucumber'){const b=new THREE.Group();g.add(b);for(let i=0;i<7;i++)sp(.12-Math.abs(i-3)*.012,A,0,.1,(i-3)*.09,1,.85,1,b);
+    for(let i=0;i<14;i++)sp(.03,Bm,(i%2?.07:-.07),.18,-.27+i*.04,1,1,1,b,6);
+    if(d.id==='seapig'){for(let i=0;i<6;i++)cy(.02,.025,.1,A,(i%2?.1:-.1),.03,-.2+Math.floor(i/2)*.18,b);for(const s of[-1,1]){const t=cy(.015,.025,.16,A,s*.05,.22,-.05,b);t.rotation.z=s*.3;}}
+    anim.inch=b;}
+  else if(K==='squirt'){sp(.18,A,0,.2,0,1,1.3,1);for(let i=0;i<26;i++){const a=i*2.4,y=.05+((i*.37)%1)*.32;sp(.035,Bm,Math.cos(a)*.17,y,Math.sin(a)*.17,1,1,1,g,6);}
+    const s1=cy(.04,.05,.12,A,-.07,.46,0);const s2=cy(.04,.05,.1,A,.08,.44,.03);anim.siph=[s1,s2];}
+  else if(K==='barnacle'){for(let i=0;i<5;i++){const a=i*1.26,x=Math.cos(a)*.1,z=Math.sin(a)*.1,h=.16+i%2*.06;cy(.045,.06,h,A,x,h/2,z);const c=cn(.06,.16,Bm,x,h+.08,z);c.scale.z=.6;}}
+  else if(K==='jelly'){const bell=new THREE.Group();g.add(bell);
+    const mat=new THREE.MeshPhongMaterial({color:d.col,transparent:true,opacity:.55,shininess:80,emissive:d.id==='firecoral'?0x401000:0x0a1420,side:THREE.DoubleSide,depthWrite:false});
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.22,18,10,0,Math.PI*2,0,Math.PI/2),mat);bell.add(dome);
+    if(d.id==='moonjelly')for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.05,.012,6,12),Bm);r.position.set(Math.cos(i*Math.PI/2)*.07,.15,Math.sin(i*Math.PI/2)*.07);r.rotation.x=Math.PI/2;bell.add(r);}
+    anim.tent=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,t=cy(.008,.004,.5,new THREE.MeshLambertMaterial({color:d.col2,transparent:true,opacity:.7}),Math.cos(a)*.15,-.25,Math.sin(a)*.15,bell,4);anim.tent.push(t);}
+    for(let i=0;i<4;i++){const t=cy(.03,.01,.3,mat,Math.cos(i*1.6)*.04,-.15,Math.sin(i*1.6)*.04,bell,5);}
+    bell.position.y=.6;anim.jelly=bell;}
+  else if(K==='shrimp'||K==='lobster'){const big=K==='lobster',segs=big?6:6,body=new THREE.Group();g.add(body);
+    for(let i=0;i<segs;i++){const r=(big?.1:.07)*(1-i*.09);const s=sp(r,i%2?A:Bm,0,.12+Math.sin(i*.35)*(big?.02:.06),.2-i*(big?.1:.07),1.05,.85,.9,body);if(!big&&i===0)s.material=A;}
+    const tail=cn(big?.1:.07,big?.14:.1,A,0,.1,.2-segs*(big?.1:.07),body);tail.rotation.x=-Math.PI/2;tail.scale.x=1.8;
+    eyes(.05,.2,.28,.025,body);for(const s of[-1,1]){const an=cy(.005,.005,big?.6:.45,Bm,s*.03,.2,.48,body,3);an.rotation.x=Math.PI/2-.3;an.rotation.z=s*.25;}
+    for(let i=0;i<4;i++)for(const s of[-1,1]){const l=cy(.008,.008,.13,A,s*.07,.04,.15-i*.06,body,3);l.rotation.z=s*.5;}
+    if(big){for(const s of[-1,1]){const arm=cy(.03,.035,.2,A,s*.12,.12,.34,body);arm.rotation.x=Math.PI/2;arm.rotation.z=s*.4;const cl=sp(.08,A,s*.16,.12,.5,.8,.6,1.6,body);const pin=sp(.035,A,s*.13,.12,.62,.6,.5,1.6,body);}}
+    if(d.id==='mantis'){for(const s of[-1,1]){const r=cy(.02,.02,.14,Bm,s*.06,.14,.32,body,4);r.rotation.x=.9;}}
+    anim.hop=body;}
+  else if(K==='crab'){const lg=d.id==='snowcrab',b=new THREE.Group();g.add(b);sp(lg?.17:.2,A,0,.14,0,1.25,.55,1,b);eyes(.06,.24,.12,.03,b);
+    for(const s of[-1,1]){for(let i=0;i<4;i++){const leg=new THREE.Group();leg.position.set(s*(lg?.16:.18),.13,.08-i*.07);b.add(leg);const u=cy(.018,.018,lg?.3:.2,A,s*(lg?.13:.09),.02,0,leg,4);u.rotation.z=s*1.1;const lo=cy(.014,.01,lg?.3:.18,A,s*(lg?.27:.18),-.07,0,leg,4);lo.rotation.z=-s*.5;}
+      const arm=cy(.025,.03,.16,A,s*.19,.15,.14,b);arm.rotation.z=s*.9;arm.rotation.x=.4;sp(.06,A,s*.25,.18,.22,.8,.7,1.3,b);}
+    anim.crab=b;}
+  else if(K==='octo'){const thin=d.id==='nakji',o=new THREE.Group();g.add(o);sp(thin?.13:.19,A,0,thin?.32:.36,-.05,1,1.2,1.05,o);eyes(thin?.07:.09,thin?.25:.27,thin?.09:.12,.035,o);
+    anim.legs=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,leg=new THREE.Group();leg.position.set(Math.cos(a)*.08,.18,Math.sin(a)*.08);leg.rotation.y=-a;o.add(leg);let par=leg;
+      for(let k=0;k<4;k++){const seg=new THREE.Group();seg.position.x=k?(thin?.09:.08):0;par.add(seg);const c=cy((thin?.025:.04)*(1-k*.2),(thin?.02:.035)*(1-k*.2),thin?.1:.09,k%2?A:Bm,(thin?.045:.04),0,0,seg,5);c.rotation.z=Math.PI/2;anim.legs.push({o:seg,k,i});par=seg;}}
+    anim.octo=o;}
+  else if(K==='worm'){const w=new THREE.Group();g.add(w);for(let i=0;i<8;i++)sp(.08,i%2?A:Bm,0,.08+Math.sin(i/7*Math.PI)*.08,-.25+i*.07,1,1,1,w,8);anim.inch=w;}
+  else sp(.2,A,0,.15,0);
+  const sc={s:1,m:1.25,l:1.45,xl:1.35}[d.sz]||1;g.scale.setScalar(sc);g.userData.anim=anim;return g;}
+function animSea(g,t,ph){const A=g.userData.anim||{};
+  if(A.sway)for(const s of A.sway)s.o.rotation.z=Math.sin(t*1.3+s.k+s.i*.4)*.12,s.o.rotation.x=Math.cos(t*1.1+s.k*2+s.i*.3)*.08;
+  if(A.clap)A.clap.rotation.x=-.15-Math.max(0,Math.sin(t*2+ph))*.35;
+  if(A.breathe)A.breathe.rotation.x=-.2-Math.sin(t*.8+ph)*.1;
+  if(A.inch){A.inch.scale.z=1+Math.sin(t*1.5+ph)*.08;A.inch.position.z=Math.sin(t*.3+ph)*.15;}
+  if(A.siph)A.siph.forEach((s,i)=>s.scale.y=1+Math.sin(t*2+i*2+ph)*.25);
+  if(A.jelly){const k=Math.sin(t*1.8+ph);A.jelly.scale.set(1+k*.08,1-k*.12,1+k*.08);A.jelly.position.y=.6+Math.sin(t*.6+ph)*.12;for(const [i,tt] of A.tent.entries())tt.rotation.z=Math.sin(t*1.8+i+ph)*.25;}
+  if(A.hop){A.hop.position.z=Math.sin(t*.5+ph)*.15;A.hop.rotation.x=Math.max(0,Math.sin(t*3+ph))*.15;}
+  if(A.crab){A.crab.position.x=Math.sin(t*.7+ph)*.25;A.crab.rotation.z=Math.sin(t*8+ph)*.04;}
+  if(A.legs){for(const L of A.legs)L.o.rotation.z=-.35-Math.sin(t*1.6+L.i+L.k*.6+ph)*.25;A.octo.position.y=Math.sin(t*.9+ph)*.03;}
+  if(A.star)g.rotation.y=t*.05+ph;}
+
+/* ---------- 해산물관: 얕은 바위 웅덩이(터치풀)에 기증한 해산물이 살아요 ---------- */
+function buildSeaHall(){
+  const m=museum(),list=SEA.filter(s=>m.sea[s.id]),items=list.map(d=>({d}));const backD=3.4,rows=muLayout(items),hz=muHz(rows,backD),hx=MU_HX;
+  const{sc,L,add}=muHall(hx,hz,{bg:0x123a4a,sky:0xbfe8ff,ground:0x2a4a5a,hemi:.9,dir:.55,floor:0x3a6a78,wall:0x2a5a6a,path:0xd8c8a0,mat:0x2a9a8a,caustic:0x8ae8ff});
+  items.forEach((it,i)=>{it.z=-hz+backD+1.4+it.row*MU_ROW;const d=it.d,gp=new THREE.Group();gp.position.set(it.x,0,it.z);sc.add(gp);const r=mulberry(i*41+3);
+    // 바위 테두리 + 모래 + 얕은 물
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2;muMesh(new THREE.DodecahedronGeometry(.26+r()*.1,0),muLm(0x7a7a72),Math.cos(a)*1.2,.22,Math.sin(a)*.85,gp);}
+    const sand=muMesh(new THREE.CylinderGeometry(1.15,1.15,.1,24),muLm(0xe8d8a8),0,.05,0,gp);sand.scale.z=.72;
+    const w=muMesh(new THREE.CylinderGeometry(1.12,1.12,.02,24),new THREE.MeshPhongMaterial({color:0x5ac8d8,transparent:true,opacity:.35,shininess:120,depthWrite:false}),0,.62,0,gp);w.scale.z=.72;w.renderOrder=2;
+    for(let k=0;k<4;k++){const h=.2+r()*.3;muMesh(new THREE.ConeGeometry(.05,h,5),muLm([0xf08a8a,0xf0a050,0xb08ad0,0x5aa05a][k]),-.7+r()*1.4,.1+h/2,-.5+r()*.3,gp);}
+    const mesh=buildSeaMesh(d);mesh.scale.multiplyScalar(1.7);mesh.position.y=.1;mesh.rotation.y=r()*6;gp.add(mesh);IS.muAnim.push({fn:(t)=>animSea(mesh,t,i)});
+    muMesh(new THREE.BoxGeometry(.05,.55,.05),muLm(0x6a4a2a),0,.28,.82,gp);
+    const sg=makeSign(d.name,1.2,.28,'#eafcff','#1a5a6a');sg.position.set(it.x,.68,it.z+.86);sc.add(sg);
+    IS.isolids.push({x:it.x,z:it.z,hw:1.25,hd:.85});IS.iobjs.push({kind:'exhibit',sea:d.id,x:it.x,z:it.z+1.3,alive:true});});
+  // 안쪽 끝: 커다란 바위와 해초 숲
+  for(let k=0;k<7;k++)add(new THREE.DodecahedronGeometry(.7+k%3*.3,0),L(0x5a6a6a),-6+k*2,.5,-hz+1.2+(k%2)*.4);
+  for(let k=0;k<22;k++){const h=1+Math.random()*1.6;const kk=add(new THREE.ConeGeometry(.08,h,5),L(0x3a8a4a),-hx+1+Math.random()*(hx*2-2),h/2,-hz+.5+Math.random()*1.5);}
+  IS.isolids.push({x:0,z:-hz+1.3,hw:hx,hd:1.2});
+  if(!list.length)toast('아직 기증한 해산물이 없어요. 바다에서 잠수해서 잡아 관장님께 기증해요.');}
+
+/* ---------- 수영 전용 버튼 (찌 던지기와 따로) ---------- */
+// 화면 아래 🏊 버튼 또는 Q 키: 바닷가에서는 뛰어들기, 헤엄칠 때는 잠수 / 올라가기
+function swimBtnAct(){
+  if(view!=='island'||!IS.ready||IS.mode==='interior'||!$('#modal').hidden||B||IS.talking||F.mode!=='idle'||animBusy())return;
+  if(IS.swim){swimAct();return;}
+  if(IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
+  const o=IS._swimAvail;if(o){if(IS.charge){IS.charge=null;$('#charge').hidden=true;}startSwim(o);}
+  else toast('바닷가(모래사장 · 부두 끝)에서 뛰어들 수 있어요');}
+function swimUI(dt,inside){const b=$('#swimBtn');if(!b)return;
+  let txt=null;
+  if(!inside&&view==='island'&&!B&&F.mode==='idle'){
+    if(IS.swim){if(!IS.swim.jump)txt=IS.swim.dive?null:swimShore()?'🏖 뭍으로 올라가기':'🤿 잠수하기';}
+    else if(!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 뛰어들기';}}
+  if(!txt){if(!b.hidden)b.hidden=true;return;}
+  const h=`${txt}<span class="kbd">Q</span>`;if(b.innerHTML!==h)b.innerHTML=h;if(b.hidden)b.hidden=false;}
+{const b=document.createElement('button');b.id='swimBtn';b.hidden=true;b.className='swimbtn';b.onclick=e=>{e.stopPropagation();swimBtnAct();};b.addEventListener('pointerdown',e=>e.stopPropagation());
+  const host=document.getElementById('stageWrap');if(host)host.appendChild(b);
+  const st=document.createElement('style');st.textContent=`.swimbtn{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:#2a9ab8;color:#fff;border:2px solid #1a6a88;border-radius:18px;padding:8px 16px;font:inherit;font-family:var(--display,inherit);font-size:15px;box-shadow:0 3px 0 #1a6a88;cursor:pointer;z-index:6;white-space:nowrap}
+.swimbtn .kbd{margin-left:8px;background:rgba(255,255,255,.25);border-radius:6px;padding:0 6px;font-size:12px}.swimbtn:active{transform:translateX(-50%) translateY(2px);box-shadow:0 1px 0 #1a6a88}
+html.mob .swimbtn{bottom:auto;top:58%;left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;font-size:14px}html.mob .swimbtn .kbd{display:none}`;document.head.appendChild(st);
+  addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){swimBtnAct();}});}

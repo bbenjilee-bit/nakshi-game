@@ -8,12 +8,19 @@ const BOBBERS=[
   {id:'glow',name:'반딧불 찌',c:'#d8ff6a',c2:'#5a7a3a',desc:'밤에 은은하게 빛나요. 밤에는 입질이 빠르고 챔질 여유가 늘어요.',need:{herb:3,shell:2},fx:{night:true}},
   {id:'star',name:'별 찌',c:'#ffd040',c2:'#fff4c0',desc:'반짝이는 별 모양. 희귀한 물고기가 잘 와요. (희귀어 확률 +8%)',need:{ore:3,shell:3},fx:{luck:.08}},
   {id:'whale',name:'고래 찌',c:'#4a8ad8',c2:'#e8f4ff',desc:'큰 물고기가 좋아하는 찌. 잡히는 물고기가 커져요.',need:{log:2,ore:2},fx:{big:true}},
-  {id:'monster',name:'괴물 유인 찌',c:'#8a2a6a',c2:'#ff6a8a',desc:'뾰족뾰족 수상한 찌. 괴물이 두 배로 잘 걸려요. 전투를 즐기는 낚시꾼용!',need:{ore:4,herb:2},fx:{mon:2}}
+  {id:'monster',name:'괴물 유인 찌',c:'#8a2a6a',c2:'#ff6a8a',desc:'뾰족뾰족 수상한 찌. 괴물이 두 배로 잘 걸려요. 전투를 즐기는 낚시꾼용!',need:{ore:4,herb:2},fx:{mon:2}},
+  {id:'cork',name:'코르크 찌',c:'#c8965a',c2:'#3a7ad8',desc:'가볍게 톡톡 떠 있어요. 입질도 조금 빠르고 챔질도 조금 여유로워요. (입질 10% 빨라짐 · 챔질 여유 +0.2초)',need:{branch:3,fiber:2},fx:{wait:.9,win:.2}},
+  {id:'cherry',name:'체리 찌',c:'#d8203a',c2:'#4a9a3a',desc:'새빨간 체리 두 알. 달콤한 냄새에 물고기가 금방 몰려와요. (입질 35% 빨라짐)',need:{cherry:2,fiber:3},fx:{wait:.65}},
+  {id:'turtle',name:'거북 찌',c:'#5aa86a',c2:'#c89a5a',desc:'느긋한 거북이. 입질은 느리지만 챔질할 시간이 아주 넉넉해요. (입질 20% 느려짐 · 챔질 여유 +0.8초)',need:{shell:4,fiber:3},fx:{wait:1.2,win:.8}},
+  {id:'lure',name:'반짝 루어 찌',c:'#c8d4e0',c2:'#3ab0e8',desc:'빙글빙글 돌며 반짝여요. 희귀한 물고기도 빨리 와요. (입질 10% 빨라짐 · 희귀어 +5%)',need:{ore:2,stone:4},fx:{wait:.9,luck:.05}},
+  {id:'moon',name:'달 찌',c:'#f6e8a8',c2:'#3a4a8a',desc:'초승달 모양. 밤이 되면 은은하게 빛나며 희귀한 물고기를 불러요. (밤에 희귀어 +15%)',need:{herb:2,ore:2,shell:2},fx:{moon:.15}},
+  {id:'calm',name:'잔잔 찌',c:'#8ad8e8',c2:'#ffffff',desc:'물결처럼 매끈한 찌. 괴물이 잘 다가오지 않아 평화롭게 낚시해요. (괴물 출몰 절반)',need:{stone:3,shell:2,fiber:2},fx:{mon:.5}},
+  {id:'rainbow',name:'무지개 찌',c:'#ff6a8a',c2:'#6ac8ff',desc:'일곱 빛깔 줄무늬의 특별한 찌. 모든 게 조금씩 좋아져요. (입질 15% 빨라짐 · 챔질 +0.3초 · 희귀어 +5%)',need:{ore:5,shell:5,herb:3},fx:{wait:.85,win:.3,luck:.05}}
 ];
 const BOBBY=Object.fromEntries(BOBBERS.map(b=>[b.id,b]));
 const ROD_LOOK=['가느다란 나무 막대에 실을 감은 소박한 낚싯대','대나무 마디와 코르크 손잡이, 나무 릴','은빛 금속대에 가이드 고리와 스피닝 릴','남색 용골대에 금빛 장식과 빛나는 보석'];
 function bobberFx(){const b=BOBBY[S.bobber]||BOBBERS[0],f=b.fx||{},n=isNight();
-  return{wait:(f.wait||1)*(f.night&&n?.7:1),win:(f.win||0)+(f.night&&n?.3:0),luck:f.luck||0,big:!!f.big,mon:f.mon||1};}
+  return{wait:(f.wait||1)*(f.night&&n?.7:1),win:(f.win||0)+(f.night&&n?.3:0),luck:(f.luck||0)+(f.moon&&n?f.moon:0),big:!!f.big,mon:f.mon||1};}
 
 function buildRod(level,M){
   const tier=Math.floor(level/5),grade=level%5;
@@ -109,6 +116,22 @@ function buildBobber(id,M){
   else if(id==='monster'){const p=lam(0x8a2a6a),k=lam(0xff6a8a,{emissive:0x3a0010});add(new THREE.SphereGeometry(.14,14,10),p,0,.02,0);
     for(let i=0;i<14;i++){const a=i*2.4,bb=Math.acos(1-2*(i+.5)/14);const sp=new THREE.Mesh(new THREE.ConeGeometry(.025,.12,5),k);sp.position.set(Math.sin(bb)*Math.cos(a)*.14,.02+Math.cos(bb)*.14,Math.sin(bb)*Math.sin(a)*.14);sp.lookAt(sp.position.clone().multiplyScalar(3));sp.rotateX(Math.PI/2);g.add(sp);}
     for(const s of[-1,1])add(new THREE.SphereGeometry(.03,8,6),lam(0xffe040,{emissive:0x806000}),s*.06,.06,.12);}
+  else if(id==='cork'){const ck=lam(0xc8965a),bl=lam(0x3a7ad8);const c=add(new THREE.CylinderGeometry(.11,.11,.2,12),ck,0,.04,0);add(new THREE.CylinderGeometry(.115,.115,.05,12),bl,0,.16,0);add(new THREE.CylinderGeometry(.015,.015,.28,4),M.dark,0,.3,0);add(new THREE.SphereGeometry(.03,6,5),bl,0,.45,0);}
+  else if(id==='cherry'){const r=lam(0xd8203a,{emissive:0x200004}),gr=lam(0x4a9a3a);for(const s of[-1,1])add(new THREE.SphereGeometry(.12,12,10),r,s*.1,.02,0);
+    for(const s of[-1,1]){const st=add(new THREE.CylinderGeometry(.012,.012,.26,4),gr,s*.05,.2,0);st.rotation.z=-s*.4;}const lf=add(new THREE.SphereGeometry(.07,8,6),gr,.06,.34,0);lf.scale.set(1.4,.3,.7);}
+  else if(id==='turtle'){const sh=lam(0x5aa86a),sk=lam(0xc89a5a);const b=add(new THREE.SphereGeometry(.17,14,10,0,Math.PI*2,0,Math.PI/2),sh,0,0,0);b.scale.set(1,.7,1.2);
+    for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const p=add(new THREE.CylinderGeometry(.04,.04,.01,6),lam(0x3a7a4a),Math.cos(a)*.08,.1,Math.sin(a)*.1);p.rotation.x=.2;}
+    add(new THREE.SphereGeometry(.06,10,8),sk,0,.03,.22);for(const s of[-1,1])add(new THREE.SphereGeometry(.012,6,5),M.dark,s*.03,.06,.27);for(const [x,z] of[[.13,.13],[-.13,.13],[.13,-.13],[-.13,-.13]]){const f=add(new THREE.SphereGeometry(.04,6,5),sk,x,-.01,z);f.scale.set(1.3,.5,1);}}
+  else if(id==='lure'){const mt=lam(0xc8d4e0,{emissive:0x202830}),bl=lam(0x3ab0e8,{emissive:0x05304a});const bd=add(new THREE.SphereGeometry(.1,12,10),bl,0,.04,0);bd.scale.set(.8,.8,1.5);
+    const sp=add(new THREE.SphereGeometry(.09,10,6),mt,0,.04,.22);sp.scale.set(1,.15,1.4);g.userData.spin=sp;for(const s of[-1,1])add(new THREE.SphereGeometry(.025,6,5),lam(0xffe040),s*.06,.07,.1);add(new THREE.CylinderGeometry(.012,.012,.25,4),M.dark,0,.24,0);}
+  else if(id==='moon'){const sh=new THREE.Shape();sh.absarc(0,0,.18,Math.PI*.15,Math.PI*1.85,false);sh.absarc(.08,0,.14,Math.PI*1.75,Math.PI*.25,true);
+    const mm=lam(0xf6e8a8,{emissive:0x3a3010});const mn=add(new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:1}),mm,0,.14,-.03);g.userData.moon=mm;
+    add(new THREE.SphereGeometry(.07,10,8),lam(0x3a4a8a),0,-.05,0);add(new THREE.SphereGeometry(.26,12,10),basic(0xfff4c0,{transparent:true,opacity:.12,depthWrite:false}),0,.12,0);}
+  else if(id==='calm'){const a=lam(0x8ad8e8),w=lam(0xffffff);const d=add(new THREE.SphereGeometry(.15,16,10),a,0,.02,0);d.scale.set(1,.55,1);
+    for(const r of[.2,.27]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,.012,6,24),w);t.rotation.x=Math.PI/2;t.position.y=-.01;g.add(t);}add(new THREE.CylinderGeometry(.012,.012,.24,4),w,0,.18,0);add(new THREE.SphereGeometry(.035,8,6),w,0,.31,0);}
+  else if(id==='rainbow'){const cols=[0xff5a5a,0xff9a3a,0xffd84a,0x6ad86a,0x4ab0f0,0x6a6ae8,0xb06ae0];
+    cols.forEach((c,i)=>{const y=-.12+i*.045,r=Math.sqrt(Math.max(0,.16*.16-(y-.02)*(y-.02)))+.01;add(new THREE.CylinderGeometry(r,r,.045,14),lam(c),0,y,0);});
+    add(new THREE.CylinderGeometry(.012,.012,.25,4),M.dark,0,.3,0);add(new THREE.SphereGeometry(.04,8,6),lam(0xffffff,{emissive:0x404040}),0,.44,0);}
   else{add(new THREE.SphereGeometry(.16,12,8,0,Math.PI*2,0,Math.PI/2),M.bob);add(new THREE.SphereGeometry(.16,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),M.white);add(new THREE.CylinderGeometry(.02,.02,.3,4),M.dark,0,.25,0);}
   return g;
 }

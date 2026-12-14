@@ -82,13 +82,18 @@ function wxFor(day,seg){
   if(seasonKey()==='wi')return r<.16?'blizzard':r<.45?'snow':null;
   return r<(CUR.id==='tropical'?.35:.27)?'rain':null;
 }
+/* 둥근 눈송이 텍스처 (점 입자가 네모로 보이지 않게) */
+let _dotTex=null;
+function dotTex(){if(_dotTex)return _dotTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,31);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.95)');g.addColorStop(.75,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.beginPath();x.arc(32,32,31,0,Math.PI*2);x.fill();_dotTex=new THREE.CanvasTexture(c);return _dotTex;}
 function setPrecip(wx){
   if(IS.precip){IS.sc.remove(IS.precip);IS.precip.geometry.dispose();IS.precip=null;}
   if(!wx)return;const n=wx==='rain'?900:wx==='blizzard'?2600:800,g=new THREE.BufferGeometry();
   if(wx==='rain'){const pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=rand(-26,26),y=rand(0,18),z=rand(-26,26);pos.set([x,y,z,x+.08,y+.75,z+.05],i*6);}
     g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.LineSegments(g,curveMat(new THREE.LineBasicMaterial({color:0xcfe0f0,transparent:true,opacity:.55,depthWrite:false})));}
   else{const pos=new Float32Array(n*3);for(let i=0;i<n;i++)pos.set([rand(-26,26),rand(0,18),rand(-26,26)],i*3);
-    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:0xffffff,size:wx==='blizzard'?.3:.22,transparent:true,opacity:.95,depthWrite:false})));}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:0xffffff,map:dotTex(),alphaTest:.02,size:wx==='blizzard'?.42:.34,transparent:true,opacity:.95,depthWrite:false})));}
   IS.precip.frustumCulled=false;IS.precip.userData.wx=wx;IS.sc.add(IS.precip);
 }
 function updPrecip(dt){
@@ -104,11 +109,11 @@ function updPrecip(dt){
 /* 날씨 입자: 봄 꽃잎 · 가을 낙엽 · 겨울 눈 */
 function setWeather(sk){
   if(IS.weather){IS.sc.remove(IS.weather);IS.weather.geometry.dispose();IS.weather=null;}
-  const cfg={sp:{c:0xffb8d2,n:160,s:.22,fall:.8},au:{c:0xe8883a,n:110,s:.24,fall:1.1},wi:{c:0xffffff,n:420,s:.16,fall:1.6}}[sk];
+  const cfg={sp:{c:0xffb8d2,n:160,s:.22,fall:.8},au:{c:0xe8883a,n:110,s:.24,fall:1.1},wi:{c:0xffffff,n:420,s:.26,fall:1.6}}[sk];
   if(!cfg||CUR.fixedSeason)return;
   const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3);for(let i=0;i<cfg.n;i++){pos[i*3]=rand(-30,30);pos[i*3+1]=rand(0,16);pos[i*3+2]=rand(-30,30);}
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const p=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:cfg.c,size:cfg.s,transparent:true,opacity:.9,depthWrite:false})));p.frustumCulled=false;p.userData=cfg;
+  const p=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:cfg.c,map:dotTex(),alphaTest:.02,size:cfg.s*1.35,transparent:true,opacity:.9,depthWrite:false})));p.frustumCulled=false;p.userData=cfg;
   IS.sc.add(p);IS.weather=p;
 }
 function updWeather(dt){
@@ -122,7 +127,7 @@ function makeStars(){
   const g=new THREE.BufferGeometry(),n=500,pos=new Float32Array(n*3);
   for(let i=0;i<n;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*Math.PI*.45;pos[i*3]=Math.cos(th)*Math.sin(ph)*150;pos[i*3+1]=Math.cos(ph)*150;pos[i*3+2]=Math.sin(th)*Math.sin(ph)*150;}
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,fog:false,depthWrite:false}));s.frustumCulled=false;return s;
+  const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,map:dotTex(),size:2.4,sizeAttenuation:false,transparent:true,fog:false,depthWrite:false}));s.frustumCulled=false;return s;
 }
 /* 계절 · 시간에 맞는 생물 */
 const fishOk=f=>(!f.seasons||f.seasons.includes(seasonKey()))&&(!f.time||(f.time==='night')===isNight());

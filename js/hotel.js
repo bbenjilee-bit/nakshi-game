@@ -20,8 +20,27 @@ function hotelNight(){
 }
 /* ---------- 바깥 건물: 객실 2개마다 한 층씩 ---------- */
 function hotelPos(){const L=S.layout&&S.layout.home;return(L&&L.bld.hotel)||HOTEL_DEF;}
+// 호텔은 부두 옆 바다 위에 기둥을 박고 서 있어요. 부두에서 나무 다리(보드워크)로 이어져요.
+function hotelDock(){if(!CUR||!CUR.home||!S.hotel||CUR.pier0==null)return null;const z=CUR.pier0+4.5+13;return{x:10,z,walk:{x0:1.4,x1:6.7,z0:z-1.2,z1:z+1.2},deck:{x0:6.3,x1:13.8,z0:z-4,z1:z+4}};}
+function onHotelDock(x,z){const D=IS.hotelDockC;if(!D)return false;const a=D.walk,b=D.deck;return x>a.x0&&x<a.x1&&z>a.z0&&z<a.z1||x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1;}
 function addHotelBuilding(M){
-  if(!S.hotel||!CUR.home)return;const P=hotelPos(),fl=hotelFloors(),FH=1.9,g=wadd(new THREE.Group());
+  IS.hotelDockC=null;if(!S.hotel||!CUR.home)return;const D=hotelDock();const P=D?{x:D.x,z:D.z}:hotelPos(),fl=hotelFloors(),FH=1.9,g=wadd(new THREE.Group());
+  if(D){IS.hotelDockC=D;const dk=wadd(new THREE.Group()),wm=[M.wood,M.wood2];
+    const plank=(x0,x1,z0,z1,alongX)=>{if(alongX){for(let x=x0,i=0;x<x1-.01;x+=.95,i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.88,.2,z1-z0),wm[i%2]);p.position.set(x+.475,.9,(z0+z1)/2);p.receiveShadow=true;dk.add(p);}}
+      else{for(let z=z0,i=0;z<z1-.01;z+=.95,i++){const p=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.2,.88),wm[i%2]);p.position.set((x0+x1)/2,.9,z+.475);p.receiveShadow=true;dk.add(p);}}};
+    plank(D.walk.x0,D.walk.x1,D.walk.z0,D.walk.z1,true);plank(D.deck.x0,D.deck.x1,D.deck.z0,D.deck.z1,false);
+    const post=(x,z)=>{const po=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,3.6,8),M.wood2);po.position.set(x,-.9,z);dk.add(po);};
+    for(let x=D.walk.x0+1;x<D.walk.x1;x+=2.2)for(const z of[D.walk.z0+.15,D.walk.z1-.15])post(x,z);
+    for(let x=D.deck.x0+.2;x<=D.deck.x1;x+=2.5)for(let z=D.deck.z0+.2;z<=D.deck.z1;z+=2.6)post(x,z);
+    // 난간 · 등불
+    const rail=(x0,z0,x1,z1)=>{const len=Math.hypot(x1-x0,z1-z0),r=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,len),M.wood);r.position.set((x0+x1)/2,1.6,(z0+z1)/2);r.rotation.y=Math.atan2(x1-x0,z1-z0);dk.add(r);
+      for(let k=0;k<=Math.floor(len/1.6);k++){const t=k/Math.max(1,Math.floor(len/1.6)),pp=new THREE.Mesh(new THREE.BoxGeometry(.1,.62,.1),M.wood2);pp.position.set(x0+(x1-x0)*t,1.3,z0+(z1-z0)*t);dk.add(pp);}};
+    rail(D.walk.x0+1.6,D.walk.z0,D.walk.x1,D.walk.z0);rail(D.walk.x0+1.6,D.walk.z1,D.walk.x1,D.walk.z1);
+    rail(D.deck.x0,D.deck.z0,D.deck.x1,D.deck.z0);rail(D.deck.x0,D.deck.z1,D.deck.x1,D.deck.z1);rail(D.deck.x1,D.deck.z0,D.deck.x1,D.deck.z1);
+    for(const z of[D.walk.z0,D.walk.z1]){const lp=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.6,6),M.dark||M.wood2);lp.position.set(4.2,1.8,z);dk.add(lp);
+      const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),glowMat(0xfff0c0,0xffd88a));bulb.position.set(4.2,2.65,z);dk.add(bulb);}
+    const sg=makeSign('🏨 호텔 부두',2,.42,'#fff8ea','#a8443a');sg.position.set(2.4,2.1,D.walk.z1+.05);dk.add(sg);
+    shadowAll(dk);}
   const base=new THREE.Mesh(new THREE.BoxGeometry(7,.3,5.2),lam(0xb8a890));base.position.y=.15;g.add(base);
   const wallC=[0xf6e6cf,0xf0dcc0][0];
   for(let f=0;f<fl;f++){const b=new THREE.Mesh(new THREE.BoxGeometry(6.4,FH,4.6),lam(f?wallC:0xe8d8be));b.position.y=.3+FH*f+FH/2;g.add(b);
@@ -36,8 +55,8 @@ function addHotelBuilding(M){
   for(const sx of[-1.25,1.25]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8,8),lam(0xf6c445));p.position.set(sx,1.1,3.5);g.add(p);
     const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.24,.5,12),lam(0xc86a4a));pot.position.set(sx*1.7,.55,2.75);g.add(pot);const bush=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),lam(0x5fbd52));bush.position.set(sx*1.7,1.05,2.75);g.add(bush);}
   const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.6,.08),glowMat(0xbfe4f0,0xffe0a0));door.position.set(0,1.1,2.33);g.add(door);
-  shadowAll(g,true);g.position.set(P.x,LAND,P.z);const ry=Math.atan2(-P.x,-P.z);g.rotation.y=ry;
-  IS.objs.push({kind:'deco',x:P.x,z:P.z,col:3.4,alive:true});
+  shadowAll(g,true);g.position.set(P.x,LAND,P.z);const ry=D?-Math.PI/2:Math.atan2(-P.x,-P.z);g.rotation.y=ry;
+  IS.objs.push(D?{kind:'deco',x:P.x,z:P.z,box:{hw:3.4,hd:2.5,ry},alive:true}:{kind:'deco',x:P.x,z:P.z,col:3.4,alive:true});
   IS.objs.push({kind:'hoteldoor',x:P.x+Math.sin(ry)*3.4,z:P.z+Math.cos(ry)*3.4,y:LAND,alive:true});IS.hotelDoor={ry};
 }
 /* ---------- 안: 로비(-1)와 객실(0..) ---------- */

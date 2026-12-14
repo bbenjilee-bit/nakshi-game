@@ -144,7 +144,7 @@ function refreshGear(){
 }
 function openBobbers(){
   const own=BOBBERS.filter(b=>S.bobbers.includes(b.id));
-  openModal(`<h2>찌 바꾸기</h2><p>찌마다 효과가 달라요. 새 찌는 작업대의 “찌” 탭에서 만들어요.</p><div class="recipes">${BOBBERS.map(b=>{const has=S.bobbers.includes(b.id),on=S.bobber===b.id;
+  openModal(`<h2>찌 바꾸기</h2><p>찌마다 효과가 달라요. 새 찌는 작업대의 “찌” 탭에서 만들어요.</p><div class="recipes">${BOBBERS.map(b=>{const has=!b.need||S.bobbers.includes(b.id),on=S.bobber===b.id;
     return`<div class="rcp"><h3><i class="bobdot" style="background:linear-gradient(${b.c} 50%,${b.c2} 50%)"></i>${b.name}</h3><button class="btn ${on||!has?'':'primary'}" data-b="${b.id}" ${on||!has?'disabled':''}>${on?'사용 중':has?'사용하기':'아직 없음'}</button><p>${b.desc}</p></div>`;}).join('')}</div>
     <div class="btns"><button class="btn" id="mClose">닫기</button></div>`);
   $('#mClose').onclick=closeModal;
@@ -204,3 +204,7 @@ function buildShield(level,M){
   for(let i=0;i<grade;i++){const a=i/4*Math.PI-Math.PI/2;const m=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),lam(0xf6c445,{emissive:0x3a2a00}));m.position.set(Math.cos(a)*.36,-Math.sin(a)*.36*-1-.0,.04);g.add(m);}
   return g;
 }
+
+// 메뉴 · C 키: 찌 바꾸기 (만든 찌를 골라 달아요)
+(function(){const list=document.getElementById('mMenuList');if(list){const b=document.createElement('button');b.id='mBob';b.textContent='🎣 찌 바꾸기';b.onclick=()=>{if(F.mode==='idle'&&!B)openBobbers();};list.insertBefore(b,list.children[2]||null);}
+  addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&view==='island'&&$('#modal').hidden&&F.mode==='idle'&&!B&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))openBobbers();});})();

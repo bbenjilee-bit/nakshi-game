@@ -68,8 +68,8 @@ function swimGear(on){const P=IS.pl;if(!P)return;
   if(on){if(P.swimG)return;applyOutfit(P,{});P.mats[1].color.set(0x2ab0d8);P.mats[2].color.set(0xf07a3a);
     const g=new THREE.Group(),strap=lam(0x2a3a5a),rim=lam(0x3ac8f0),lens=new THREE.MeshPhongMaterial({color:0x9ae8ff,transparent:true,opacity:.45,shininess:140,specular:0xffffff,depthWrite:false});
     const st=new THREE.Mesh(new THREE.TorusGeometry(.515,.035,6,32),strap);st.rotation.x=Math.PI/2-.12;st.position.y=.0;g.add(st);
-    for(const sx of[-1,1]){const ex=sx*.17,ez=Math.sqrt(.25-ex*ex),k=.54/.5;const r=new THREE.Mesh(new THREE.TorusGeometry(.105,.03,8,20),rim);r.position.set(ex*k,-.01,ez*k);r.rotation.y=Math.atan2(ex,ez);g.add(r);
-      const l=new THREE.Mesh(new THREE.CircleGeometry(.1,20),lens);l.position.set(ex*k*1.01,-.01,ez*k*1.01);l.rotation.y=Math.atan2(ex,ez);l.renderOrder=4;g.add(l);}
+    for(const sx of[-1,1]){const ex=sx*.18,ez=Math.sqrt(.25-ex*ex),k=.54/.5;const r=new THREE.Mesh(new THREE.TorusGeometry(.12,.03,8,20),rim);r.position.set(ex*k,-.03,ez*k);r.rotation.y=Math.atan2(ex,ez);g.add(r);
+      const l=new THREE.Mesh(new THREE.CircleGeometry(.115,20),lens);l.position.set(ex*k*1.01,-.03,ez*k*1.01);l.rotation.y=Math.atan2(ex,ez);l.renderOrder=4;g.add(l);}
     const br=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.12,6),rim);br.rotation.z=Math.PI/2;br.position.set(0,-.01,.535);g.add(br);
     curveAll(g);P.head.add(g);P.swimG=g;}
   else{if(!P.swimG)return;P.head.remove(P.swimG);P.swimG.traverse(n=>{if(n.geometry)n.geometry.dispose();});P.swimG=null;applyOutfit(P);}}

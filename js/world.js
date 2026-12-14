@@ -60,7 +60,7 @@ function hgt(x,z){
   if(rd<1.3&&r<R+14)h=Math.min(h,lerp(-1.15,h,sstep(-.1,1.3,rd)));
   return h+terraD(x,z)+tileOff(x,z);
 }
-const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1;
+const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1||typeof onHotelDock==='function'&&onHotelDock(x,z);
 const onBridge=(x,z)=>!!bridgeAt(x,z);
 const bridgeY=(x,z)=>bridgeYAt(x,z);
 // 파도 높이: 셰이더와 같은 식이라 배가 물결을 따라 출렁여요
@@ -161,7 +161,7 @@ function buildWorld(id){
   IS.world=new THREE.Group();IS.sc.add(IS.world);
   const M=IS.M,rnd=mulberry(CUR.seed);
   let cz=0;for(let z=0;z<120;z+=.25){if(hgt(0,z)<-.1&&islandR(0,z)>CUR.R-3){cz=z;break;}}
-  CUR.pier0=cz-4.5;CUR.pier1=cz+20;
+  CUR.pier0=cz-4.5;CUR.pier1=cz+32;// 부두를 길게 (호텔 부두가 중간에 붙어요)
   // 지형
   const SZ=Math.max(140,CUR.R*2+60),geo=new THREE.PlaneGeometry(SZ,SZ,Math.round(SZ*1.2),Math.round(SZ*1.2));geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,n=pos.count;IS.terType=new Uint8Array(n);IS.terAlt=new Uint8Array(n);

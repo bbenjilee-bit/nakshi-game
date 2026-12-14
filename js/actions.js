@@ -14,7 +14,7 @@ const RECIPES=[
   {id:'axe2',cat:'tool',name:'철도끼',desc:'나무를 한 번에 베고 통나무가 더 나와요.',need:{log:2,ore:3},pre:()=>S.tools.axe>=1,preTxt:'돌도끼 먼저',own:()=>S.tools.axe>=2,make:()=>S.tools.axe=2},
   {id:'pick2',cat:'tool',name:'철곡괭이',desc:'바위를 한 번에 깨고 철광석이 잘 나와요.',need:{log:2,ore:4},pre:()=>S.tools.pick>=1,preTxt:'돌곡괭이 먼저',own:()=>S.tools.pick>=2,make:()=>S.tools.pick=2},
   {id:'net2',cat:'tool',name:'황금 잠자리채',desc:'멀리서도 놓치지 않고 잡아요.',need:{log:1,ore:2,shell:3},pre:()=>S.tools.net>=1,preTxt:'잠자리채 먼저',own:()=>S.tools.net>=2,make:()=>S.tools.net=2},
-  ...BOBBERS.filter(b=>b.need).map(b=>({id:'b_'+b.id,cat:'bob',name:b.name,desc:b.desc,need:b.need,own:()=>S.bobbers.includes(b.id),make:()=>{S.bobbers.push(b.id);S.bobber=b.id;refreshGear();setTimeout(()=>toast(`${b.name}를 낚싯줄에 달았어요. 섬 화면의 “찌 바꾸기”로 바꿀 수 있어요.`),300);}})),
+  ...BOBBERS.map(b=>({id:'b_'+b.id,cat:'bob',name:b.name,desc:b.desc,need:b.need||{},own:()=>!b.need||S.bobbers.includes(b.id),make:()=>{S.bobbers.push(b.id);S.bobber=b.id;refreshGear();setTimeout(()=>toast(`${b.name}를 낚싯줄에 달았어요! 작업대 “찌” 탭이나 메뉴의 🎣 찌 바꾸기(C 키)에서 언제든 바꿀 수 있어요.`),300);}})),
   {id:'pocket',cat:'etc',name:'가방 넓히기',desc:'가방이 10칸 늘어나요. (최대 60칸 · 상점에서 골드로도 넓힐 수 있어요)',need:{fiber:10,shell:4},own:()=>S.pocketCap>=60,make:()=>{S.pocketCap+=10;ensurePocket();}},
   {id:'potion',cat:'etc',name:'회복약',desc:'괴물 전투에서 체력 +45. 여러 개 만들 수 있어요.',need:{herb:2,shell:1},repeat:true,make:()=>S.potions++}
 ];
@@ -326,18 +326,19 @@ function openBench(){
     return;
   }
   const list=benchTab==='furn'?FURN_RECIPES:RECIPES.filter(r=>r.cat===benchTab);
-  const html=list.map(r=>{let block='';if(r.own&&r.own())block='보유 중';else if(r.pre&&!r.pre())block=r.preTxt;else if(!canPay(r.need))block='재료 부족';return rcpHtml(r,block);}).join('');
+  const html=list.map(r=>{let block='';if(r.cat==='bob'&&r.own&&r.own()){const on=S.bobber===r.id.slice(2);return rcpHtml(r,on?'✔ 착용 중':'',on?'':'🎣 착용하기');}if(r.own&&r.own())block='보유 중';else if(r.pre&&!r.pre())block=r.preTxt;else if(!canPay(r.need))block='재료 부족';return rcpHtml(r,block);}).join('');
   const tabs=[['tool','도구'],['bob','찌'],['furn','가구'],['etc','기타']].map(([k,n])=>`<button class="tab small" data-tab="${k}" aria-pressed="${benchTab===k}">${n}</button>`).join('');
   openModal(`<h2>작업대</h2><div class="tabs">${tabs}</div><div class="recipes">${html}</div><div class="btns"><button class="btn" id="mClose">닫기</button></div>`);
   $('#mClose').onclick=closeModal;
   $('#mcard').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{benchTab=b.dataset.tab;openBench();});
   for(const r of list){const b=$(`#mcard [data-r="${r.id}"]`);if(!b)continue;b.onclick=()=>{
+    if(r.cat==='bob'&&r.own&&r.own()){const id=r.id.slice(2);if(S.bobber===id)return;S.bobber=id;save();refreshGear();renderIslandPanel();sfx('pop');toast(`${BOBBY[id].name}를 낚싯줄에 달았어요! 🎣`);openBench();return;}
     if(!canPay(r.need)||(r.own&&r.own())||(r.pre&&!r.pre()))return;pay(r.need);r.make();sfx('craft');afterChange();refreshIslandWorld();
     toast(`${josa(r.name,'을','를')} 만들었다!`);openBench();};}
 }
-function rcpHtml(r,block){
+function rcpHtml(r,block,label){
   const need=Object.entries(r.need).map(([k,v])=>`<span class="${invCount(k)>=v?'':'lack'}">${ITEMS[k].n} ${invCount(k)}/${v}</span>`).join('');
-  return `<div class="rcp"><h3>${r.name}</h3><button class="btn ${block?'':'primary'}" data-r="${r.id}" ${block?'disabled':''}>${block||(r.id==='bench'?'짓기':'만들기')}</button><p>${r.desc}</p><div class="need">${need}</div></div>`;
+  return `<div class="rcp"><h3>${r.name}</h3><button class="btn ${block?'':'primary'}" data-r="${r.id}" ${block?'disabled':''}>${block||label||(r.id==='bench'?'짓기':'만들기')}</button><p>${r.desc}</p><div class="need">${need}</div></div>`;
 }
 function renderIslandPanel(){
   renderHotbar();

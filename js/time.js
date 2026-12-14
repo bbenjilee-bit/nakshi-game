@@ -87,17 +87,31 @@ let _dotTex=null;
 function dotTex(){if(_dotTex)return _dotTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,31);
   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.95)');g.addColorStop(.75,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=g;x.beginPath();x.arc(32,32,31,0,Math.PI*2);x.fill();_dotTex=new THREE.CanvasTexture(c);return _dotTex;}
+/* 눈·꽃잎 전용 셰이더: 항상 동그랗게, 너무 작아져서 네모로 보이지 않도록 최소 크기 보장 */
+function roundPtsMat(color,size,opacity,minPx){
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    uniforms:{uColor:{value:new THREE.Color(color)},uSize:{value:size},uOp:{value:opacity},uMin:{value:minPx},uScale:{value:300},uCurve:CURVE_U},
+    vertexShader:`uniform float uSize,uMin,uScale,uCurve;varying float vA;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);mv.y-=mv.z*mv.z*uCurve;gl_Position=projectionMatrix*mv;
+float ps=uSize*uScale/max(-mv.z,.1);vA=clamp(ps/uMin,.55,1.);gl_PointSize=max(ps,uMin);}`,
+    fragmentShader:`uniform vec3 uColor;uniform float uOp;varying float vA;
+void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(d>1.)discard;float a=1.-smoothstep(.55,1.,d);gl_FragColor=vec4(uColor+(1.-d)*.08,a*uOp*vA);}`});
+  m.userData.minPx=minPx;return m;
+}
+/* 캔버스 해상도에 맞춰 크기 보정 (화면 크기·픽셀 밀도가 바뀌어도 동그랗게) */
+function fitPts(p){if(!p||!p.material.uniforms)return;const c=document.getElementById('cv3');if(!c)return;const h=c.height||innerHeight,k=h/(c.clientHeight||h);
+  p.material.uniforms.uScale.value=h*.5;p.material.uniforms.uMin.value=p.material.userData.minPx*k;}
 function setPrecip(wx){
   if(IS.precip){IS.sc.remove(IS.precip);IS.precip.geometry.dispose();IS.precip=null;}
   if(!wx)return;const n=wx==='rain'?900:wx==='blizzard'?2600:800,g=new THREE.BufferGeometry();
   if(wx==='rain'){const pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=rand(-26,26),y=rand(0,18),z=rand(-26,26);pos.set([x,y,z,x+.08,y+.75,z+.05],i*6);}
     g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.LineSegments(g,curveMat(new THREE.LineBasicMaterial({color:0xcfe0f0,transparent:true,opacity:.55,depthWrite:false})));}
   else{const pos=new Float32Array(n*3);for(let i=0;i<n;i++)pos.set([rand(-26,26),rand(0,18),rand(-26,26)],i*3);
-    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:0xffffff,map:dotTex(),alphaTest:.02,size:wx==='blizzard'?.42:.34,transparent:true,opacity:.95,depthWrite:false})));}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,roundPtsMat(0xffffff,wx==='blizzard'?.42:.34,.95,5));}
   IS.precip.frustumCulled=false;IS.precip.userData.wx=wx;IS.sc.add(IS.precip);
 }
 function updPrecip(dt){
-  const p=IS.precip;if(!p)return;if(IS.mode==='interior'){p.visible=false;return;}p.visible=true;
+  const p=IS.precip;if(!p)return;if(IS.mode==='interior'){p.visible=false;return;}p.visible=true;fitPts(p);
   const P=IS.pl.g.position,a=p.geometry.attributes.position,rain=p.userData.wx==='rain',t=IS.t;
   if(rain){for(let i=0;i<a.count;i+=2){let x=a.getX(i),y=a.getY(i)-22*dt,z=a.getZ(i);x+=dt*1.2;
       if(y<-.3||Math.abs(x-P.x)>26||Math.abs(z-P.z)>26){if(y<-.3&&Math.random()<.04&&isWater(x,z)&&Math.hypot(x-P.x,z-P.z)<14)ripple(x,z);x=P.x+rand(-26,26);z=P.z+rand(-26,26);y=rand(10,18);}
@@ -113,11 +127,11 @@ function setWeather(sk){
   if(!cfg||CUR.fixedSeason)return;
   const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3);for(let i=0;i<cfg.n;i++){pos[i*3]=rand(-30,30);pos[i*3+1]=rand(0,16);pos[i*3+2]=rand(-30,30);}
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const p=new THREE.Points(g,curveMat(new THREE.PointsMaterial({color:cfg.c,map:dotTex(),alphaTest:.02,size:cfg.s*1.35,transparent:true,opacity:.9,depthWrite:false})));p.frustumCulled=false;p.userData=cfg;
+  const p=new THREE.Points(g,roundPtsMat(cfg.c,cfg.s*1.35,.9,4.5));p.frustumCulled=false;p.userData=cfg;
   IS.sc.add(p);IS.weather=p;
 }
 function updWeather(dt){
-  const w=IS.weather;if(!w||IS.mode==='interior'){if(w)w.visible=false;return;}w.visible=true;
+  const w=IS.weather;if(!w||IS.mode==='interior'){if(w)w.visible=false;return;}w.visible=true;fitPts(w);
   const P=IS.pl.g.position,a=w.geometry.attributes.position,cfg=w.userData,t=IS.t;
   for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i);y-=cfg.fall*dt;x+=Math.sin(t+i)*dt*.6;
     if(y<0||Math.abs(x-P.x)>30||Math.abs(z-P.z)>30){x=P.x+rand(-30,30);z=P.z+rand(-30,30);y=rand(8,16);}a.setXYZ(i,x,y,z);}

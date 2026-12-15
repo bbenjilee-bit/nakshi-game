@@ -53,7 +53,7 @@ function strike(){
 }
 function flashMats(mats,col){for(const m of mats)if(m.emissive){m.userData.e0=m.userData.e0??m.emissive.getHex();m.emissive.set(col);}setTimeout(()=>{for(const m of mats)if(m.emissive&&m.userData.e0!=null)m.emissive.setHex(m.userData.e0);},160);}
 function dealToMonster(dmg,crit){B.hp=Math.max(0,B.hp-dmg);B.hurt=.5;const p=mPos();pop(crit?`${dmg}!!`:`${dmg}`,crit?'#ffe066':'#fff',p.x,p.y+.6,p.z,true);
-  splash3(B.mx,B.mz,crit?24:12,true,1.2,.3);flashMats(B.MP.mats,0xffffff);sfx(crit?'crit':'hit');shakeCam(crit?.35:.15);}
+  if(!B.m.land)splash3(B.mx,B.mz,crit?24:12,true,1.2,.3);flashMats(B.MP.mats,0xffffff);sfx(crit?'crit':'hit');shakeCam(crit?.35:.15);}
 function resolveProj(){
   const p=B.proj;IS.sc.remove(p.m);B.proj=null;showTool(wKey());const mp=mPos();
   if(p.mult===0){blog(useSword()?'검기가 빗나갔다!':'작살이 빗나갔다!');sfx('miss');pop('빗나감','#e8e0d0',mp.x,mp.y,mp.z);splash3(B.mx+rand(-1,1),B.mz+rand(-1,1),10);}
@@ -90,7 +90,7 @@ function playerTurnStart(){if(!B)return;if(B.bindCd>0)B.bindCd--;
   if(B.stunned){B.stunned=false;blog('마비되어 움직일 수 없다!','bad');B.turn='anim';renderActs();return setTimeout(monsterTurn,800);}
   B.turn='player';B.busy=false;renderActs();}
 function winBattle(){
-  if(!B)return;const m=B.m;sfx('win');const rg=Math.round(m.gold*B.ms.reward),rx=Math.round(m.xp*B.ms.reward);S.gold+=rg;const lv=gainXp(rx);S.mdex[m.id]=(S.mdex[m.id]||0)+1;save();const first=S.mdex[m.id]===1;
+  if(!B)return;if(B.m.land)return lmWin();const m=B.m;sfx('win');const rg=Math.round(m.gold*B.ms.reward),rx=Math.round(m.xp*B.ms.reward);S.gold+=rg;const lv=gainXp(rx);S.mdex[m.id]=(S.mdex[m.id]||0)+1;save();const first=S.mdex[m.id]===1;
   openModal(`<h2>${josa(m.name,'을','를')} 쓰러뜨렸다!</h2><canvas id="mcv"></canvas>
     <div class="facts"><div><span>보상</span><b>+${fmt(rg)} G</b></div><div><span>경험치</span><b>+${rx}</b></div><div><span>전리품</span><b style="font-size:14px">${m.trophy}</b></div></div>
     ${first?'<span class="new">새로운 괴물을 도감에 기록했다.</span>':''}${lv?`<span class="new">레벨 업! Lv.${S.level} · 체력과 공격력이 올랐다.</span>`:''}
@@ -100,7 +100,7 @@ function winBattle(){
   const aq=$('#mAq');if(aq)aq.onclick=()=>{museum().mon[m.id]=Math.min(MU_MON_MAX,muMonN(m.id)+1);S.gold+=100;save();sfx('win');toast(`${josa(m.name,'이','가')} 아쿠아리움 괴물 물고기관으로 옮겨졌어요! (${muMonN(m.id)}/${MU_MON_MAX}) +100 G`);closeModal();endBattle();};
 }
 function loseBattle(){
-  if(!B)return;const m=B.m;sfx('lose');const lost=0;S.hp=maxHp();save();
+  if(!B)return;if(B.m.land)return lmLose();const m=B.m;sfx('lose');const lost=0;S.hp=maxHp();save();
   openModal(`<h2>정신을 잃었다…</h2><p>${josa(m.name,'에게','에게')} 당해 물에 빠졌다. 정신을 차려 보니 집 앞이었다. 골드는 그대로다.</p>
     <div class="facts"><div><span>잃은 골드</span><b>없음</b></div><div><span>남은 체력</span><b>${S.hp}</b></div><div><span>조언</span><b style="font-size:13px">${useSword()?'검과 방패를':'작살을'} 강화해요</b></div></div>
     <div class="btns"><button class="btn primary" id="mOk">다시 일어서기</button></div>`);
@@ -113,11 +113,12 @@ function endBattle(){
 function updBattle(dt){
   if(!B)return;const P=IS.pl.g.position,g=B.MP.g;
   B.hurt=Math.max(0,B.hurt-dt);B.pHurt=Math.max(0,B.pHurt-dt);B.mLunge=Math.max(0,B.mLunge-dt*2.2);
+  if(B.m.land)lmBattlePose(dt);else{
   const lu=Math.sin(B.mLunge*Math.PI),dx=P.x-B.mx,dz=P.z-B.mz,d=Math.hypot(dx,dz)||1;
   const sinkY=B.sink>0?(B.sink=Math.min(1,B.sink+dt*.8))*-5:0;
   g.position.set(B.mx+dx/d*lu*d*.45,.2+Math.sin(IS.t*1.6)*.12+sinkY+({kraken:-.6,crab:-1.15,jelly:-1.1}[B.MP.kind]||0),B.mz+dz/d*lu*d*.45);g.lookAt(P.x,g.position.y,P.z);
   B.open=lerp(B.open,B.mLunge>0?1:.25+.15*Math.sin(IS.t*2),dt*6);animMonster(B.MP,IS.t,B.open);
-  if(Math.random()<dt*3)ripple(g.position.x+rand(-1.5,1.5),g.position.z+rand(-1.5,1.5));
+  if(Math.random()<dt*3)ripple(g.position.x+rand(-1.5,1.5),g.position.z+rand(-1.5,1.5));}
   if(B.turn==='timing'){const sp=(1.25+B.m.atk*.012)*(B.blind>0?1.8:1);B.tim.x+=B.tim.dir*sp*dt;if(B.tim.x>1){B.tim.x=1;B.tim.dir=-1;}if(B.tim.x<0){B.tim.x=0;B.tim.dir=1;}B.tim.t+=dt;$('#timCur').style.left=`${B.tim.x*100}%`;if(B.tim.t>6){B.tim.x=0;strike();}}
   if(B.proj){const p=B.proj;p.tm+=dt*2.6;const u=clamp(p.tm,0,1);const x=lerp(p.sx,p.tx,u),y=lerp(p.sy,p.ty,u)+Math.sin(u*Math.PI)*1.5,z=lerp(p.sz,p.tz,u);if(p.slash){p.m.position.set(lerp(p.sx,p.tx,u),lerp(p.sy,p.ty,u),lerp(p.sz,p.tz,u));p.m.lookAt(p.tx,p.ty,p.tz);p.m.rotateZ(u*.6);p.m.scale.setScalar(1+u*.8);}else{p.m.lookAt(x+(p.tx-p.sx)*.1,y+(Math.cos(u*Math.PI)*.3),z+(p.tz-p.sz)*.1);p.m.position.set(x,y,z);}if(u>=1)resolveProj();}
   $('#hpMe').style.width=`${S.hp/maxHp()*100}%`;$('#hpMeTxt').textContent=`${Math.ceil(S.hp)} / ${maxHp()}`;$('#hpFoe').style.width=`${B.hp/B.maxHp*100}%`;$('#hpFoeTxt').textContent=`${Math.ceil(B.hp)} / ${B.maxHp}`;

@@ -177,12 +177,13 @@ function muTank(sc,it,zk){const Z=MU_ZONE[zk],w=it.w,g=new THREE.Group();g.posit
   for(const sx of[-1,1])for(const sz of[-1,1])muMesh(new THREE.BoxGeometry(.06,1.5,.06),muLm(0x2a2e36),sx*w/2,1.45,sz*MU_TD/2,g);
   for(let i=0;i<3;i++){const b=muMesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}),-w/2+.3+Math.random()*(w-.6),.9,-.2+Math.random()*.3,g);IS.muAnim.push({k:'bub',o:b,ph:Math.random()});}
   return g;}
-function muAddFish(tank,f,cm,w,n,i){const many=n>1,maxL=many?clamp(w*.85/(Math.sqrt(n)+1.2),.26,.55):Math.min(w*.4,1.35),maxH=many?.34:.6;
+function muAddFish(tank,f,cm,w,n,i){const many=n>1,maxL=many?clamp(w*.85/(Math.sqrt(n)+1.2),.26,.55):Math.min(w*.4,isSmall(f)?.75:1.35),maxH=many?.34:isSmall(f)?.42:.6;
   muSwimmer(tank,muMakeFish(f,cm,maxL,maxH),{hw:w/2-.04,hd:MU_TD/2-.05,y0:.9,y1:2.12});}
 function buildFishHall(H){
   const m=museum(),list=hallFish(H.k),sea=H.k==='sea',items=[];
   for(const zk of ZONE_ORDER[H.k]){const fs=list.filter(f=>f.loc===zk);if(!fs.length)continue;const sm=fs.filter(isSmall);
-    const nt=Math.ceil(sm.length/4);for(let j=0;j<nt;j++){const part=sm.slice(Math.round(j*sm.length/nt),Math.round((j+1)*sm.length/nt));items.push({zk,fish:part,name:`${MU_ZONE[zk].n} 작은 물고기${nt>1?' '+(j+1):''}`});}
+    // 물고기마다 자기 수조가 하나씩 있어요 (작은 물고기도 따로따로)
+    for(const f of sm)items.push({zk,fish:[f],name:f.name,small:true});
     for(const f of fs.filter(f=>!isSmall(f)&&!BIGF(f)))items.push({zk,fish:[f],name:f.name});
     for(const f of fs.filter(BIGF))items.push({zk,fish:[f],name:f.name,wide:true});}
   const backD=sea?1.6:3.4,rows=muLayout(items),hz=muHz(rows,backD),hx=MU_HX;

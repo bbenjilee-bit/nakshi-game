@@ -315,7 +315,8 @@ function makeTree(r,M,kind,fruit){
     for(let i=0;i<5;i++)addFruit(x+Math.cos(i*1.26)*.28,y-.25-(i%2)*.08,Math.sin(i*1.26)*.28,.17);
     g.userData.s=1;return g;}
   const tr=sh(new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,1.5,10),M.trunk));tr.position.y=.75;g.add(tr);
-  if(kind==='cedar'){for(let i=0;i<3;i++){const c=sh(new THREE.Mesh(new THREE.ConeGeometry(1.5-i*.38,1.7,14),M.cedar));c.position.y=2.0+i*.9;g.add(c);}}
+  if(kind==='cedar'){if(!M.cedarSnow){M.cedarSnow=lam(0xf6fbff);M.cedarSnow.visible=seasonKey()==='wi';}for(let i=0;i<3;i++){const c=sh(new THREE.Mesh(new THREE.ConeGeometry(1.5-i*.38,1.7,14),M.cedar));c.position.y=2.0+i*.9;g.add(c);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry((1.5-i*.38)*.62,1.7*.45,14),M.cedarSnow);cap.position.y=2.0+i*.9+.5;g.add(cap);}}// 겨울엔 가지마다 눈이 소복이
   else{const m=kind==='blossom'?M.blossom:M.leaf[Math.floor(r()*3)];const a=sh(new THREE.Mesh(new THREE.SphereGeometry(1.45,16,12),m));a.position.y=2.6;a.scale.y=.92;g.add(a);
     for(let i=0;i<5;i++){const b=sh(new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),m));const an=i/5*Math.PI*2;b.position.set(Math.cos(an)*1.1,2.25+(i%2)*.6,Math.sin(an)*1.1);g.add(b);}
     // 열매가 주렁주렁: 수관 둘레에 8개를 고르게

@@ -67,7 +67,7 @@ function applySeason(){
     ca.setXYZ(i,cc.r,cc.g,cc.b);}
   ca.needsUpdate=true;
   const M=IS.M;const lv=CUR.fixedSeason?SEASON_LOOK[CUR.fixedSeason]:L;
-  lv.leaf.forEach((c,i)=>M.leaf[i].color.setHex(c));M.blossom.color.setHex(lv.blossom);M.cedar.color.setHex(lv.cedar);
+  lv.leaf.forEach((c,i)=>M.leaf[i].color.setHex(c));M.blossom.color.setHex(lv.blossom);M.cedar.color.setHex(lv.cedar);if(M.cedarSnow)M.cedarSnow.visible=sk==='wi';
   M.palmL.color.setHex(sk==='wi'&&!CUR.fixedSeason?0x8ab88a:0x58b85a);
   if(IS.flowers)IS.flowers.visible=lv.flowers;
   setWeather(sk);
@@ -77,7 +77,7 @@ function wxNow(){if(!IS.ready||!CUR)return null;return wxFor(S.day,Math.floor(ho
 function wxFor(day,seg){
   if(!CUR||CUR.id==='volcano')return null;
   const x=Math.sin((day*3+seg)*12.9898+(CUR.seed%997)*78.233)*43758.5453,r=x-Math.floor(x);
-  if(CUR.id==='ice')return r<.2?'blizzard':r<.6?'snow':null;
+  if(CUR.id==='ice')return r<.2?'blizzard':'snow';// 눈꽃 섬엔 늘 눈이 와요
   if(CUR.home&&typeof isXmas==='function'&&isXmas())return r<.08?'blizzard':r<.5?'snow':null;// 12월엔 눈이 자주 와요
   if(seasonKey()==='wi')return r<.16?'blizzard':r<.45?'snow':null;
   return r<(CUR.id==='tropical'?.35:.27)?'rain':null;

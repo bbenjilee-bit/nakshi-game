@@ -28,12 +28,15 @@ function startCast(o){
   showTool('rod');sfx('cast');lockTabs();updateUseBtn();
 }
 // 괴물은 꼭 물 위(깊은 곳)에 나타나요: 찌 주변에서 가장 깊고 땅에서 먼 자리를 골라요
-function monWaterSpot(P,bob,ux,uz,md){
-  const deep=(x,z)=>{let m=hgt(x,z);for(let k=0;k<8;k++){const a=k*Math.PI/4;m=Math.max(m,hgt(x+Math.cos(a)*1.6,z+Math.sin(a)*1.6));}return m;};// 몸 둘레까지 물인지
-  let best={x:P.x+ux*md,z:P.z+uz*md},bs=deep(best.x,best.z)+(onPier(best.x,best.z)?9:0);
-  for(let r=0;r<=md;r+=1.2)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=bob.x+Math.cos(a)*r,z=bob.z+Math.sin(a)*r,dp=Math.hypot(x-P.x,z-P.z);
-    if(dp<4.5||onPier(x,z)||onBoat(x,z))continue;const sc=deep(x,z)+Math.abs(dp-md)*.05;if(sc<bs){bs=sc;best={x,z};}}
-  if(bs>-.5)best.small=bs>0?.45:.65;// 좁은 연못 · 강이면 몸을 줄여서 물 밖으로 삐져나오지 않게
+function monWaterSpot(P,bob,ux,uz,md,size){
+  // 원래 거리(md) · 던진 방향을 최대한 지키면서, 몸 둘레까지 물인 자리를 골라요 (전투 화면에 둘 다 잘 보이게)
+  const R=clamp((size||300)/110,1.6,5),deep=(x,z,r=R)=>{let m=hgt(x,z);for(let k=0;k<8;k++){const a=k*Math.PI/4;m=Math.max(m,hgt(x+Math.cos(a)*r,z+Math.sin(a)*r));}return m;};// 몸길이만큼 둘레가 물인지
+  let best=null,bs=1e9,braw=0;
+  for(const d of[md,md-1.5,md+1.5,md-3,md+2.5,md-4.5,5])for(const off of[0,.25,-.25,.5,-.5,.8,-.8,1.2,-1.2,1.6,-1.6]){
+    const c=Math.cos(off),s=Math.sin(off),vx=ux*c-uz*s,vz=ux*s+uz*c,x=P.x+vx*d,z=P.z+vz*d;if(onPier(x,z)||onBoat(x,z))continue;
+    const dp=deep(x,z),sc=(hgt(x,z)<-.6?0:20)+(deep(x,z,1.2)<-.4?0:5)+Math.max(dp,-1.1)+Math.abs(d-md)*.08+Math.abs(off)*.15;if(sc<bs){bs=sc;braw=dp;best={x,z};}}
+  if(!best)best={x:P.x+ux*md,z:P.z+uz*md};
+  if(braw>-.8){const mid=deep(best.x,best.z,R*.55);best.small=mid<-.8?.62:.42;}// 좁은 연못 · 강이면 몸을 줄여서 물 밖으로 삐져나오지 않게
   return best;}
 function endFishing(){
   Object.assign(F,{mode:'idle',catch:null});IS.bob.visible=false;IS.line.visible=false;IS.shadow.visible=false;restTool();
@@ -82,7 +85,7 @@ function updFishing(dt){
     if(F.P<=0){toast(c.monster?'거대한 그림자가 사라졌다…':josa(c.sp.name,'이','가')+' 도망쳤다…');endFishing();return;}
     if(F.P>=100){$('#reel').hidden=true;F.t=0;IS.shadow.visible=false;IS.line.visible=false;IS.bob.visible=false;
       if(c.monster){F.mode='encounter';sfx('monster');shakeCam(1.2);$('#vignette').classList.add('on');splash3(F.bob.x,F.bob.z,46,true,1.6);
-        const MP=buildMonster(c.m);curveAll(MP.g);const dx=F.bob.x-P.x,dz=F.bob.z-P.z,dl=Math.hypot(dx,dz)||1,md=c.m.kind==='kraken'?9:c.m.kind==='shark'?11:9.5;const ws=monWaterSpot(P,F.bob,dx/dl,dz/dl,md),mx=ws.x,mz=ws.z;if(ws.small)MP.g.scale.multiplyScalar(ws.small);MP.g.position.set(mx,-5,mz);IS.sc.add(MP.g);F.mon=MP;F.monPos={x:mx,z:mz};
+        const MP=buildMonster(c.m);curveAll(MP.g);const dx=F.bob.x-P.x,dz=F.bob.z-P.z,dl=Math.hypot(dx,dz)||1,md=c.m.kind==='kraken'?9:c.m.kind==='shark'?11:9.5;const ws=monWaterSpot(P,F.bob,dx/dl,dz/dl,md,c.m.size),mx=ws.x,mz=ws.z;if(ws.small)MP.g.scale.multiplyScalar(ws.small);MP.g.position.set(mx,-5,mz);IS.sc.add(MP.g);F.mon=MP;F.monPos={x:mx,z:mz};
         banner(`괴물이 나타났다!<small>${c.m.name}</small>`,'danger',2000);}
       else{F.mode='landed';sfx('catch');vib([40,30,40,30,140]);banner(`${josa(c.sp.name,'을','를')} 잡았다!`,'',1800);splash3(F.bob.x,F.bob.z,20,false,1.2);const fm=buildFish(c.sp,c.cm);curveAll(fm);fm.position.set(F.bob.x,0,F.bob.z);IS.sc.add(fm);F.fishMesh=fm;F.from={x:F.bob.x,z:F.bob.z};}
       updateUseBtn();}}

@@ -29,7 +29,7 @@ const LAND_MON=[
 ];
 LAND_MON.forEach(m=>{m.land=true;m.kind='land';m.w=1;});
 const LMBY=Object.fromEntries(LAND_MON.map(m=>[m.id,m]));
-const LM_CHANCE=.1,LM_EVERY=5,LM_COOL=30;// 5초 걸을 때마다 10% 확률, 한 번 나오면 30초 쉬어요
+const LM_CHANCE=.22,LM_EVERY=5,LM_COOL=15;// 5초 걸을 때마다 22% 확률로 덤벼들고, 한 번 나오면 15초 쉬어요
 
 function lmModel(m){
   const base=m.ani?makeAnimal(m.ani):makeBugMesh(BUGBY[m.bug]);
@@ -94,6 +94,43 @@ function updLandMon(dt){
   IS.lmWalk=(IS.lmWalk||0)+dt;if(IS.lmWalk<LM_EVERY)return;IS.lmWalk=0;
   if(Math.random()<LM_CHANCE)lmSpawn();
 }
+/* ---------- 섬을 돌아다니는 괴물: 늘 몇 마리씩 어슬렁거리다가, 나를 보면 쫓아오고 부딪히면 전투! ---------- */
+const ROAM_RESPAWN=35;
+const roamN=()=>CUR&&CUR.home?4:3;
+function roamSpot(){const P=IS.pl?IS.pl.g.position:{x:SPAWN.x,z:SPAWN.z};
+  for(let k=0;k<120;k++){const x=(Math.random()-.5)*CUR.R*1.7,z=(Math.random()-.5)*CUR.R*1.7,h=hgt(x,z);
+    if(h<LAND-.05||h>LAND+.5||islandR(x,z)>CUR.R-3||onPier(x,z)||onBridge(x,z))continue;
+    if(Math.hypot(x-P.x,z-P.z)<16||CUR.home&&Math.hypot(x-SPAWN.x,z-SPAWN.z)<11)continue;
+    if(CUR.pond&&pondD(x,z)<CUR.pond.r+1.5)continue;return{x,z};}
+  return null;}
+function spawnRoamer(){
+  const pool=LAND_MON.filter(m=>m.isl.includes(CUR.id));if(!pool.length)return;const p=roamSpot();if(!p)return;
+  const m=pool[Math.floor(Math.random()*pool.length)],MP=lmModel(m);IS.sc.add(MP.g);
+  const r={m,MP,x:p.x,z:p.z,hx:p.x,hz:p.z,tx:p.x,tz:p.z,wait:rand(0,3),walk:0,face:Math.random()*6.28,alert:0,seen:false};
+  lmPose(MP,r.x,r.z,r.face,IS.t,0);(IS.roam=IS.roam||[]).push(r);}
+function clearRoamers(){for(const r of IS.roam||[])IS.sc.remove(r.MP.g);IS.roam=[];IS.roamWait=ROAM_RESPAWN;}
+function roamOK(x,z){return hgt(x,z)>LAND-.3&&!onPier(x,z)&&!onBridge(x,z)&&islandR(x,z)<CUR.R-1.5;}
+function updRoamers(dt){
+  if(!IS.roam||IS.mode==='interior'||S.lmOff)return;const P=IS.pl.g.position,t=IS.t;
+  if(IS.roam.length<roamN()){IS.roamWait=(IS.roamWait??0)-dt;if(IS.roamWait<=0){spawnRoamer();IS.roamWait=ROAM_RESPAWN;}}
+  const free=lmCanRoll()&&!IS.lm&&hgt(P.x,P.z)>LAND-.3;
+  for(const r of IS.roam.slice()){
+    const dx=P.x-r.x,dz=P.z-r.z,dp=Math.hypot(dx,dz)||1;if(dp>60)continue;let sp=0,face=r.face;
+    if(free&&dp<7.5){// 나를 발견! 잠깐 노려보다가 쫓아와요
+      if(!r.seen){r.seen=true;r.alert=0;sfx('monster');pop('!','#ff5a4a',r.x,r.MP.g.position.y+2.4+(r.MP.fly||0),r.z,true);toast(`${josa(r.m.name,'이','가')} 나를 발견했어요! 부딪히면 전투가 시작돼요.`);}
+      r.alert+=dt;face=Math.atan2(dx,dz);sp=r.alert<.6?0:3.2;r.tx=P.x;r.tz=P.z;}
+    else{if(r.seen&&dp>11)r.seen=false;// 멀어지면 다시 어슬렁
+      r.wait-=dt;if(r.wait<=0&&Math.hypot(r.tx-r.x,r.tz-r.z)<.4){for(let k=0;k<8;k++){const tx=r.hx+rand(-7,7),tz=r.hz+rand(-7,7);if(roamOK(tx,tz)){r.tx=tx;r.tz=tz;break;}}r.wait=rand(2,5);}
+      const dl=Math.hypot(r.tx-r.x,r.tz-r.z);if(dl>.4&&r.wait<1.6){sp=1.3;face=Math.atan2(r.tx-r.x,r.tz-r.z);}}
+    if(sp>0){const ux=Math.sin(face),uz=Math.cos(face),nx=r.x+ux*sp*dt,nz=r.z+uz*sp*dt;if(roamOK(nx,nz)){r.x=nx;r.z=nz;}else{r.tx=r.x;r.tz=r.z;}r.walk+=dt*sp*3;}
+    r.face+=Math.atan2(Math.sin(face-r.face),Math.cos(face-r.face))*Math.min(1,dt*8);
+    lmPose(r.MP,r.x,r.z,r.face,t,r.walk);
+    if(free&&dp<1.9){// 쾅! 부딪혔다 → 전투
+      IS.roam.splice(IS.roam.indexOf(r),1);IS.roamWait=ROAM_RESPAWN;
+      IS.lm={m:r.m,MP:r.MP,x:r.x,z:r.z,t:0,walk:0,state:'battle',bang:0};
+      const a=Math.atan2(r.x-P.x,r.z-P.z),md=3.4;F.monPos={x:P.x+Math.sin(a)*md,z:P.z+Math.cos(a)*md};
+      shakeCam(.3);sfx('hit');lmPose(r.MP,F.monPos.x,F.monPos.z,a+Math.PI,t,0);startBattle(r.m,r.MP);break;}}
+}
 // 전투 중 자세: 땅 위에서 덤벼들고, 쓰러지면 옆으로 넘어져 사라져요
 function lmBattlePose(dt){
   const P=IS.pl.g.position,MP=B.MP,lu=Math.sin(B.mLunge*Math.PI),dx=P.x-B.mx,dz=P.z-B.mz,d=Math.hypot(dx,dz)||1;
@@ -120,7 +157,8 @@ function lmLose(){
   $('#mOk').onclick=()=>{closeModal();endBattle();if(CUR.home)IS.pl.g.position.set(SPAWN.x,LAND,SPAWN.z);else IS.pl.g.position.set(0,.99,CUR.pier0+1.5);};B.turn='end';
 }
 // 섬을 옮기면 쫓아오던 괴물은 사라져요
-{const _bw=buildWorld;buildWorld=function(id){if(IS.lm&&IS.lm.state!=='battle')lmRemove();IS.lm=null;IS.lmCool=20;const r=_bw.apply(this,arguments);
+{const _bw=buildWorld;buildWorld=function(id){if(IS.lm&&IS.lm.state!=='battle')lmRemove();IS.lm=null;IS.lmCool=20;clearRoamers();const r=_bw.apply(this,arguments);
+  for(let i=0;i<roamN();i++)spawnRoamer();
   if(id==='home'&&IS.ready&&S.bcDay!==S.day)setTimeout(()=>morningBroadcast(),3800);// 돌아오면 못 들은 아침 방송
   return r;};}
-{const _uw=updWild;updWild=function(dt){_uw(dt);updLandMon(dt);};}
+{const _uw=updWild;updWild=function(dt){_uw(dt);updLandMon(dt);updRoamers(dt);};}

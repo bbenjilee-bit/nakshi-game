@@ -120,5 +120,7 @@ function lmLose(){
   $('#mOk').onclick=()=>{closeModal();endBattle();if(CUR.home)IS.pl.g.position.set(SPAWN.x,LAND,SPAWN.z);else IS.pl.g.position.set(0,.99,CUR.pier0+1.5);};B.turn='end';
 }
 // 섬을 옮기면 쫓아오던 괴물은 사라져요
-{const _bw=buildWorld;buildWorld=function(id){if(IS.lm&&IS.lm.state!=='battle')lmRemove();IS.lm=null;IS.lmCool=20;return _bw.apply(this,arguments);};}
+{const _bw=buildWorld;buildWorld=function(id){if(IS.lm&&IS.lm.state!=='battle')lmRemove();IS.lm=null;IS.lmCool=20;const r=_bw.apply(this,arguments);
+  if(id==='home'&&IS.ready&&S.bcDay!==S.day)setTimeout(()=>morningBroadcast(),3800);// 돌아오면 못 들은 아침 방송
+  return r;};}
 {const _uw=updWild;updWild=function(dt){_uw(dt);updLandMon(dt);};}

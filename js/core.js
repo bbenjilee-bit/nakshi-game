@@ -133,7 +133,22 @@ const FISH=[
   {id:'sulfurpuffer',name:'유황 복어',loc:'volcano',rar:'uncommon',price:120,min:15,max:30,str:.9,shape:'puffer',col:{b:'#e8d84a',belly:'#fff8c0',fin:'#a89820'},pat:'spots',desc:'유황 냄새가 솔솔 난다.'},
   {id:'obsidianeel',name:'흑요석 장어',loc:'volcano',rar:'uncommon',price:150,min:60,max:120,str:1.3,shape:'ribbon',col:{b:'#2a2230',belly:'#5a4a60',fin:'#ff5a2a'},desc:'검게 빛나는 비늘이 단단하다.'},
   {id:'lavacat',name:'용암 메기',loc:'volcano',rar:'rare',price:300,min:60,max:120,str:1.6,asp:4.2,col:{b:'#4a2a20',belly:'#c86a3a',fin:'#ff7a2a'},pat:'glow',whisk:true,desc:'수염 끝이 용암처럼 빛난다.'},
-  {id:'phoenix',name:'불사조 잉어',loc:'volcano',rar:'legendary',price:1600,min:80,max:140,str:1.9,asp:2.8,col:{b:'#ff4a2a',belly:'#ffd04a',fin:'#ffb02a'},pat:'glow',whisk:true,desc:'불 속에서 다시 태어난다는 전설.'}
+  {id:'phoenix',name:'불사조 잉어',loc:'volcano',rar:'legendary',price:1600,min:80,max:140,str:1.9,asp:2.8,col:{b:'#ff4a2a',belly:'#ffd04a',fin:'#ffb02a'},pat:'glow',whisk:true,desc:'불 속에서 다시 태어난다는 전설.'},
+  /* ---- 섬마다 신기한 물고기 ---- */
+  {id:'coconutpuffer',name:'코코넛 복어',loc:'tropical',rar:'uncommon',price:130,min:15,max:28,str:.8,shape:'puffer',col:{b:'#8a5a32',belly:'#f6ecd8',fin:'#5a3a1e'},pat:'spots',desc:'야자열매처럼 털이 보송한 복어. 놀라면 코코넛처럼 동그래진다.'},
+  {id:'sunsetfish',name:'노을 나비고기',loc:'tropical',rar:'rare',price:320,min:12,max:22,str:.9,asp:1.6,col:{b:'#ff8a4a',belly:'#ffd27a',fin:'#b05ad8'},pat:'glow',desc:'해 질 녘이면 온몸이 노을빛으로 물든다.'},
+  {id:'hulaeel',name:'훌라 리본장어',loc:'tropical',rar:'uncommon',price:150,min:60,max:110,str:1.1,shape:'ribbon',col:{b:'#2ad0b0',belly:'#fff07a',fin:'#ff6a9a'},pat:'bars',desc:'파도에 맞춰 훌라춤을 추듯 몸을 흔든다.'},
+  {id:'crystalfish',name:'수정 얼음고기',loc:'ice',rar:'rare',price:360,min:20,max:40,str:1,asp:3.2,col:{b:'#dff4ff',belly:'#ffffff',fin:'#9ad8ff'},pat:'glow',desc:'몸이 얼음처럼 투명해서 뼈가 비쳐 보인다.'},
+  {id:'snowray',name:'눈송이 가오리',loc:'ice',rar:'uncommon',price:160,min:30,max:60,str:1,shape:'flat',col:{b:'#eaf4fb',belly:'#ffffff',fin:'#bcd8ea'},pat:'bluespots',desc:'등에 눈송이 무늬가 콕콕 찍힌 작은 가오리.'},
+  {id:'penguingoby',name:'펭귄 망둥어',loc:'ice',rar:'common',price:45,min:10,max:18,str:.5,asp:3,col:{b:'#22262e',belly:'#f8f8f8',fin:'#f0a030'},pat:'line',desc:'노란 지느러미로 얼음 위를 뒤뚱뒤뚱 걷는다.'},
+  {id:'honeyguppy',name:'꿀벌 구피',loc:'bloom',rar:'common',price:40,min:4,max:7,str:.4,asp:3,col:{b:'#f6c445',belly:'#fff4c0',fin:'#2a2a2a'},pat:'bars',desc:'꽃향기를 따라 윙윙 헤엄치는 꿀빛 구피.'},
+  {id:'dandelionpuffer',name:'민들레 복어',loc:'bloom',rar:'uncommon',price:140,min:10,max:20,str:.7,shape:'puffer',col:{b:'#ffe25a',belly:'#fffbe8',fin:'#9acc5a'},pat:'spots',desc:'후— 불면 가시가 민들레 씨앗처럼 날아갈 것 같다.'},
+  {id:'petalray',name:'꽃잎 가오리',loc:'bloom',rar:'rare',price:340,min:25,max:50,str:1.1,shape:'flat',col:{b:'#ffb8d2',belly:'#fff0f6',fin:'#ff8ab0'},pat:'glow',desc:'물 위에 떨어진 꽃잎인 척 둥둥 떠다닌다.'},
+  {id:'sparkfish',name:'불똥 송사리',loc:'volcano',rar:'common',price:75,min:5,max:9,str:.5,asp:3.6,col:{b:'#ff7a2a',belly:'#ffe08a',fin:'#ffd040'},pat:'glow',time:'night',desc:'밤이면 불똥처럼 반짝이며 물 위로 튀어 오른다.'},
+  {id:'magmasword',name:'용암 황새치',loc:'volcano',rar:'rare',price:420,min:120,max:240,str:1.7,shape:'sword',col:{b:'#3a1a1a',belly:'#ff8a3a',fin:'#ff4a1a'},pat:'stripes',desc:'뾰족한 주둥이가 시뻘겋게 달궈져 있다.'},
+  {id:'basaltflounder',name:'현무암 가자미',loc:'volcano',rar:'uncommon',price:160,min:30,max:60,str:1,shape:'flat',col:{b:'#3a3636',belly:'#d8d0c8',fin:'#5a4a44'},pat:'leopard',desc:'굳은 용암 바닥과 똑같은 무늬로 숨어 있다.'},
+  {id:'fireflyloach',name:'반딧불 미꾸라지',loc:'river',rar:'rare',price:280,min:10,max:20,str:.8,shape:'ribbon',col:{b:'#5a6a3a',belly:'#d8ff6a',fin:'#4a5a2a'},pat:'glow',time:'night',desc:'여름밤 강가에서 꼬리 끝이 반딧불처럼 깜빡인다.'},
+  {id:'mirrormackerel',name:'거울 고등어',loc:'sea',rar:'uncommon',price:120,min:30,max:50,str:1,shape:'tuna',col:{b:'#c8dce8',belly:'#ffffff',fin:'#8aa8bc'},pat:'line',desc:'비늘이 거울 같아서 하늘과 구름이 비쳐 보인다.'}
 ];
 const FISHBY=Object.fromEntries(FISH.map(f=>[f.id,f]));
 const MONSTERS=[

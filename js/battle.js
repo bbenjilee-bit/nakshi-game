@@ -116,7 +116,8 @@ function updBattle(dt){
   if(B.m.land)lmBattlePose(dt);else{
   const lu=Math.sin(B.mLunge*Math.PI),dx=P.x-B.mx,dz=P.z-B.mz,d=Math.hypot(dx,dz)||1;
   const sinkY=B.sink>0?(B.sink=Math.min(1,B.sink+dt*.8))*-5:0;
-  g.position.set(B.mx+dx/d*lu*d*.45,.2+Math.sin(IS.t*1.6)*.12+sinkY+({kraken:-.6,crab:-1.15,jelly:-1.1}[B.MP.kind]||0),B.mz+dz/d*lu*d*.45);g.lookAt(P.x,g.position.y,P.z);
+  let lk=.45;while(lk>.02&&hgt(B.mx+dx*lk*lu,B.mz+dz*lk*lu)>-.35)lk*=.6;/* 덤벼들어도 땅 위로 올라오지 않아요 */
+  g.position.set(B.mx+dx/d*lu*d*lk,.2+Math.sin(IS.t*1.6)*.12+sinkY+({kraken:-.6,crab:-1.15,jelly:-1.1}[B.MP.kind]||0),B.mz+dz/d*lu*d*lk);g.lookAt(P.x,g.position.y,P.z);
   B.open=lerp(B.open,B.mLunge>0?1:.25+.15*Math.sin(IS.t*2),dt*6);animMonster(B.MP,IS.t,B.open);
   if(Math.random()<dt*3)ripple(g.position.x+rand(-1.5,1.5),g.position.z+rand(-1.5,1.5));}
   if(B.turn==='timing'){const sp=(1.25+B.m.atk*.012)*(B.blind>0?1.8:1);B.tim.x+=B.tim.dir*sp*dt;if(B.tim.x>1){B.tim.x=1;B.tim.dir=-1;}if(B.tim.x<0){B.tim.x=0;B.tim.dir=1;}B.tim.t+=dt;$('#timCur').style.left=`${B.tim.x*100}%`;if(B.tim.t>6){B.tim.x=0;strike();}}

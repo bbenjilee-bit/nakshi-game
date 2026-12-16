@@ -140,6 +140,7 @@ function refreshTerrain(cx,cz,R){
 function wxLabel(w){return w==='rain'?'☔ 비':w==='snow'?'❄ 눈':w==='blizzard'?'🌨 폭설':'☀ 맑음';}
 function morningBroadcast(force){
   if(!IS.ready||(!force&&S.bcDay===S.day))return;
+  if(!force&&CUR&&!CUR.home)return;// 다른 섬에 가 있을 땐 방송이 안 들려요 (우리 섬에 돌아오면 들려요)
   if(!force&&(!$('#modal').hidden||B||F.mode!=='idle'||CU.open)){setTimeout(()=>morningBroadcast(),4000);return;}
   S.bcDay=S.day;save();
   const sk=seasonKey(),sn=SEASONS.find(s=>s.k===sk).n,day=S.day%DAYS_PER_SEASON+1;

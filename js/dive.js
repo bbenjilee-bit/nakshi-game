@@ -1,6 +1,6 @@
 'use strict';
 /* ================= 수영 · 잠수 · 해산물 =================
-   바닷가에서 🏊 버튼(Q) → 풍덩 뛰어들어 헤엄쳐요. 물 위에 보글보글 거품이 올라오는 곳이 해산물이 있는 자리예요.
+   바닷가에서 🏊 버튼(Q) → 물속으로 걸어 들어가 헤엄쳐요. 물 위에 보글보글 거품이 올라오는 곳이 해산물이 있는 자리예요.
    그 위에서 E(또는 스페이스 · 클릭)로 잠수하면 물속으로 들어가고, 닿으면 잡아요. 빠른 녀석은 도망가니 쫓아가요.
    뭍 가까이에서 E를 누르면 올라와요. */
 const SEA=[
@@ -76,10 +76,14 @@ function swimGear(on){const P=IS.pl;if(!P)return;
 /* ---------- 들어가기 · 나오기 ---------- */
 function startSwim(o){
   const P=IS.pl.g.position;if(IS.sit)setSit(false);IS.charge=null;$('#charge').hidden=true;
-  IS.swim={t:0,dive:null,cd:0,stroke:0,jump:{t:0,fx:P.x,fz:P.z,fy:P.y,tx:o.x,tz:o.z}};
+  // 뛰어들지 않고 물속으로 자박자박 걸어 들어가요: 헤엄칠 만큼 깊은 곳까지 조금 더 걸어가요
+  let ux=o.x-P.x,uz=o.z-P.z;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;let tx=o.x,tz=o.z;
+  for(let k=0;k<10&&hgt(tx,tz)>-.9;k++){const nx=tx+ux*.45,nz=tz+uz*.45;if(!seaWater(nx,nz,-.2)||onPier(nx,nz))break;tx=nx;tz=nz;}
+  const dist=Math.hypot(tx-P.x,tz-P.z);
+  IS.swim={t:0,dive:null,cd:0,stroke:0,jump:{t:0,fx:P.x,fz:P.z,fy:P.y,tx,tz,dur:Math.max(.9,dist/2.1),walk:0,pier:onPier(P.x,P.z)}};
   IS.pl.g.rotation.order='YXZ';IS.pl.g.rotation.y=Math.atan2(o.x-P.x,o.z-P.z);showTool(null);swimGear(true);
   if(IS.follower&&IS.follower.state==='tamed')toast(`${IS.follower.def.name}는 바닷가에서 기다려요.`);
-  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('풍덩! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),700);}
+  if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('첨벙첨벙! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),700);}
 }
 function endSwim(o){
   const pl=IS.pl,P=pl.g.position;IS.swim=null;swimGear(false);pl.g.rotation.x=0;pl.body.rotation.x=0;pl.armL.rotation.z=pl.armR.rotation.z=0;
@@ -96,7 +100,7 @@ function swimAct(){
   if(IS.swim&&IS.mode!=='interior'){const sh=swimShore();IS.cur=IS.swim.dive?null:sh||{kind:'divehere',x:0,z:0,alive:true};IS.tcur=null;return;}
   _f();
 };}
-{const _e=eInfo;eInfo=function(o){if(o){if(o.kind==='swimin')return{t:'🏊 바다에 뛰어들기',ok:true};if(o.kind==='swimout')return{t:'🏖 뭍으로 올라가기',ok:true};if(o.kind==='divehere')return{t:IS.swim&&IS.swim.cd>0?'숨 고르는 중…':'🤿 잠수하기',ok:!(IS.swim&&IS.swim.cd>0)};}return _e(o);};}
+{const _e=eInfo;eInfo=function(o){if(o){if(o.kind==='swimin')return{t:'🏊 바다에 들어가기',ok:true};if(o.kind==='swimout')return{t:'🏖 뭍으로 올라가기',ok:true};if(o.kind==='divehere')return{t:IS.swim&&IS.swim.cd>0?'숨 고르는 중…':'🤿 잠수하기',ok:!(IS.swim&&IS.swim.cd>0)};}return _e(o);};}
 {const _i=interact;interact=function(){const o=IS.cur;
   if(IS.swim){if(canAct())swimAct();return;}
   _i();};}
@@ -108,9 +112,12 @@ function swimAct(){
 function updSwim(dt,mi){
   const W=IS.swim,pl=IS.pl,P=pl.g.position;W.t+=dt;W.cd=Math.max(0,W.cd-dt);
   // 뛰어드는 포물선
-  if(W.jump){const J=W.jump;J.t+=dt/.55;const k=Math.min(1,J.t);P.x=lerp(J.fx,J.tx,k);P.z=lerp(J.fz,J.tz,k);P.y=lerp(J.fy,waterY(P.x,P.z)-.6,k)+Math.sin(k*Math.PI)*1.1;
-    pl.g.rotation.x=k*1.2;
-    if(k>=1){W.jump=null;sfx('jumpin');vib(40);splash3(P.x,P.z,16,false,1.2);ripple(P.x,P.z,true);ripple(P.x+.4,P.z-.3);shakeCam&&shakeCam(.06);}
+  if(W.jump){const J=W.jump;J.t+=dt/J.dur;const k=Math.min(1,J.t);P.x=lerp(J.fx,J.tx,k);P.z=lerp(J.fz,J.tz,k);
+    const sy=waterY(P.x,P.z)-.6,gy=onPier(P.x,P.z)?J.fy:hgt(P.x,P.z),want=k>=1?sy:Math.max(sy,gy);
+    P.y=lerp(P.y,want,Math.min(1,dt*(J.pier?5:9)));
+    const deep=clamp((sy-gy)/.7,0,1),lean=Math.max(deep,k>.8?(k-.8)/.2:0)*1.2;pl.g.rotation.x=lerp(pl.g.rotation.x,lean,Math.min(1,dt*5));
+    const pw=J.walk;J.walk+=dt*9;if(Math.floor(pw/Math.PI)!==Math.floor(J.walk/Math.PI)&&gy<LAND-.05){sfx('wade');splash3(P.x,P.z,4,false,.5,Math.max(gy,sy+.6)+.05);ripple(P.x,P.z);}
+    if(k>=1){W.jump=null;pl.g.rotation.x=1.2;sfx('swim');ripple(P.x,P.z,true);splash3(P.x,P.z,6,false,.6);}
     return;}
   // 뭍으로 밀려 올라왔으면 (순간이동 등) 수영 끝
   if(!seaWater(P.x,P.z,-.12)&&!W.dive){const sh=swimShore();endSwim(sh||{x:P.x,z:P.z});return;}
@@ -138,7 +145,10 @@ function updSwim(dt,mi){
 // 팔다리 자세 (걷기 자세를 덮어써요)
 function swimPose(pl,dt){
   const W=IS.swim;if(!W)return;const s=W.stroke,D=W.dive;
-  if(W.jump){pl.armL.rotation.x=pl.armR.rotation.x=-2.9;pl.legL.rotation.x=pl.legR.rotation.x=.2;return;}
+  if(W.jump){const w=W.jump.walk,lean=pl.g.rotation.x;// 걸어 들어가는 자세: 팔다리를 번갈아 흔들고, 깊어질수록 헤엄 자세로
+    if(lean<.7){pl.legL.rotation.x=Math.sin(w)*.6;pl.legR.rotation.x=-Math.sin(w)*.6;pl.armL.rotation.x=-Math.sin(w)*.5-lean*.8;pl.armR.rotation.x=Math.sin(w)*.5-lean*.8;pl.armL.rotation.z=pl.armR.rotation.z=0;}
+    else{pl.armL.rotation.x=-2.2+Math.sin(w)*.6;pl.armR.rotation.x=-2.2-Math.sin(w)*.6;pl.legL.rotation.x=Math.sin(w*1.5)*.4;pl.legR.rotation.x=-Math.sin(w*1.5)*.4;}
+    return;}
   if(D){// 잠수: 두 팔을 앞으로 모으고 개구리차기
     pl.armL.rotation.x=pl.armR.rotation.x=-2.8+Math.sin(s)*.5;pl.armL.rotation.z=-.3-Math.max(0,Math.sin(s))*.6;pl.armR.rotation.z=.3+Math.max(0,Math.sin(s))*.6;
     pl.legL.rotation.x=pl.legR.rotation.x=.5+Math.sin(s)*.45;}
@@ -179,7 +189,7 @@ function autoSwim(){
   const P=IS.pl.g.position;if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z))return;
   if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
   if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);swimGear(true);
-  sfx('jumpin');splash3(P.x,P.z,10,false,.8);ripple(P.x,P.z,true);
+  sfx('swim');splash3(P.x,P.z,5,false,.6);ripple(P.x,P.z,true);
   if(!S.swamOnce){S.swamOnce=1;setTimeout(()=>toast('헤엄치기 시작! 보글보글 거품이 올라오는 곳 위에서 🤿 잠수 버튼(Q · E)을 누르면 해산물을 잡을 수 있어요. 뭍 가까이에서 🏖 버튼으로 올라와요.'),500);}}
 function updSea(dt){
   if(!CUR)return;autoSwim();swimUI(dt,false);
@@ -225,7 +235,7 @@ function seaCatchCheck(){
 
 /* ---------- 도감 ---------- */
 {const _d=renderDex;renderDex=function(){_d();const wrap=$('#dexWrap');if(!wrap)return;const dx=S.seadex||{};
-  const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<span class="hint">해산물 · 바닷가에서 🏊 버튼(Q)으로 뛰어들어 헤엄치다가, 거품이 보글보글 올라오는 곳에서 잠수해서 잡아요. 아쿠아리움에 기증하면 해산물관에 전시돼요</span>';
+  const sec=document.createElement('div');sec.className='sec';sec.innerHTML='<span class="hint">해산물 · 바닷가에서 🏊 버튼(Q)으로 바다에 들어가 헤엄치다가, 거품이 보글보글 올라오는 곳에서 잠수해서 잡아요. 아쿠아리움에 기증하면 해산물관에 전시돼요</span>';
   const grid=document.createElement('div');grid.className='dex';
   for(const s of SEA){const n=dx[s.id];const d=document.createElement('div');d.className='dcard bug';const cvs=document.createElement('canvas');d.appendChild(cvs);
     const where=s.isl?{ice:'눈꽃 섬',tropical:'야자 섬',bloom:'꽃잎 섬',volcano:'불꽃 섬'}[s.isl[0]]+(s.isl[1]?' 등':'')+' 바다':'';
@@ -356,12 +366,12 @@ function swimBtnAct(){
   if(IS.swim){swimAct();return;}
   if(IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
   const o=IS._swimAvail;if(o){if(IS.charge){IS.charge=null;$('#charge').hidden=true;}startSwim(o);}
-  else toast('바닷가(모래사장 · 부두 끝)에서 뛰어들 수 있어요');}
+  else toast('바닷가(모래사장 · 부두 끝)에서 바다에 들어갈 수 있어요');}
 function swimUI(dt,inside){const b=$('#swimBtn');if(!b)return;
   let txt=null;
   if(!inside&&view==='island'&&!B&&F.mode==='idle'){
     if(IS.swim){if(!IS.swim.jump)txt=IS.swim.dive?null:swimShore()?'🏖 뭍으로 올라가기':'🤿 잠수하기';}
-    else if(!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 뛰어들기';}}
+    else if(!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 들어가기';}}
   if(!txt){if(!b.hidden)b.hidden=true;return;}
   const h=`${txt}<span class="kbd">Q</span>`;if(b.innerHTML!==h)b.innerHTML=h;if(b.hidden)b.hidden=false;}
 {const b=document.createElement('button');b.id='swimBtn';b.hidden=true;b.className='swimbtn';b.onclick=e=>{e.stopPropagation();swimBtnAct();};b.addEventListener('pointerdown',e=>e.stopPropagation());

@@ -88,7 +88,7 @@ function xmTreeOrnaments(){
   const balls=[0xd82a2a,0xf2c43a,0x2a7ad8,0xe8e8f0,0xc83a8a].map(c=>lam(c,{emissive:new THREE.Color(c).multiplyScalar(.18)}));
   const shiny=balls.map(m=>{m.shininess=90;return m;}),bulbs=xmBulbMats(),gB=new THREE.SphereGeometry(.15,10,8),gS=new THREE.SphereGeometry(.08,8,6),gCap=new THREE.CylinderGeometry(.045,.045,.06,6),cap=lam(0xd8c070);
   const rc=new THREE.Raycaster(),c=new THREE.Vector3(),box=new THREE.Box3(),dir=new THREE.Vector3(),from=new THREE.Vector3();let n=0;
-  for(const o of IS.objs){if(o.kind!=='tree'||!o.alive||!o.mesh)continue;const g=o.mesh;g.updateMatrixWorld(true);box.setFromObject(g);if(box.isEmpty())continue;
+  for(const o of IS.objs){if(o.kind!=='tree'||o.palm||!o.alive||!o.mesh)continue;/* 야자수엔 달지 않아요 */const g=o.mesh;g.updateMatrixWorld(true);box.setFromObject(g);if(box.isEmpty())continue;
     const h=box.max.y-box.min.y,r=mulberry(Math.round(o.x*31+o.z*17));const cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2;
     const meshes=[];g.traverse(k=>{if(k.isMesh)meshes.push(k);});const cnt=o.palm?6:11;
     for(let i=0;i<cnt*2&&g.userData.orn!==cnt;i++){

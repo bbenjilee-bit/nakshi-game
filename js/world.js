@@ -182,7 +182,7 @@ function buildWorld(id){
     const smoke=wadd(new THREE.Group());for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1+i*.3,10,8),lam(0xbfb8b0,{transparent:true,opacity:.5}));s.position.set(Math.sin(i)*.6,i*1.4,Math.cos(i)*.6);smoke.add(s);}
     smoke.position.set(CUR.cone.x,LAND+CUR.cone.h+1,CUR.cone.z);IS.smoke=smoke;}else IS.smoke=null;
   // 꽃
-  const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),CUR.home?1000:420);const fc=[0xffffff,0xfff07a,0xffa8c8,0xff8a7a,0xc8a8ff];
+  const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),CUR.home?1000:420);const fc=[0xffb8d2,0xffa8c8,0xf7c4d8,0xff9ec0,0xfcd0e0];// 땅에 떨어진 꽃잎은 모두 분홍빛
   const dm=new THREE.Object3D();let fi=0;
   const FN=CUR.home?1000:420;for(let k=0;k<8000&&fi<FN;k++){const x=(rnd()-.5)*CUR.R*2.2,z=(rnd()-.5)*CUR.R*2.2;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>CUR.R-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
     dm.position.set(x,LAND+.05,z);dm.scale.set(1,.6,1);dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}

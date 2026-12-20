@@ -31,7 +31,7 @@ const RIVER2=[[-80,11],[-62,13],[-48,12],[-36,13],[-26,15.5],[-16,13.5],[-6,15],
 const ISLANDS={
   home:{id:'home',name:'우리 섬',seed:20261121,R:52,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6},pond:{x:-4,z:-22,r:4.6},home:true,
     trees:100,mix:{hard:.5,cedar:.22,blossom:.28},palms:22,rocks:36,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:9,
-    zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):(riverD(x,z)<5||pondD(x,z)<7.5||islandR(x,z)<CUR.R-3&&!(Math.abs(x)<12&&z>CUR.pier0-6))?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
+    zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):freshAt(x,z)?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
   tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
     trees:12,mix:{hard:1,cedar:0,blossom:0},palms:34,rocks:6,ore:.2,fruitTypes:['orange','peach'],animals:['turtle','rabbit'],animalN:4,zone:(x,z,boat)=>boat?'deep':'tropical'},
   ice:{id:'ice',name:'눈꽃 섬',seed:9191,R:26,wob:3,river:[],pond:{x:-6,z:-5,r:4},fixedSeason:'wi',palette:{sand:0xe6edf2,grass:[0xf4f8fa,0xe4ecf2],path:0xd0d8e0,bank:0xb8c4cc,rock:0x8a96a0},
@@ -75,6 +75,10 @@ function fenceHit(x,z){if(typeof userFenceHit==='function'&&userFenceHit(x,z))re
 const walkable=(x,z)=>onPier(x,z)||onBridge(x,z)||onBoat(x,z)||hgt(x,z)>-.18&&!fenceHit(x,z)&&!bridgeSide(x,z);
 const isWater=(x,z)=>!onPier(x,z)&&!onBridge(x,z)&&!onBoat(x,z)&&hgt(x,z)<-.22;
 const zoneAt=(x,z,boat)=>CUR.zone(x,z,boat);
+// 민물(강 · 연못 · 섬 안쪽 물)인지: 바다와 확실히 나눠서 물고기를 골라요
+function freshAt(x,z){if(CUR.pond&&pondD(x,z)<CUR.pond.r+.8)return true;if(CUR.river.length&&riverD(x,z)<3.4&&islandR(x,z)<CUR.R-.8)return true;
+  return !!CUR.home&&islandR(x,z)<CUR.R-3&&!(Math.abs(x)<12&&z>CUR.pier0-6);}
+const isFreshF=f=>f.fresh!=null?f.fresh:(f.loc==='river'||f.loc==='bloom');
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
 /* ================= 둥근 지평선 셰이더 ================= */

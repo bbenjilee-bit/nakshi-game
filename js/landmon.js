@@ -142,12 +142,14 @@ function lmBattlePose(dt){
 function lmWin(){
   const m=B.m;sfx('win');const rg=Math.round(m.gold*B.ms.reward),rx=Math.round(m.xp*B.ms.reward);S.gold+=rg;const lv=gainXp(rx);
   S.ldex=S.ldex||{};S.ldex[m.id]=(S.ldex[m.id]||0)+1;const first=S.ldex[m.id]===1;save();
-  const got=Object.keys(S.ldex).length;
+  const got=Object.keys(S.ldex).length,lmN=+museum().lmon[m.id]||0,lmFull=lmN>=MU_MON_MAX;
   openModal(`<h2>${josa(m.name,'을','를')} 물리쳤다!</h2><p class="hint">${m.desc}</p>
     <div class="facts"><div><span>보상</span><b>+${fmt(rg)} G</b></div><div><span>경험치</span><b>+${rx}</b></div><div><span>전리품</span><b style="font-size:14px">${m.trophy}</b></div></div>
     ${first?`<span class="new">새로운 섬 괴물을 물리쳤어요! (섬 괴물 ${got}/${LAND_MON.length})</span>`:''}${lv?`<span class="new">레벨 업! Lv.${S.level} · 체력과 공격력이 올랐다.</span>`:''}
-    <div class="btns"><button class="btn primary" id="mOk">계속 탐험하기</button></div>`,'win');
+    ${lmFull?`<span class="new">섬 괴물관 우리에 이미 ${MU_MON_MAX}마리가 있어요.</span>`:`<span class="new">기절한 괴물을 붙잡았다! 아쿠아리움 섬 괴물관 우리에 넣을 수 있어요.</span>`}
+    <div class="btns">${lmFull?'':`<button class="btn primary" id="mAq">🐗 아쿠아리움에 넣기 (${lmN+1}/${MU_MON_MAX})</button>`}<button class="btn${lmFull?' primary':''}" id="mOk">계속 탐험하기</button></div>`,'win');
   $('#mOk').onclick=()=>{closeModal();endBattle();};B.turn='end';
+  const aq=$('#mAq');if(aq)aq.onclick=()=>{museum().lmon[m.id]=lmN+1;S.gold+=100;save();sfx('win');toast(`${josa(m.name,'이','가')} 아쿠아리움 섬 괴물관으로 옮겨졌어요! (${lmN+1}/${MU_MON_MAX}) +100 G`);closeModal();endBattle();};
 }
 function lmLose(){
   const m=B.m;sfx('lose');S.hp=maxHp();save();

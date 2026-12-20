@@ -63,7 +63,7 @@ function bindIslandInput(){
     if(k==='KeyZ'&&!e.repeat&&F.mode==='idle'){setSit(!IS.sit);return;}
     if(k==='KeyB'&&!e.repeat&&!IS.talking&&F.mode==='idle'){e.preventDefault();toggleBag();return;}
     if(bagOpen){if(k==='Escape')toggleBag(false);return;}
-    if(/^Digit[1-7]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
+    if(/^Digit[1-8]$/.test(k)&&!e.repeat&&F.mode==='idle'){equip(TOOLKEYS[+k.slice(5)-1][0]);return;}
     if(IS.talking){if(k==='Escape')closeTalk();return;}
     IS.keys.add(k);
     if(k==='KeyE'||k==='Space'||k==='KeyF'){IS.hold=true;if(!e.repeat)pressAction();}
@@ -89,7 +89,7 @@ function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','pen','vehicle','xmastree','tbench'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','pen','vehicle','xmastree','tbench','igloodoor'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
@@ -116,9 +116,9 @@ function eInfo(o){
     case'hallexit':return{t:'밖으로 나가기',ok:true};
     case'hoteldoor':return{t:'호텔에 들어가기',ok:true};
     case'aquadoor':return{t:'아쿠아리움에 들어가기',ok:true};
-    case'muexit':return{t:IS.muRoom>=0?'로비로 나가기':'밖으로 나가기',ok:true};
+    case'muexit':{const p=IS.muRoom>=0?muPrevOf(IS.muRoom):-2;return{t:p===-2?'밖으로 나가기':p<0?'◀ 로비로 돌아가기':`◀ ${MU_HALLS[p].n}으로 돌아가기`,ok:true};}
     case'mudesk':return{t:'관장님 · 생물 기증하기',ok:true};
-    case'muhall':return{t:`${MU_HALLS[o.to].n}으로 가기`,ok:true};
+    case'muhall':return{t:o.to<0?'출구 · 로비로 나가기':IS.muRoom===-1?`관람 시작 · ${MU_HALLS[o.to].n}`:`다음: ${MU_HALLS[o.to].n}으로 →`,ok:true};
     case'mutank':return{t:'옛 수조 보기',ok:true};
     case'exhibit':return{t:'전시 보기',ok:true};
     case'hotelexit':return{t:o.room?'로비로 나가기':'밖으로 나가기',ok:true};

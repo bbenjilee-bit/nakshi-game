@@ -14,9 +14,13 @@ function rollCatch(zone){
   const L=LOCS[zone];
   const bfx=bobberFx();
   // 괴물은 어디서나 대략 10번 중 3번 나와요 (찌에 따라 조금 달라져요)
-  if(Math.random()<.3*bfx.mon){const pool=MONSTERS.filter(m=>m.loc===zone||(MONZONE[zone]||[]).includes(m.id));const tw=pool.reduce((a,m)=>a+m.w,0);let r=Math.random()*tw;
+  // 민물인지 바다인지: 강 · 연못엔 민물고기만, 바다 · 부두엔 바닷물고기만 나와요
+  const fresh=zone==='river'||!['sea','dock','deep'].includes(zone)&&!!F.to&&freshAt(F.to.x,F.to.z);
+  let mpool=MONSTERS.filter(m=>(m.loc===zone||(MONZONE[zone]||[]).includes(m.id))&&isRiverMon(m)===fresh);
+  if(Math.random()<.3*bfx.mon&&mpool.length){const pool=mpool;const tw=pool.reduce((a,m)=>a+m.w,0);let r=Math.random()*tw;
     const rs=(1+S.rod*.03)*(zone==='ice'?.8:1);for(const m of pool){r-=m.w;if(r<=0)return{monster:true,m,str:m.reel*rs};}return{monster:true,m:pool[0],str:pool[0].reel*rs};}
-  let pool=FISH.filter(f=>f.loc===zone&&fishOk(f));if(!pool.length)pool=FISH.filter(f=>f.loc===zone);const luck=RODS[S.rod].luck+bfx.luck+(S.goldRod?.15:0);
+  let pool=FISH.filter(f=>f.loc===zone&&isFreshF(f)===fresh&&fishOk(f));if(!pool.length)pool=FISH.filter(f=>f.loc===zone&&isFreshF(f)===fresh);
+  if(pool.length<3){const base=fresh?'river':'sea';pool=pool.concat(FISH.filter(f=>f.loc===base&&fishOk(f)));}const luck=RODS[S.rod].luck+bfx.luck+(S.goldRod?.15:0);
   const ws=pool.map(f=>RAR[f.rar].w*(f.rar==='common'?1:1+luck*5));let r=Math.random()*ws.reduce((a,b)=>a+b,0),sp=pool[0];
   for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0){sp=pool[i];break;}}
   const u=bfx.big?Math.pow(Math.random(),.75):Math.pow(Math.random(),1.5);const cm=Math.round(lerp(sp.min,sp.max,u)*10)/10;

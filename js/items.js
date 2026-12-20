@@ -66,10 +66,11 @@ function renderPocketActs(){
   if(t==='fruit')acts.push(['eat','먹기 (체력 +20 · 힘 충전)']);
   if(t==='fish'||t==='bug'||t==='sea')acts.push(['release','풀어주기']);
   if(t==='fish')acts.push(['tank','수조에 넣기']);
+  if(t==='tree'&&IS.mode!=='interior')acts.push(['plant','앞에 심기']);
   if(IS.mode==='interior'&&!IS.inShop&&(t==='furn'||t==='fish'||t==='bug'||t==='fruit'))acts.push(['place','방에 배치하기']);
   if(IS.follower&&t==='fruit'||IS.follower&&s.k==='fiber')acts.push(['feed',`${IS.follower.def.name}에게 먹이 주기`]);
   acts.push(['drop','바닥에 내려놓기']);
-  box.innerHTML=`<b>${itemName(s)}${s.n>1?' ×'+s.n:''}</b>`+acts.map(([a,l])=>`<button class="btn ${a==='eat'||a==='place'?'primary':''}" data-a="${a}">${l}</button>`).join('');
+  box.innerHTML=`<b>${itemName(s)}${s.n>1?' ×'+s.n:''}</b>`+acts.map(([a,l])=>`<button class="btn ${a==='eat'||a==='place'||a==='plant'?'primary':''}" data-a="${a}">${l}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>pocketAct(b.dataset.a));
 }
 function pocketAct(a){
@@ -80,6 +81,7 @@ function pocketAct(a){
   else if(a==='tank'){if(S.tank.length>=TANKS[S.tankLv].cap){toast('수조가 가득 찼어요. 상점에서 넓힐 수 있어요.');return;}const it=slotTake(i,1);S.tank.push({id:S.uid++,sp:it.d.sp,cm:it.d.cm,value:it.d.value});toast(`${josa(FISHBY[it.d.sp].name,'을','를')} 수조에 넣었다`);}
   else if(a==='place'){if(!placeFromPocket(i))return;}
   else if(a==='feed'){feedFollower(i);}
+  else if(a==='plant'){if(!plantSapling(i))return;}
   else if(a==='drop'){const it=slotTake(i,s.n);const fx=Math.sin(IS.pl.g.rotation.y),fz=Math.cos(IS.pl.g.rotation.y);
     if(IS.mode==='interior'){invAdd(it.k,it.n,it.d);toast('집 안에서는 “방에 배치하기”를 써요');return;}
     for(let k=0;k<Math.min(it.n,6);k++)spawnDrop(it.k,P.x+fx*1.1+rand(-.3,.3),P.z+fz*1.1+rand(-.3,.3),it.d,it.n>6&&k===0?it.n-5:1);playAnim('pick');}

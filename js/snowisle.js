@@ -51,7 +51,8 @@ function addIceIsland(){
     const warm=new THREE.Mesh(new THREE.CircleGeometry(.4,16,0,Math.PI),curveMat(new THREE.MeshBasicMaterial({color:0xffb860,transparent:true,opacity:.7})));warm.position.set(0,.01,2.565);g.add(warm);
     const sg=makeSign('이글루',1,.3,'#ffffff','#4a7a9a');sg.position.set(0,2.35,1.2);g.add(sg);
     IS.objs.push({kind:'icedeco',x:p.x,z:p.z,y:LAND,col:2.1,alive:true,mesh:g});
-    const tz=p.z+Math.cos(g.rotation.y)*2,tx=p.x+Math.sin(g.rotation.y)*2;IS.objs.push({kind:'icedeco',x:tx,z:tz,y:LAND,col:.8,alive:true});}}
+    const tz=p.z+Math.cos(g.rotation.y)*2,tx=p.x+Math.sin(g.rotation.y)*2;IS.objs.push({kind:'icedeco',x:tx,z:tz,y:LAND,col:.8,alive:true});
+    const ry=g.rotation.y;IS.iglooDoor={x:p.x+Math.sin(ry)*3.15,z:p.z+Math.cos(ry)*3.15,ry};IS.objs.push({kind:'igloodoor',x:IS.iglooDoor.x,z:IS.iglooDoor.z,y:LAND,alive:true});}}
   // 4) 부두 앞 눈꽃 아치
   {const z=CUR.pier0-1.2,ice=iceMat();for(const sd of[-1,1]){const pl=wadd(new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,3,6),ice));pl.position.set(sd*2.3,LAND+1.5,z);pl.castShadow=true;
       const top=wadd(makeSnowflake(.42,ice));top.position.set(sd*2.3,LAND+3.35,z);IS.iceAnim.push({fl:top,ph:sd});IS.objs.push({kind:'icedeco',x:sd*2.3,z,y:LAND,col:.35,alive:true});}
@@ -69,3 +70,72 @@ function updIceIsland(dt){if(!IS.iceAnim||!CUR||CUR.id!=='ice'||IS.mode==='inter
     if(a.glow)a.glow.emissiveIntensity=(night?1.3:.55)*(.8+.2*Math.sin(t*2+a.ph));}}
 {const _bw=buildWorld;buildWorld=function(id){IS.iceAnim=null;const r=_bw.apply(this,arguments);if(CUR&&CUR.id==='ice')addIceIsland();return r;};}
 {const _uw=updWild;updWild=function(dt){_uw(dt);updIceIsland(dt);};}
+
+/* ---------- 이글루 안: 모닥불 · 털 깔개 · 얼음 탁자 · 코코아 ---------- */
+REACH.igloodoor=2.2;REACH.iglooexit=1.6;REACH.igloococoa=2;REACH.igloobed=2;
+function buildIglooInterior(){
+  if(IS.isc)IS.isc.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0x1a2430);const cam=new THREE.PerspectiveCamera(40,16/9,.1,200);
+  sc.add(new THREE.HemisphereLight(0xdfefff,0x6a5a4a,.5));const dl=new THREE.DirectionalLight(0xcfe6ff,.3);dl.position.set(3,12,8);sc.add(dl);
+  const fire=new THREE.PointLight(0xffa050,1.3,14,1.6);fire.position.set(0,1.1,-.6);sc.add(fire);
+  const N=6,half=N*TILE/2,R=half+.1,L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+  const add=(geo,m,x,y,z)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);sc.add(k);return k;};
+  // 바닥: 다져진 눈 + 둥근 털 깔개
+  const fl=add(new THREE.CircleGeometry(R+.4,40),L(0xe8f0f6),0,0,0);fl.rotation.x=-Math.PI/2;
+  const rug=add(new THREE.CircleGeometry(1.7,32),L(0xb89a74),0,.02,-.2);rug.rotation.x=-Math.PI/2;
+  const rug2=add(new THREE.RingGeometry(1.5,1.7,32),L(0x8a6a4a),0,.025,-.2);rug2.rotation.x=-Math.PI/2;
+  // 둥근 얼음 벽돌 벽 (앞쪽은 터서 카메라가 안을 봐요)
+  const blk=[L(0xf4f9fc),L(0xe2edf4),L(0xd6e6f0)];
+  for(let row=0;row<4;row++){const rr=R-row*.28,n=22-row*2;for(let i=0;i<n;i++){const a=(i+(row%2)*.5)/n*Math.PI*2;if(Math.cos(a)>.55)continue;// 앞쪽 비우기
+      const b=add(new THREE.BoxGeometry(2*Math.PI*rr/n-.06,.56,.5),blk[(i+row)%3],Math.sin(a)*rr,.28+row*.58,Math.cos(a)*rr);b.rotation.y=a;}}
+  // 뒤쪽 위: 반쯤 덮인 돔 지붕
+  const dome=add(new THREE.SphereGeometry(R-.6,28,12,Math.PI*.7,Math.PI*1.6,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0xeaf3f8,side:THREE.DoubleSide}),0,2.3,0);dome.scale.y=.55;
+  // 얼음 창 (빛이 들어와요)
+  const win=add(new THREE.CircleGeometry(.45,20),L(0x9fdcf2,{emissive:0x406070}),0,1.6,-R+.32);IS.iwin=win;
+  // 모닥불
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add(new THREE.DodecahedronGeometry(.16,0),L(0x6a6a70),Math.cos(a)*.5,.1,-.6+Math.sin(a)*.5);}
+  for(let i=0;i<3;i++){const lg=add(new THREE.CylinderGeometry(.07,.07,.7,6),L(0x6a4428),0,.15,-.6);lg.rotation.set(Math.PI/2,i*1.05,0);lg.rotation.order='YXZ';lg.rotation.set(Math.PI/2-.3,i*2.1,0);}
+  const flames=[];for(let i=0;i<4;i++){const fm=add(new THREE.ConeGeometry(.16-i*.025,.55-i*.08,7),new THREE.MeshBasicMaterial({color:[0xff7a1a,0xffa02a,0xffd04a,0xfff0a0][i],transparent:true,opacity:.9}),(i%2-.5)*.08,.4,-.6+(i>1?.05:-.05));flames.push(fm);}
+  // 얼음 탁자 + 코코아
+  const ice=new THREE.MeshPhongMaterial({color:0xbfe6f6,emissive:0x1a3a4a,transparent:true,opacity:.85,shininess:140});
+  add(new THREE.CylinderGeometry(.5,.55,.6,12),ice,1.9,.3,-1.4);add(new THREE.CylinderGeometry(.75,.75,.1,16),ice,1.9,.65,-1.4);
+  add(new THREE.CylinderGeometry(.09,.08,.18,10),L(0xd85a4a),1.75,.79,-1.35);add(new THREE.CylinderGeometry(.075,.075,.02,10),L(0x6a3a1a),1.75,.88,-1.35);
+  add(new THREE.CylinderGeometry(.09,.08,.18,10),L(0x4a8ad8),2.05,.79,-1.5);
+  // 잠자리: 털 침낭 + 베개
+  const bag=add(new THREE.CylinderGeometry(.38,.38,1.8,12),L(0x6a8aa8),-2,.3,-1.1);bag.rotation.set(Math.PI/2,0,.4);bag.scale.z=.6;
+  add(new THREE.SphereGeometry(.3,12,8),L(0xf4f0e8),-2.3,.3,-1.9).scale.set(1,.5,.8);
+  // 낚시 도구 걸이 · 랜턴 · 쌓인 물고기
+  add(new THREE.BoxGeometry(.08,1.6,.08),L(0x7a5a3a),2.6,.8,.6);const rod=add(new THREE.CylinderGeometry(.02,.03,1.6,5),L(0x3a2a1a),2.5,1.1,.6);rod.rotation.z=.25;
+  const lan=add(new THREE.CylinderGeometry(.12,.14,.3,8),L(0xffd890,{emissive:0xffb040}),-2.6,.2,.6);
+  for(let i=0;i<3;i++){const fsh=add(new THREE.SphereGeometry(.14,8,6),L(0x9ab0c8),1.2+i*.22,.1,.9);fsh.scale.set(2,.5,.8);}
+  // 펭귄 인형
+  {const pg=new THREE.Group();pg.position.set(-1.4,0,.9);pg.rotation.y=.6;sc.add(pg);const b=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),L(0x22262e));b.scale.y=1.3;b.position.y=.36;pg.add(b);
+    const bl=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),L(0xf4f4f0));bl.scale.set(.9,1.2,.6);bl.position.set(0,.33,.12);pg.add(bl);
+    const h=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),L(0x22262e));h.position.y=.78;pg.add(h);const bk=new THREE.Mesh(new THREE.ConeGeometry(.05,.14,6),L(0xf0a030));bk.rotation.x=Math.PI/2;bk.position.set(0,.76,.2);pg.add(bk);
+    for(const sd of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),L(0xffffff));e.position.set(sd*.07,.83,.17);pg.add(e);}}
+  const sg=makeSign('❄ 따뜻한 이글루 ❄',2.4,.42,'#ffffff','#4a7a9a');sg.position.set(0,2.9,-R+.5);sc.add(sg);
+  add(new THREE.BoxGeometry(1.2,.03,.7),L(0x8a6a4a),0,.03,half-.4);
+  Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[],isolids:[{x:0,z:-.6,hw:.6,hd:.6},{x:1.9,z:-1.4,hw:.8,hd:.8},{x:-2,z:-1.2,hw:.6,hd:1}]});sizeIsland();
+  IS.iglooFx={fire,flames};
+  IS.iobjs.push({kind:'iglooexit',x:0,z:half-.4,alive:true},{kind:'igloococoa',x:1.9,z:-.4,alive:true},{kind:'igloobed',x:-1.6,z:-.3,alive:true});
+}
+function enterIgloo(){
+  fade(()=>{IS.inShop=true;IS.inIgloo=true;buildIglooInterior();IS.mode='interior';CURVE_U.value=0;
+    IS.sc.remove(IS.pl.g);IS.isc.add(IS.pl.g);IS.pl.g.position.set(0,0,IS.ihalf-1);IS.pl.g.rotation.y=Math.PI;$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
+    sfx('door');toast('이글루 안은 생각보다 포근해요. 모닥불 앞에서 몸을 녹여요.');},450);
+}
+function exitIgloo(){const d=IS.iglooDoor;
+  fade(()=>{IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';IS.inShop=false;IS.inIgloo=false;IS.iglooFx=null;CURVE_U.value=CURVE;
+    if(d){IS.pl.g.position.set(d.x+Math.sin(d.ry)*.5,LAND,d.z+Math.cos(d.ry)*.5);IS.pl.g.rotation.y=d.ry;}$('#labels').style.visibility='';},450);
+}
+{const _ei=eInfo;eInfo=function(o){if(o)switch(o.kind){
+    case'igloodoor':return{t:'이글루에 들어가기',ok:true};case'iglooexit':return{t:'밖으로 나가기',ok:true};
+    case'igloococoa':return{t:'따뜻한 코코아 마시기',ok:true};case'igloobed':return{t:'침낭에서 잠깐 쉬기',ok:true};}
+  return _ei(o);};}
+{const _it=interact;interact=function(){const o=IS.cur;if(o&&canAct())switch(o.kind){
+    case'igloodoor':faceTo(o);enterIgloo();return;case'iglooexit':exitIgloo();return;
+    case'igloococoa':{playAnim('eat');sfx('heal');S.hp=maxHp();S.power=Math.min(9,(S.power||0)+1);save();updHud();pop('후루룩~ 몸이 따뜻해졌다!','#fff',IS.pl.g.position.x,2.4,IS.pl.g.position.z);toast(`체력이 가득 찼어요! 힘 ${S.power}`);return;}
+    case'igloobed':{playAnim('sleep');S.hp=maxHp();save();updHud();toast('침낭 속에서 꾸벅꾸벅… 기운이 났어요.');return;}}
+  return _it.apply(this,arguments);};}
+{const _ug=updGates;updGates=function(dt){_ug.apply(this,arguments);const fx=IS.iglooFx;if(!fx||!IS.inIgloo)return;const t=IS.t||0;
+  fx.fire.intensity=1.15+.25*Math.sin(t*13)+.15*Math.sin(t*7.3);fx.flames.forEach((f,i)=>{f.scale.set(1+.15*Math.sin(t*11+i),1+.25*Math.sin(t*9+i*2),1);});};}

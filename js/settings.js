@@ -11,7 +11,7 @@ function goHomeNow(){
   const wasRide=!!IS.ride;
   fade(()=>{
     if(IS.mode==='interior'){if(IS.isc)IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';CURVE_U.value=CURVE;
-      Object.assign(IS,{inShop:false,inHall:false,inHotel:false,inMuseum:false,inRes:null,hotelSi:-1,muRoom:-1});
+      Object.assign(IS,{inShop:false,inHall:false,inHotel:false,inMuseum:false,inRes:null,inIgloo:false,hotelSi:-1,muRoom:-1});
       $('#interiorBar').hidden=true;$('#labels').style.visibility='';}
     IS.sailing=false;IS.boatSpd=0;IS.ride=null;IS.fainted=false;if(IS.sit)setSit(false);
     if(!CUR.home||IS.needRebuild){IS.needRebuild=false;IS.arrivedBy=null;buildWorld('home');}

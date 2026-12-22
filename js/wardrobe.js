@@ -27,6 +27,8 @@ const OUTFITS={
   backpack:{slot:'acc',name:'모험 배낭',price:1500,col:0xb07a4a},
   cape:{slot:'acc',name:'영웅 망토',price:4000,col:0xb03040},
 };
+// 몸통 둘레(높이별): 줄무늬 · 단추 같은 장식이 몸에 꼭 붙게
+const bodyR=y=>{const T=[[-.02,.284],[.05,.283],[.14,.272],[.23,.255],[.31,.235],[.38,.2],[.43,.15]];for(let i=1;i<T.length;i++)if(y<=T[i][0]){const u=clamp((y-T[i-1][0])/(T[i][0]-T[i-1][0]),0,1);return lerp(T[i-1][1],T[i][1],u);}return .15;};
 function outfitParts(P,o){
   const out=[];const add=(geo,col,x,y,z,par,opt)=>{const m=new THREE.Mesh(geo,lam(col,opt));m.position.set(x,y,z);m.castShadow=true;par.add(m);out.push(m);return m;};
   const H=P.head,B=P.body;
@@ -34,32 +36,40 @@ function outfitParts(P,o){
   if(hat){const c=hat.col;
     switch(o.hat){
       case'straw':add(new THREE.CylinderGeometry(.78,.78,.04,24),c,0,.34,0,H);add(new THREE.CylinderGeometry(.36,.42,.3,18),c,0,.5,0,H);add(new THREE.CylinderGeometry(.43,.43,.08,18),hat.band,0,.4,0,H);break;
-      case'cap':add(new THREE.SphereGeometry(.56,18,10,0,Math.PI*2,0,Math.PI*.45),c,0,.1,0,H);{const br=add(new THREE.CylinderGeometry(.3,.3,.05,14),c,0,.15,.46,H);br.scale.z=1.4;}add(new THREE.SphereGeometry(.05,8,6),0xf6f2ea,0,.66,0,H);break;
+      case'cap':capParts((g,x,y,z)=>add(g,c,x,y,z,H));add(new THREE.SphereGeometry(.045,10,8),0xf6f2ea,0,.625,-.015,H);break;
       case'beanie':add(new THREE.SphereGeometry(.56,18,10,0,Math.PI*2,0,Math.PI*.5),c,0,.06,0,H);{const r=add(new THREE.TorusGeometry(.53,.07,8,24),c,0,.1,0,H);r.rotation.x=Math.PI/2;}add(new THREE.SphereGeometry(.13,10,8),hat.pom,0,.66,0,H);break;
-      case'flower':{const r=add(new THREE.TorusGeometry(.52,.035,6,28,Math.PI),c,0,.12,0,H);r.rotation.y=Math.PI/2;r.rotation.z=0;
-        [0xf29ac0,0xf6f2ea,0xf2c94a,0xb48ad8,0xf29ac0].forEach((fc,i)=>{const a=-.9+i*.45;add(new THREE.SphereGeometry(.09,8,6),fc,Math.sin(a)*.5,.12+Math.cos(a)*.5,.05,H);});break;}
+      case'flower':{add(new THREE.TorusGeometry(.555,.03,8,36,Math.PI),c,0,.02,.03,H);
+        [0xf29ac0,0xf6f2ea,0xf2c94a,0xb48ad8,0xf29ac0].forEach((fc,i)=>{const a=-.9+i*.45;add(new THREE.SphereGeometry(.09,8,6),fc,Math.sin(a)*.565,.02+Math.cos(a)*.565,.06,H);});break;}
       case'frog':add(new THREE.SphereGeometry(.57,18,10,0,Math.PI*2,0,Math.PI*.5),c,0,.06,0,H);
         for(const sx of[-1,1]){add(new THREE.SphereGeometry(.15,10,8),c,sx*.24,.58,.15,H);add(new THREE.SphereGeometry(.1,10,8),0xf6f2ea,sx*.24,.62,.25,H);add(new THREE.SphereGeometry(.05,8,6),0x1a1a1a,sx*.24,.63,.33,H);}break;
       case'captain':add(new THREE.CylinderGeometry(.5,.42,.26,20),c,0,.5,0,H);add(new THREE.CylinderGeometry(.43,.43,.1,20),hat.band,0,.4,0,H);{const v=add(new THREE.CylinderGeometry(.28,.28,.04,14,1,false,-Math.PI/2,Math.PI),0x1a1a22,0,.38,.3,H);v.scale.z=1.2;}add(new THREE.SphereGeometry(.06,8,6),0xf6c445,0,.45,.43,H);break;
       case'crown':{const opt={emissive:new THREE.Color(0x4a3a00)};add(new THREE.CylinderGeometry(.36,.33,.18,16,1,true),c,0,.5,0,H,Object.assign({side:THREE.DoubleSide},opt));
         for(let i=0;i<6;i++){const a=i/6*Math.PI*2;add(new THREE.ConeGeometry(.07,.18,5),c,Math.sin(a)*.34,.67,Math.cos(a)*.34,H,opt);add(new THREE.SphereGeometry(.035,6,5),[0xd04050,0x40a0d0][i%2],Math.sin(a)*.36,.5,Math.cos(a)*.36,H);}break;}
     }}
+  if(P.tuft)P.tuft.visible=!hat;
   P.mats[1].color.set(top?top.col:BASE_SHIRT);
   if(top){
-    if(top.stripe)for(const y of[.06,.2,.34]){const r=.33-(y+.03)/.5*.06+.012;add(new THREE.CylinderGeometry(r-.006,r+.006,.06,16),top.stripe,0,y,0,B);}
-    if(top.hood){const h=add(new THREE.SphereGeometry(.26,14,10),top.col,0,.5,-.26,B);h.scale.set(1.25,.7,.8);for(const sx of[-1,1])add(new THREE.CylinderGeometry(.015,.015,.22,5),0xf6f2ea,sx*.08,.35,.29,B);}
-    if(top.dots)for(let i=0;i<9;i++){const a=i*2.4,y=.05+(i%3)*.15,r=.33-(y+.03)/.5*.06;const d=add(new THREE.SphereGeometry(.045,8,6),top.dots,Math.sin(a)*r,y,Math.cos(a)*r,B);d.scale.set(1,1,.4);d.lookAt(Math.sin(a)*2,y,Math.cos(a)*2);}
-    if(top.strap){add(new THREE.BoxGeometry(.34,.28,.05),top.strap,0,.16,.29,B);for(const sx of[-1,1]){const s=add(new THREE.BoxGeometry(.07,.04,.62),top.strap,sx*.13,.46,0,B);s.rotation.x=0;}for(const sx of[-1,1])add(new THREE.SphereGeometry(.03,6,5),0xf6c445,sx*.13,.28,.32,B);}
+    if(top.stripe)for(const y of[.04,.15,.26]){add(new THREE.CylinderGeometry(bodyR(y+.026)+.006,bodyR(y-.026)+.006,.052,22,1,true),top.stripe,0,y,0,B);}
+    if(top.hood){const h=add(new THREE.SphereGeometry(.26,14,10),top.col,0,.41,-.17,B);h.scale.set(1.05,.6,.75);for(const sx of[-1,1]){const s=add(new THREE.CylinderGeometry(.011,.011,.15,6),0xf6f2ea,sx*.06,.32,.236,B);s.rotation.x=-.28;};}
+    if(top.dots)for(let i=0;i<9;i++){const a=i*2.4,y=.03+(i%3)*.11,r=bodyR(y);const d=add(new THREE.SphereGeometry(.045,8,6),top.dots,Math.sin(a)*r,y,Math.cos(a)*r,B);d.scale.set(1,1,.4);d.lookAt(Math.sin(a)*2,y,Math.cos(a)*2);}
+    if(top.strap){// 멜빵: 가슴판은 몸통을 따라 휘고, 끈은 어깨를 넘어가요
+      add(new THREE.CylinderGeometry(bodyR(.29)+.012,bodyR(.05)+.012,.24,12,1,true,-.55,1.1),top.strap,0,.17,0,B,{side:THREE.DoubleSide});add(new THREE.CylinderGeometry(bodyR(.09)+.01,.298,.1,24,1,true),top.strap,0,.04,0,B);
+      for(const sx of[-1,1]){const cv=new THREE.CatmullRomCurve3([[.12,.28,.225],[.125,.37,.18],[.125,.435,.05],[.12,.42,-.1],[.1,.3,-.225],[.08,.08,-.285]].map(q=>new THREE.Vector3(sx*q[0],q[1],q[2])));
+        add(new THREE.TubeGeometry(cv,20,.026,6),top.strap,0,0,0,B);add(new THREE.SphereGeometry(.026,10,8),0xf6c445,sx*.12,.27,.245,B);}}
+    if(top.stripe||top.hood||top.strap)for(const A of[P.armL,P.armR])if(A.userData.in)add(new THREE.CylinderGeometry(.088,.068,.2,14),top.col,0,-.205,0,A.userData.in);
   }
   P.mats[2].color.set(bot?bot.col:(top&&top.strap)||BASE_PANTS);
-  if(bot)for(const L of[P.legL,P.legR])add(new THREE.CylinderGeometry(.12,.125,bot.long?.3:.13,10),bot.col,0,bot.long?-.13:-.04,0,L);
+  if(bot)for(const L of[P.legL,P.legR])add(new THREE.CylinderGeometry(.128,bot.long?.112:.142,bot.long?.29:.2,14),bot.col,0,bot.long?-.125:-.05,0,L);
   if(acc){const c=acc.col;
     switch(o.acc){
       case'glasses':for(const sx of[-1,1]){add(new THREE.TorusGeometry(.1,.018,6,16),c,sx*.17,-.02,.5,H);}add(new THREE.BoxGeometry(.13,.02,.02),c,0,0,.51,H);break;
       case'sunglass':for(const sx of[-1,1]){const g=add(new THREE.CylinderGeometry(.11,.11,.03,14),c,sx*.17,-.01,.5,H);g.rotation.x=Math.PI/2;}add(new THREE.BoxGeometry(.5,.03,.03),c,0,.06,.49,H);break;
-      case'scarf':{const r=add(new THREE.TorusGeometry(.26,.08,8,20),c,0,.5,0,B);r.rotation.x=Math.PI/2;const t=add(new THREE.BoxGeometry(.14,.32,.05),c,.12,.32,.3,B);t.rotation.z=.15;break;}
-      case'backpack':add(new THREE.BoxGeometry(.44,.46,.22),c,0,.24,-.4,B);add(new THREE.BoxGeometry(.46,.16,.24),0x8a5a32,0,.44,-.4,B);add(new THREE.BoxGeometry(.28,.14,.06),0x8a5a32,0,.12,-.53,B);break;
-      case'cape':{const cp=add(new THREE.BoxGeometry(.62,.78,.03),c,0,.08,-.37,B);cp.rotation.x=.12;add(new THREE.TorusGeometry(.26,.04,6,16,Math.PI),0xf6c445,0,.48,0,B).rotation.x=-Math.PI/2;break;}
+      case'scarf':{const r=add(new THREE.TorusGeometry(.17,.07,10,24),c,0,.45,.01,B);r.rotation.x=Math.PI/2;const t=add(new THREE.BoxGeometry(.12,.27,.04),c,.1,.29,.245,B);t.rotation.set(-.2,.25,.1);const f=add(new THREE.BoxGeometry(.125,.035,.045),0xf6f2ea,.118,.19,.268,B);f.rotation.set(-.2,.25,.1);break;}
+      case'backpack':{const b=add(new THREE.SphereGeometry(.25,18,14),c,0,.2,-.33,B);b.scale.set(.9,1,.62);const f=add(new THREE.SphereGeometry(.255,18,8,0,Math.PI*2,0,Math.PI*.42),0x8a5a32,0,.215,-.335,B);f.scale.set(.93,1,.66);const p=add(new THREE.SphereGeometry(.13,14,10),0x8a5a32,0,.09,-.45,B);p.scale.set(1,.7,.5);
+        for(const sx of[-1,1]){const cv=new THREE.CatmullRomCurve3([[.13,.36,-.18],[.14,.43,-.03],[.15,.38,.14],[.165,.24,.215],[.2,.08,.18],[.24,.06,-.05],[.17,.06,-.24]].map(q=>new THREE.Vector3(sx*q[0],q[1],q[2])));add(new THREE.TubeGeometry(cv,24,.022,6),0x8a5a32,0,0,0,B);}break;}
+      case'cape':{// 망토: 어깨를 감싸고 아래로 퍼지며 주름져요
+        const g=new THREE.CylinderGeometry(.18,.42,.72,36,8,true,Math.PI-1.15,2.3),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),u=.5-y/.72,a=Math.atan2(x,-z),k=1+Math.cos(a*9)*.05*u;q.setX(i,x*k);q.setZ(i,z*k-.05*u);}g.computeVertexNormals();
+        add(g,c,0,.08,-.03,B,{side:THREE.DoubleSide});const n=add(new THREE.TorusGeometry(.165,.035,8,24),0xf6c445,0,.445,0,B);n.rotation.x=Math.PI/2;break;}
     }}
   return out;
 }

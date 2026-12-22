@@ -278,11 +278,11 @@ const MONSTERS=[
     moves:[{t:'hit',n:'갑옷 박치기',m:1,w:4},{t:'heal',n:'강바닥 진흙 속 휴식',amt:.15,w:2},{t:'multi',n:'꼬리 연타',hits:2,m:.6,w:3}],desc:'공룡 시대부터 살아온 강의 노인. 등에 뼈 갑옷이 줄지어 있다.'},
 ];
 const MONBY=Object.fromEntries(MONSTERS.map(m=>[m.id,m]));
-// 낚싯대 · 작살은 20단계. 5단계마다 재료(모양)가 바뀌고, 사이 단계는 +1~+4 강화예요.
-const ROD_BASE=['나무','대나무','철','용골'],HARP_BASE=['녹슨 작살','강철 작살','번개 작살','해신의 삼지창'];
-const MAX_TIER=20;
+// 낚싯대는 30단계, 작살은 20단계. 5단계마다 재료(모양)가 바뀌고, 사이 단계는 +1~+4 강화예요.
+const ROD_BASE=['나무','대나무','철','용골','산호','별빛'],HARP_BASE=['녹슨 작살','강철 작살','번개 작살','해신의 삼지창'];
+const MAX_TIER=20,MAX_ROD=30;// 낚싯대만 30단계까지
 const tierName=(base,t)=>base+(t%5?` +${t%5}`:'');
-const RODS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(ROD_BASE[Math.floor(t/5)]+' 낚싯대',t),price:t?Math.round(120*Math.pow(1.36,t)/10)*10:0,
+const RODS=Array.from({length:MAX_ROD},(_,t)=>({name:tierName(ROD_BASE[Math.floor(t/5)]+' 낚싯대',t),price:t?Math.round(120*Math.pow(1.36,Math.min(t,19))*Math.pow(1.15,Math.max(0,t-19))/10)*10:0,// 21단계부터는 값이 완만하게 올라요
   reel:+(1+t*.06).toFixed(2),tough:+(1+t*.05).toFixed(2),luck:+(t*.012).toFixed(3)}));
 // 물고기 판매가 배율: 낚싯대 강화 비용에 맞춰 넉넉하게
 const FISH_PAY=3;
@@ -338,7 +338,7 @@ const needXp=l=>30+l*l*20;
 const incomePerMin=()=>S.tank.reduce((a,f)=>a+f.value,0)*.025;
 S.boat=true;// 배는 처음부터 부두에 묶여 있어요
 if(!LOCS[S.loc]||(LOCS[S.loc].needBoat&&!S.boat))S.loc='dock';
-S.hp=clamp(S.hp,1,maxHp());S.house=Object.assign(structuredClone(DEF.house),S.house);S.bobbers=S.bobbers||['basic'];if(!S.gearV){S.rod=[0,5,10,15][S.rod]??S.rod;S.harpoon=[0,5,10,15][S.harpoon]??S.harpoon;S.gearV=2;}S.rod=clamp(S.rod,0,MAX_TIER-1);S.harpoon=clamp(S.harpoon,0,MAX_TIER-1);S.equip=S.equip||null;S.bobber=S.bobber||'basic';S.island='home';
+S.hp=clamp(S.hp,1,maxHp());S.house=Object.assign(structuredClone(DEF.house),S.house);S.bobbers=S.bobbers||['basic'];if(!S.gearV){S.rod=[0,5,10,15][S.rod]??S.rod;S.harpoon=[0,5,10,15][S.harpoon]??S.harpoon;S.gearV=2;}if(S.goldRod&&!S.rod30){S.rod=MAX_ROD-1;}S.rod30=1;S.rod=clamp(S.rod,0,MAX_ROD-1);S.harpoon=clamp(S.harpoon,0,MAX_TIER-1);S.equip=S.equip||null;S.bobber=S.bobber||'basic';S.island='home';
 const MONZONE={tropical:['spiny','volt','piranha'],volcano:['angler','megalodon','spiny'],ice:['megalodon','ghostjelly','seaserpent','abysseel'],bloom:['kingcrab','pierjelly','snaptooth','rivercat']};
 
 /* ================= 소리 ================= */

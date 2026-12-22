@@ -82,9 +82,9 @@ function renderShop(){
     d.appendChild(b);el.appendChild(d);
   };
   const T3=window.THREE&&IS.M;
-  const lvBar=(n)=>`<span class="lvbar" title="${n+1}/${MAX_TIER}단계"><i style="width:${(n+1)/MAX_TIER*100}%"></i></span> ${n+1}/${MAX_TIER}단계`;
+  const lvBar=(n,mx=MAX_TIER)=>`<span class="lvbar" title="${n+1}/${mx}단계"><i style="width:${(n+1)/mx*100}%"></i></span> ${n+1}/${mx}단계`;
   const r=RODS[S.rod],rn=RODS[S.rod+1];
-  card('낚싯대',S.tools.rod?`${r.name} · ${lvBar(S.rod)}`:'아직 낚싯대가 없어요. 작업대에서 나무 낚싯대를 먼저 만들어요',rn?`다음: ${rn.name}${Math.floor((S.rod+1)/5)>Math.floor(S.rod/5)?' · 새 재료로 모양이 바뀌어요!':''}`:'',
+  card('낚싯대',S.tools.rod?`${r.name} · ${lvBar(S.rod,MAX_ROD)}`:'아직 낚싯대가 없어요. 작업대에서 나무 낚싯대를 먼저 만들어요',rn?`다음: ${rn.name}${Math.floor((S.rod+1)/5)>Math.floor(S.rod/5)?' · 새 재료로 모양이 바뀌어요!':''}`:'',
     rn?`감기 ×${rn.reel} · 내구 ×${rn.tough} · 희귀어 +${Math.round(rn.luck*100)}%`:'최고의 낚싯대를 쓰고 있어요',S.tools.rod?rn?.price:null,()=>{S.rod++;toast(`${rn.name}로 강화했다!`);},S.tools.rod?'강화':'작업대에서 먼저 만들기',
     T3?thumb('rod'+S.rod,()=>buildRod(S.rod,IS.M),{rot:[-.9,.6,0]}):'');
   const h=HARPOONS[S.harpoon],hn=HARPOONS[S.harpoon+1];
@@ -176,7 +176,7 @@ function miniDraw(cvs,fn){const r=cvs.getBoundingClientRect();const d=Math.min(2
 
 /* ================= 잡은 물고기 모달 ================= */
 // 물고기 도감을 다 채우면 황금 낚싯대 (최고 단계 성능 + 희귀어 확률 보너스)
-function giveGoldRod(){if(S.goldRod)return;S.goldRod=true;S.tools.rod=1;S.rod=MAX_TIER-1;save();if(IS.pl){IS.pl.tools.rod.userData.tier=-1;refreshGear();}renderHotbar&&renderHotbar();sfx('win');
+function giveGoldRod(){if(S.goldRod)return;S.goldRod=true;S.tools.rod=1;S.rod=MAX_ROD-1;save();if(IS.pl){IS.pl.tools.rod.userData.tier=-1;refreshGear();}renderHotbar&&renderHotbar();sfx('win');
   openModal(`<h2>🏆 물고기 도감 완성!</h2><p>${FISH.length}종의 물고기를 모두 모았어요! 섬 사람들이 모은 선물로 <b>황금 낚싯대</b>를 받았어요.</p><div class="facts"><div><span>성능</span><b>최고 단계</b></div><div><span>희귀어</span><b>+15%</b></div><div><span>모양</span><b>번쩍번쩍 황금</b></div></div><div class="btns"><button class="btn primary" id="mClose">고마워요!</button></div>`,'win');$('#mClose').onclick=closeModal;}
 function showCatch(k){
   const sp=k.sp,r=RAR[sp.rar];

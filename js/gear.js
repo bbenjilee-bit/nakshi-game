@@ -18,7 +18,7 @@ const BOBBERS=[
   {id:'rainbow',name:'무지개 찌',c:'#ff6a8a',c2:'#6ac8ff',desc:'일곱 빛깔 줄무늬의 특별한 찌. 모든 게 조금씩 좋아져요. (입질 15% 빨라짐 · 챔질 +0.3초 · 희귀어 +5%)',need:{ore:5,shell:5,herb:3},fx:{wait:.85,win:.3,luck:.05}}
 ];
 const BOBBY=Object.fromEntries(BOBBERS.map(b=>[b.id,b]));
-const ROD_LOOK=['가느다란 나무 막대에 실을 감은 소박한 낚싯대','대나무 마디와 코르크 손잡이, 나무 릴','은빛 금속대에 가이드 고리와 스피닝 릴','남색 용골대에 금빛 장식과 빛나는 보석'];
+const ROD_LOOK=['가느다란 나무 막대에 실을 감은 소박한 낚싯대','대나무 마디와 코르크 손잡이, 나무 릴','은빛 금속대에 가이드 고리와 스피닝 릴','남색 용골대에 금빛 장식과 빛나는 보석','분홍 산호 가지와 진주가 박힌 릴','밤하늘색 대에 반짝이는 별과 초승달 릴'];
 function bobberFx(){const b=BOBBY[S.bobber]||BOBBERS[0],f=b.fx||{},n=isNight();
   return{wait:(f.wait||1)*(f.night&&n?.7:1),win:(f.win||0)+(f.night&&n?.3:0),luck:(f.luck||0)+(f.moon&&n?f.moon:0),big:!!f.big,mon:f.mon||1};}
 
@@ -46,6 +46,31 @@ function buildRod(level,M){
     const arm=new THREE.Mesh(new THREE.BoxGeometry(.13,.015,.015),dark);arm.position.set(.09,-.13,.25);g.add(arm);
     const kn=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),grip);kn.position.set(.15,-.13,.25);g.add(kn);
     tip.position.set(0,0,2.33);}
+  else if(tier===4){// 산호: 산호 가지가 감아 올라가고 진주가 박혀 있어요
+    const cor=lam(0xf2788a,{emissive:0x30080c}),cor2=lam(0xffb0a4),pearl=lam(0xfbf4f0,{emissive:0x2a2426}),sea=lam(0x2a9aa0);
+    cyl(.052,.06,.5,sea,.08,14);for(const z of[-.16,.32])ring(.06,.013,pearl,z);cyl(.015,.042,2.1,cor,1.38,10);
+    for(let i=0;i<9;i++){const z=.5+i*.19,a=i*2.4,l=.16-i*.009,b=new THREE.Group();b.position.z=z;b.rotation.z=a;g.add(b);
+      const t=new THREE.Mesh(new THREE.CylinderGeometry(.007,.013,l,6),cor2);t.position.set(0,l*.45+.015,l*.25);t.rotation.x=.55;b.add(t);
+      const e=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),cor2);e.position.set(0,l*.88+.015,l*.52);b.add(e);}
+    for(let i=0;i<5;i++){const r=.046-i*.006;ring(r,.006,pearl,.62+i*.38,-.055-r);}
+    const p1=new THREE.Mesh(new THREE.SphereGeometry(.065,16,12),pearl);p1.position.z=-.23;g.add(p1);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.13,16),cor);body.position.set(0,-.13,.25);g.add(body);
+    const spool=new THREE.Mesh(new THREE.CylinderGeometry(.066,.066,.06,16),pearl);spool.position.set(0,-.06,.25);g.add(spool);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.13,.016,.016),sea);arm.position.set(.1,-.13,.25);g.add(arm);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),pearl);kn.position.set(.17,-.13,.25);g.add(kn);
+    tip.position.set(0,0,2.43);}
+  else if(tier>=5){// 별빛: 밤하늘색 대에 빛나는 별 · 초승달 릴
+    const night=lam(0x3a2a78,{emissive:0x140a38}),silver=lam(0xaab6d0),star=lam(0xf6c83a,{emissive:0x5a3c00}),glow=lam(0x6a80e8,{emissive:0x18225a});
+    const sg=(r)=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=i%2?r*.46:r;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}const e=new THREE.ExtrudeGeometry(s,{depth:r*.3,bevelEnabled:true,bevelThickness:r*.12,bevelSize:r*.1,bevelSegments:1});e.center();return e;};
+    cyl(.052,.06,.5,silver,.08,14);for(const z of[-.15,.08,.31])ring(.06,.012,star,z);cyl(.024,.042,1,night,.83,12);cyl(.013,.024,1.1,glow,1.88,12);
+    for(let i=0;i<6;i++){const r=.05-i*.006;ring(r,.006,silver,.55+i*.32,-.06-r);}
+    const sG=sg(.05);for(let i=0;i<6;i++){const a=i*2.1,m=new THREE.Mesh(sG,star);m.position.set(Math.cos(a)*.05,Math.sin(a)*.05+.02,.72+i*.27);m.rotation.set(0,Math.PI/2,a);m.scale.setScalar(1-i*.07);g.add(m);}
+    const e1=new THREE.Mesh(new THREE.OctahedronGeometry(.075,0),glow);e1.position.z=-.25;g.add(e1);
+    const mo=new THREE.Mesh(new THREE.TorusGeometry(.085,.03,8,20,Math.PI*1.35),star);mo.position.set(.07,-.13,.25);mo.rotation.set(0,Math.PI/2,.6);g.add(mo);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.12,16),night);body.rotation.z=Math.PI/2;body.position.set(0,-.13,.25);g.add(body);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),glow);kn.position.set(.16,-.13,.25);g.add(kn);
+    const ts=new THREE.Mesh(sg(.075),star);ts.position.z=2.46;ts.rotation.y=Math.PI/2;g.add(ts);
+    tip.position.set(0,0,2.46);}
   else{const navy=lam(0x1d2a4a),gold=lam(0xf6c445,{emissive:0x2a1a00}),ivory=lam(0xf4ecd8),gem=lam(0x6ae8ff,{emissive:0x2ab8d8});
     cyl(.055,.06,.5,ivory,.08,12);for(const z of[-.15,.08,.31])ring(.06,.012,gold,z);cyl(.016,.04,2.1,navy,1.38,10);
     for(let i=0;i<6;i++){const z=.55+i*.32,r=.05-i*.006;ring(r,.007,gold,z,-.06-r);ring(.042-i*.004,.006,gold,z);}

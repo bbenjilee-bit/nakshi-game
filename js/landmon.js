@@ -36,7 +36,7 @@ function lmModel(m){
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);body.add(base);body.scale.setScalar(m.scale);
   const mats=[],tint=m.tint!=null?new THREE.Color(m.tint):null,glow=new THREE.Color(m.id==='lavabeetle'||m.id==='lizking'?0x5a1a08:m.isl.includes('ice')?0x0a2440:0x3a0a14);
   base.traverse(o=>{if(!o.isMesh||!o.material)return;o.material=o.material.clone();const mt=o.material;
-    if(tint&&mt.color&&mt.color.getHSL({}).l>.08)mt.color.lerp(tint,.6);if(mt.emissive)mt.emissive.copy(glow);mats.push(mt);o.castShadow=true;});
+    if(tint&&mt.color&&mt.color.getHSL({}).l>.08)mt.color.lerp(tint,tint.getHSL({}).l>.85?.92:.6);if(mt.emissive)mt.emissive.copy(glow);mats.push(mt);o.castShadow=true;});
   // 발밑에 불길한 기운 (보라빛 고리)
   const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.5,32),new THREE.MeshBasicMaterial({color:m.isl.includes('ice')?0x7ad0ff:0xb03aff,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.06;ring.scale.setScalar(m.scale*.42);g.add(ring);

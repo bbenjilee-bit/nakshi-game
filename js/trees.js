@@ -4,7 +4,7 @@
 // 뽑고 심은 나무는 섬마다 저장돼서, 다시 와도 그 자리에 있어요.
 ITEMS.sapling={n:'나무 묘목',c:'#5aa04a',type:'tree',stack:1,price:30};
 TOOLKEYS.push(['shovel','삽']);
-TOOL_THUMB.shovel=()=>thumb('shovel',()=>{const t=IS.pl.tools.shovel.clone();t.visible=true;return t;},{rot:[0,.5,.3]});
+TOOL_THUMB.shovel=()=>thumb('shovel',()=>{const t=IS.pl.tools.shovel.clone();t.visible=true;return t;},{rot:[0,.5,-.78],fat:1.5});
 
 // 섬마다 하나씩, 그 섬에서만 자라는 특별한 나무
 const TREE_SP={
@@ -21,8 +21,12 @@ function treeName(kind,fruit){return TREE_SP[kind]?TREE_SP[kind].n:fruit&&fruit!
 
 /* ---------- 특별한 나무 모양 ---------- */
 const TSP_M={};
+function barkTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=mulberry(5);x.fillStyle='#7fb85a';x.fillRect(0,0,256,256);
+  const cs=['#f08a3a','#d85a7a','#8a6ad8','#3f96d0','#5cc08a','#f2c94a','#a8d86a'];
+  for(let i=0;i<70;i++){const px=r()*256,py=r()*256,w=6+r()*14,h=50+r()*110;x.fillStyle=cs[i%7];x.globalAlpha=.85;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){x.beginPath();x.ellipse(px+ox,py+oy,w/2,h/2,.05,0,Math.PI*2);x.fill();}}
+  return new THREE.CanvasTexture(c);}
 function tspMat(k){if(TSP_M[k])return TSP_M[k];const L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
-  const m={ginkgoL:L(0xf6c832,{emissive:0x3a2800}),ginkgoL2:L(0xffdc5a,{emissive:0x3a2a00}),ginkgoT:L(0x6a5038),
+  const m={ginkgoL:L(0xe8ac22,{emissive:0x1c1200}),ginkgoL2:L(0xf4c63c,{emissive:0x1c1400}),ginkgoT:L(0x6a5038),ginkgoF:L(0xffd23a,{side:THREE.DoubleSide,emissive:0x3a2a00}),rbL2:L(0x55b84e),rbBark:L(0xffffff,{map:barkTex()}),
     rbT:[L(0x6ab04a),L(0xf08a3a),L(0x8a5ad0),L(0x3a8ad0),L(0xd85a7a)],rbL:L(0x3a9a4a),
     crT:new THREE.MeshPhongMaterial({color:0xbfe6f6,emissive:0x1a3a4a,transparent:true,opacity:.85,shininess:140}),
     crL:new THREE.MeshPhongMaterial({color:0x9ae0ff,emissive:0x2a6a8a,transparent:true,opacity:.72,shininess:160,specular:0xffffff}),
@@ -32,23 +36,32 @@ function tspMat(k){if(TSP_M[k])return TSP_M[k];const L=(c,o)=>new THREE.MeshLamb
 function makeSpecialTree(kind,r){
   tspMat('x');const M=TSP_M,g=new THREE.Group();g.userData.fruits=[];const sh=o=>{o.castShadow=true;g.add(o);return o;};
   const mesh=(geo,m,x,y,z)=>{const k=sh(new THREE.Mesh(geo,m));k.position.set(x,y,z);return k;};
-  if(kind==='ginkgo'){mesh(new THREE.CylinderGeometry(.2,.32,2,10),M.ginkgoT,0,1,0);
-    for(let i=0;i<4;i++){const c=mesh(new THREE.ConeGeometry(1.6-i*.3,1.1,12),i%2?M.ginkgoL2:M.ginkgoL,0,2.1+i*.72,0);c.rotation.y=i*.5;}
-    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;mesh(new THREE.SphereGeometry(.5,10,8),M.ginkgoL2,Math.cos(a)*1.3,2.3+(i%2)*.4,Math.sin(a)*1.3);}}
-  else if(kind==='rainbow'){for(let i=0;i<6;i++){const s=mesh(new THREE.CylinderGeometry(.24-i*.012,.27-i*.012,.55,10),M.rbT[i%5],0,.28+i*.55,0);s.rotation.y=i;}
-    for(let i=0;i<5;i++){const s=mesh(new THREE.BoxGeometry(.05,.5,.02),M.rbT[(i+2)%5],Math.cos(i*1.3)*.25,.6+i*.6,Math.sin(i*1.3)*.25);s.rotation.y=-i*1.3;}
-    mesh(new THREE.SphereGeometry(1.5,14,10),M.rbL,0,3.9,0).scale.y=.7;for(let i=0;i<5;i++){const a=i/5*Math.PI*2;mesh(new THREE.SphereGeometry(.8,10,8),M.rbL,Math.cos(a)*1.2,3.6,Math.sin(a)*1.2);}}
+  const blob=(m,x,y,z,k,sy=.86)=>{const b=mesh(new THREE.SphereGeometry(k,16,12),m,x,y,z);b.scale.y=sy;return b;};
+  if(kind==='ginkgo'){// 위로 갈수록 좁아지는 둥근 금빛 잎뭉치
+    mesh(new THREE.CylinderGeometry(.17,.32,2.2,10),M.ginkgoT,0,1.1,0);
+    for(const [n,rad,y,k] of[[6,1.05,2.2,.78],[5,.8,3.05,.72],[3,.42,3.8,.6]])for(let i=0;i<n;i++){const a=i/n*Math.PI*2+y;blob((i+n)%2?M.ginkgoL2:M.ginkgoL,Math.cos(a)*rad,y+(i%2)*.16,Math.sin(a)*rad,k);}
+    blob(M.ginkgoL,0,2.8,0,1.15);blob(M.ginkgoL2,0,4.3,0,.5);
+    for(let i=0;i<16;i++){const a=r()*6.28,d=.5+r()*1.4,f=mesh(new THREE.CircleGeometry(.13,5,0,Math.PI*.8),M.ginkgoF,Math.cos(a)*d,.05,Math.sin(a)*d);f.rotation.set(-Math.PI/2,0,r()*6);f.castShadow=false;}}
+  else if(kind==='rainbow'){// 세로로 벗겨진 무지개 껍질 + 층층이 퍼진 잎
+    mesh(new THREE.CylinderGeometry(.17,.32,3.5,14),M.rbBark,0,1.75,0);for(const [a,h] of[[.4,2.7],[2.5,2.9],[4.5,2.6]]){const b=mesh(new THREE.CylinderGeometry(.07,.11,1.3,8),M.rbBark,Math.cos(a)*.4,h+.3,Math.sin(a)*.4);b.rotation.set(Math.sin(a)*.8,0,-Math.cos(a)*.8);}
+    blob(M.rbL,0,4.15,0,1.15,.7);for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.4;blob(i%2?M.rbL:M.rbL2,Math.cos(a)*1.15,3.5+(i%2)*.35,Math.sin(a)*1.15,.78,.66);}}
   else if(kind==='crystal'){mesh(new THREE.CylinderGeometry(.14,.26,2,6),M.crT,0,1,0);
     for(let i=0;i<5;i++){const a=i/5*Math.PI*2,b=mesh(new THREE.CylinderGeometry(.04,.08,1.2,5),M.crT,Math.cos(a)*.45,2.2,Math.sin(a)*.45);b.rotation.set(Math.sin(a)*.8,0,-Math.cos(a)*.8);}
     const top=mesh(new THREE.IcosahedronGeometry(1.1,0),M.crL,0,3,0);top.scale.y=1.3;
     for(let i=0;i<7;i++){const a=i/7*Math.PI*2,s=mesh(new THREE.OctahedronGeometry(.45+r()*.25,0),M.crL,Math.cos(a)*1.15,2.5+r()*1.1,Math.sin(a)*1.15);s.scale.y=1.6;s.rotation.y=a;}
     g.userData.glow=M.crL;}
-  else if(kind==='wisteria'){const t=mesh(new THREE.CylinderGeometry(.18,.3,2.4,8),M.wsT,0,1.2,0);t.rotation.z=.08;
-    mesh(new THREE.SphereGeometry(1.6,16,10),M.wsL,.1,2.9,0).scale.set(1.15,.55,1.15);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;mesh(new THREE.SphereGeometry(.7,10,8),M.wsL,.1+Math.cos(a)*1.3,2.75,Math.sin(a)*1.3).scale.y=.6;}
-    for(let i=0;i<26;i++){const a=r()*Math.PI*2,d=.6+r()*1.4,h=.7+r()*.8,f=mesh(new THREE.ConeGeometry(.16,h,6),M.wsF[i%3],.1+Math.cos(a)*d,2.35-h/2,Math.sin(a)*d);f.rotation.x=Math.PI;}}
-  else if(kind==='flame'){mesh(new THREE.CylinderGeometry(.18,.3,1.8,8),M.flT,0,.9,0);
-    for(let i=0;i<9;i++){const a=i/9*Math.PI*2,d=i?.75:0,c=mesh(new THREE.ConeGeometry(.55,1.5+r()*.6,7),M.flL[i%3],Math.cos(a)*d,2.6+(i?0:.6),Math.sin(a)*d);c.rotation.z=i?Math.cos(a)*-.2:0;c.rotation.x=i?Math.sin(a)*.2:0;}
+  else if(kind==='wisteria'){// 포도송이처럼 늘어진 꽃송이
+    const t=mesh(new THREE.CylinderGeometry(.16,.3,2.6,8),M.wsT,0,1.3,0);t.rotation.z=.08;
+    blob(M.wsL,0,3,0,1.25,.55);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;blob(i%2?M.wsF[2]:M.wsL,Math.cos(a)*1.15,2.85+(i%2)*.15,Math.sin(a)*1.15,.68,.6);}
+    const pf=[[0,1],[.07,.97],[.17,.86],[.13,.76],[.17,.66],[.11,.55],[.14,.45],[.085,.34],[.1,.25],[.04,.12],[0,0]].map(p=>new THREE.Vector2(p[0],p[1])),lg=new THREE.LatheGeometry(pf,8);
+    for(let i=0;i<30;i++){const a=i*2.4+r()*.5,d=.45+Math.sqrt(i/30)*1.35,h=.75+r()*.6,f=mesh(lg,M.wsF[i%3],Math.cos(a)*d,2.62-h,Math.sin(a)*d);f.scale.set(1.15,h,1.15);}}
+  else if(kind==='flame'){// 검게 그을린 가지 위로 불씨 같은 잎, 끝에는 작은 불꽃
+    mesh(new THREE.CylinderGeometry(.15,.34,2,8),M.flT,0,1,0);for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.5,b=mesh(new THREE.CylinderGeometry(.05,.11,1.3,6),M.flT,Math.cos(a)*.42,2.05,Math.sin(a)*.42);b.rotation.set(Math.sin(a)*.85,0,-Math.cos(a)*.85);}
+    blob(M.flL[2],0,2.95,0,1.05);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;blob(i%2?M.flL[0]:M.flL[2],Math.cos(a)*1.02,2.55+(i%3)*.28,Math.sin(a)*1.02,.62);}
+    const tip=new THREE.LatheGeometry([[0,0],[.16,.08],[.2,.22],[.13,.42],[.05,.62],[0,.75]].map(p=>new THREE.Vector2(p[0],p[1])),8);
+    for(let i=0;i<11;i++){const a=i*2.4,d=i?.35+(i%3)*.38:0,f=mesh(tip,i%2?M.flL[1]:M.flL[0],Math.cos(a)*d,3.75-d*d*.75,Math.sin(a)*d);f.scale.setScalar(.9+r()*.5);f.rotation.set(Math.sin(a)*d*.45,0,-Math.cos(a)*d*.45);}
     g.userData.glow=M.flL[0];}
+  curveAll(g);
   const s=.95+r()*.2;g.scale.setScalar(s);g.userData.s=s;return g;
 }
 {const _mt=makeTree;makeTree=function(r,M,kind,fruit){const g=TREE_SP[kind]?makeSpecialTree(kind,r):_mt(r,M,kind,fruit);g.userData.kind=kind;return g;};}
@@ -130,3 +143,14 @@ function plantSapling(i){
     if(S.equip==='shovel')return o.alive?{t:`삽으로 ${nm||'나무'} 뽑기`,ok:true}:{t:'그루터기',ok:false};
     if(nm)return{t:nm,ok:true,name:true};}
   return _ti(o);};}
+
+/* ---------- 캐릭터를 가리는 나무는 비치게 ---------- */
+const _ghost=new Map();
+function ghostMat(m){let k=_ghost.get(m.uuid);if(!k){k=m.clone();k.userData={};k.transparent=true;k.opacity=.28;k.depthWrite=false;curveMat(k);_ghost.set(m.uuid,k);}k.color.copy(m.color);k.visible=m.visible;return k;}
+function setGhost(o,on){if(!!o.ghost===on)return;o.ghost=on;(o.mesh||o.big).traverse(n=>{if(!n.isMesh||Array.isArray(n.material)||!n.material.color)return;
+  if(on){n.userData.solidM=n.material;n.material=ghostMat(n.material);}else if(n.userData.solidM){n.material=n.userData.solidM;delete n.userData.solidM;}});}
+function updGhost(){if(!IS.ready||!IS.pl||IS.mode==='interior')return;const P=IS.pl.g.position,C=IS.cam.position,dx=C.x-P.x,dz=C.z-P.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,slope=(C.y-P.y-1)/L;
+  for(const o of IS.objs){if(!(o.kind==='tree'&&o.mesh||o.big))continue;const x=o.x-P.x,z=o.z-P.z,f=x*ux+z*uz,s=Math.abs(x*uz-z*ux);
+    // 카메라와 캐릭터 사이에 있고, 시선이 나무 꼭대기보다 낮게 지나갈 때만
+    const w=(o.ghost?1.95:1.7)+(o.big?.7:0),top=o.big?6:4.4;setGhost(o,!!(o.alive&&f>.35&&f<L&&s<w&&slope*(f-1.4)+1<top));}}
+{const _ug=updGates;updGates=function(dt){_ug.apply(this,arguments);updGhost();};}

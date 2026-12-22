@@ -127,10 +127,12 @@ const MU_ZONE={
 const ZONE_ORDER={river:['river','bloom','ice','volcano'],sea:['tropical','dock','sea','bloom','ice','volcano','deep']};
 const BIGF=sp=>sp.max>=150;
 let MU_CAU=null,MU_STREAK=null;
-function causticTex(){if(MU_CAU)return MU_CAU;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);
-  x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;x.shadowColor='#fff';x.shadowBlur=6;const r=mulberry(7);
-  for(let i=0;i<46;i++){const cx=r()*256,cy=r()*256,rr=10+r()*22,ro=r()*3;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){x.beginPath();x.ellipse(cx+ox,cy+oy,rr,rr*.7,ro,0,Math.PI*2);x.stroke();}}
-  MU_CAU=new THREE.CanvasTexture(c);MU_CAU.wrapS=MU_CAU.wrapT=THREE.RepeatWrapping;return MU_CAU;}
+function causticTex(){if(MU_CAU)return MU_CAU;const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),T=Math.PI*2;
+  // 물결에 굴절된 빛 그물 무늬 (이어 붙여도 티가 안 나요)
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const px=i/N*T*2-250,py=j/N*T*2-250;let ax=px,ay=py,v=1;
+    for(let n=0;n<5;n++){const t=2.4*(1-3.5/(n+1)),nx=px+Math.cos(t-ax)+Math.sin(t+ay);ay=py+Math.sin(t-ay)+Math.cos(t+ax);ax=nx;v+=1/Math.hypot(px/(Math.sin(ax+t)/.005),py/(Math.cos(ay+t)/.005));}
+    v=1.17-Math.pow(v/5,1.4);const q=Math.min(255,Math.pow(Math.abs(v),8)*255),k=(j*N+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=q;im.data[k+3]=255;}
+  x.putImageData(im,0,0);MU_CAU=new THREE.CanvasTexture(c);MU_CAU.wrapS=MU_CAU.wrapT=THREE.RepeatWrapping;return MU_CAU;}
 function streakTex(){if(MU_STREAK)return MU_STREAK;const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle='#bfe8f0';x.fillRect(0,0,64,128);
   const r=mulberry(3);for(let i=0;i<26;i++){x.fillStyle=`rgba(255,255,255,${.3+r()*.5})`;const px=r()*64,py=r()*128,h=20+r()*50;x.fillRect(px,py,1.5+r()*2,h);x.fillRect(px,py-128,1.5,h);}
   MU_STREAK=new THREE.CanvasTexture(c);MU_STREAK.wrapS=MU_STREAK.wrapT=THREE.RepeatWrapping;return MU_STREAK;}
@@ -142,7 +144,7 @@ function muHall(hx,hz,o){
   const L=(c,p)=>new THREE.MeshLambertMaterial(Object.assign({color:c},p||{}));const add=(geo,m,x,y,z)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);sc.add(k);return k;};
   const fl=add(new THREE.PlaneGeometry(hx*2,hz*2),L(o.floor),0,0,0);fl.rotation.x=-Math.PI/2;
   if(o.path){const p=add(new THREE.PlaneGeometry(2.4,hz*2),L(o.path),0,.01,0);p.rotation.x=-Math.PI/2;}
-  IS.muCaustic=null;if(o.caustic){const t=causticTex();t.repeat.set(hx/1.6,hz/1.6);const c=add(new THREE.PlaneGeometry(hx*2,hz*2),new THREE.MeshBasicMaterial({map:t,color:o.caustic,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false}),0,.02,0);c.rotation.x=-Math.PI/2;IS.muCaustic=t;}
+  IS.muCaustic=null;if(o.caustic){const t=causticTex();t.repeat.set(hx/3.2,hz/3.2);const c=add(new THREE.PlaneGeometry(hx*2,hz*2),new THREE.MeshBasicMaterial({map:t,color:o.caustic,transparent:true,opacity:.15,blending:THREE.AdditiveBlending,depthWrite:false}),0,.02,0);c.rotation.x=-Math.PI/2;IS.muCaustic=t;}
   const wm=L(o.wall);const wall=(w,x,z,ry)=>{const m=add(new THREE.BoxGeometry(w,4,.3),wm,x,2,z);m.rotation.y=ry;};
   wall(hx*2+.6,0,-hz-.15,0);wall(hz*2,-hx-.15,0,Math.PI/2);wall(hz*2,hx+.15,0,Math.PI/2);
   add(new THREE.BoxGeometry(1.6,.03,.8),L(o.mat||0x2a6ab0),0,.03,hz-.45);
@@ -192,14 +194,14 @@ function buildFishHall(H){
     for(const f of fs.filter(f=>!isSmall(f)&&!BIGF(f)))items.push({zk,fish:[f],name:f.name});
     for(const f of fs.filter(BIGF))items.push({zk,fish:[f],name:f.name,wide:true});}
   const backD=sea?1.6:3.4,rows=muLayout(items),hz=muHz(rows,backD),hx=MU_HX;
-  const{sc,L,add}=muHall(hx,hz,sea?{bg:0x0a1a30,sky:0x8ab8e0,ground:0x0a1a2a,hemi:.5,dir:.25,floor:0x24364e,wall:0x1e3048,caustic:0x6ac8ff,mat:0x2a6ab0}
-    :{bg:0x14241e,sky:0xb8e0c8,ground:0x1a2a20,hemi:.55,dir:.3,floor:0x4a4a3e,wall:0x3a4a3e,caustic:0x8ae8c8,path:0x6a604c,mat:0x3a7a5a});
+  const{sc,L,add}=muHall(hx,hz,sea?{bg:0x0a1a30,sky:0x8ab8e0,ground:0x0a1a2a,hemi:.95,dir:.45,floor:0x2c4666,wall:0x28425f,caustic:0x6ac8ff,mat:0x2a6ab0}
+    :{bg:0x14241e,sky:0xb8e0c8,ground:0x1a2a20,hemi:.95,dir:.45,floor:0x565a48,wall:0x465a4a,caustic:0x8ae8c8,path:0x6a604c,mat:0x3a7a5a});
   for(const it of items){it.z=-hz+backD+1.4+it.row*MU_ROW;const g=muTank(sc,it,it.zk);
     it.fish.forEach((f,i)=>muAddFish(g,f,m.fish[f.id],it.w,it.fish.length,i));
     const sg=makeSign(it.name,Math.min(it.w*.8,2.2),.32,'#ffffff',MU_ZONE[it.zk].sign);sg.position.set(it.x,2.58,it.z+MU_TD/2);sc.add(sg);
     IS.isolids.push({x:it.x,z:it.z,hw:it.w/2+.12,hd:MU_TD/2+.12});IS.iobjs.push({kind:'exhibit',fish:it.fish.map(f=>f.id),x:it.x,z:it.z+MU_TD/2+.5,alive:true});}
   // 서식지가 바뀌는 첫 수조 위에 구역 이름표
-  let last=null;for(const it of items){if(it.zk!==last){last=it.zk;const zs=makeSign(MU_ZONE[it.zk].n,1.6,.4,MU_ZONE[it.zk].sign,'#ffffff');zs.position.set(it.x,3.05,it.z+MU_TD/2-.15);sc.add(zs);}}
+  let last=null;for(const it of items){if(it.zk!==last){last=it.zk;const zs=makeSign(sea?MU_ZONE[it.zk].n:MU_ZONE[it.zk].n.replace('바다','연못'),1.6,.4,MU_ZONE[it.zk].sign,'#ffffff');zs.position.set(it.x,3.05,it.z+MU_TD/2-.15);sc.add(zs);}}
   if(sea){// 안쪽 끝: 바다 전망창 (빛줄기와 물고기 떼)
     const W=hx*2-.8,win=add(new THREE.BoxGeometry(W,3.2,.5),new THREE.MeshPhongMaterial({color:0x1f5a9a,emissive:0x0c2a50,transparent:true,opacity:.85,shininess:120}),0,1.9,-hz+.3);
     add(new THREE.BoxGeometry(W+.3,.3,.7),L(0x1a2230),0,.15,-hz+.35);add(new THREE.BoxGeometry(W+.3,.2,.7),L(0x1a2230),0,3.55,-hz+.35);
@@ -254,8 +256,8 @@ function buildBugHall(){
 }
 function enterMuseum(r){
   fade(()=>{if(IS.mode==='interior')IS.isc.remove(IS.pl.g);else IS.sc.remove(IS.pl.g);
-    IS.inShop=true;IS.inMuseum=true;IS.muRoom=r;buildMuRoom(r);if(r>=0)muAddNext(r);IS.mode='interior';CURVE_U.value=0;IS.isc.add(IS.pl.g);
-    IS.pl.g.position.set(0,0,IS.ihalf-1);IS.pl.g.rotation.y=Math.PI;$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
+    IS.inShop=true;IS.inMuseum=true;IS.muRoom=r;buildMuRoom(r);if(r>=0)muAddNext(r);litSigns(IS.isc);IS.mode='interior';CURVE_U.value=0;IS.isc.add(IS.pl.g);
+    IS.pl.g.position.set(0,0,IS.ihalf-1);IS.pl.g.rotation.y=Math.PI;IS.icam.position.set(0,7.6,IS.ihalf+7);/* 카메라가 머리 위에서 출발하지 않게 */$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
     if(r===-1)toast('아쿠아리움이에요! 관장님께 잡은 생물을 기증하면 전시관에 놓여요.');else{const n=muNextOf(r);toast(`${MU_HALLS[r].n}이에요. 다 보면 오른쪽 문으로 ${n<0?'로비로 나가요':MU_HALLS[n].n+'에 가요'}.`);}},400);
 }
 function exitMuseum(){
@@ -314,7 +316,7 @@ function buildMonHall(){
   // 안쪽부터: 보스 거대 수조 → 바다 괴물 → 강 괴물 (입구 쪽)
   const ROW=5.6,D=3.4,hx=MU_HX,backD=boss.length?6.4:1.4,secs=[[sea,'🌊 바다 괴물',0x24306a,'#2a4a8a'],[river,'🏞 강 괴물',0x1f4a3a,'#2a6a4a']].filter(s=>s[0].length);
   const rows=secs.reduce((a,s)=>a+Math.ceil(s[0].length/4),0),hz=Math.max(7.5,(backD+2+rows*ROW+secs.length*1.2+3)/2);
-  const{sc}=muHall(hx,hz,{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:.5,dir:.25,floor:0x2a2236,wall:0x241a30,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
+  const{sc}=muHall(hx,hz,{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:1,dir:.45,floor:0x3a2f4c,wall:0x342644,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
   if(boss.length)muMonTank(sc,0,-hz+.6+2.6,hx*2-1.6,5.2,boss.flatMap(dup),'👑 '+boss.map(x=>x.name+(muMonN(x.id)>1?' ×2':'')).join(' · '),4.2);
   let z=-hz+backD+D/2+.8;
   for(const [ms,name,wc,sc2] of secs){z+=1.2;
@@ -441,7 +443,7 @@ function muAddNext(r){
   const glow=add(new THREE.BoxGeometry(.1,2.4,1.5),new THREE.MeshBasicMaterial({color:new THREE.Color(c).lerp(new THREE.Color(0xffffff),.55)}),hx-.2,1.2,z);
   IS.muAnim.push({fn:t=>{glow.material.color.setHex(c).lerp(new THREE.Color(0xffffff),.45+.15*Math.sin(t*2));}});
   const sg=makeSign(n<0?'출구 · 로비로 →':'다음: '+MU_HALLS[n].n+' →',2.4,.44,'#ffffff','#'+new THREE.Color(c).getHexString());sg.position.set(hx-.3,2.75,z);sg.rotation.y=-Math.PI/2;sc.add(sg);
-  const p=muPrevOf(r),ps=makeSign(p<0?'◀ 로비':'◀ '+MU_HALLS[p].n,1.6,.34,'#ffffff','#4a5a6a');ps.position.set(0,2.3,hz-.2);sc.add(ps);
+  const p=muPrevOf(r),ps=makeSign(p<0?'◀ 로비':'◀ '+MU_HALLS[p].n,1.6,.34,'#ffffff','#4a5a6a');ps.position.set(-1.9,.62,hz-.5);ps.rotation.x=-.35;sc.add(ps);const pt=add(new THREE.CylinderGeometry(.05,.05,.5,6),L(0x6a4428),-1.9,.25,hz-.55);
   IS.iobjs.push({kind:'muhall',to:n,x:hx-.9,z,alive:true,next:true});
 }
 /* ---------- 섬 괴물관: 육지 · 곤충 괴물을 서식지 우리에 전시 ---------- */
@@ -467,7 +469,7 @@ function lmPen(sc,x,cz,W,D,mo,i){const g=new THREE.Group();g.position.set(x,0,cz
   for(const sx of[-1,1])for(const sz of[-1,1])muMesh(new THREE.BoxGeometry(.1,2.6,.1),muLm(0x2a2420),sx*W/2,1.6,sz*D/2,g);
   muMesh(new THREE.BoxGeometry(W+.2,.1,.1),muLm(0x2a2420),0,2.85,D/2,g);muMesh(new THREE.BoxGeometry(W+.2,.5,.1),muLm(0x5a4a38),0,.55,-D/2,g);muMesh(new THREE.BoxGeometry(W+.2,.1,.1),muLm(0x2a2420),0,2.85,-D/2,g);
   const base=mo.ani?makeAnimal(mo.ani):makeBugMesh(BUGBY[mo.bug]),body=new THREE.Group();body.add(base);
-  const tint=mo.tint!=null?new THREE.Color(mo.tint):null;base.traverse(o=>{if(o.isMesh&&o.material&&tint){o.material=o.material.clone();if(o.material.color.getHSL({}).l>.08)o.material.color.lerp(tint,.6);}});
+  const tint=mo.tint!=null?new THREE.Color(mo.tint):null;base.traverse(o=>{if(o.isMesh&&o.material&&tint){o.material=o.material.clone();if(o.material.color.getHSL({}).l>.08)o.material.color.lerp(tint,tint.getHSL({}).l>.85?.92:.6);}});
   const bx=new THREE.Box3().setFromObject(base),sz=bx.getSize(new THREE.Vector3()),k=Math.min(2.4/Math.max(sz.x,sz.z,.01),1.8/Math.max(sz.y,.01));body.scale.setScalar(k);g.add(body);
   const legs=base.userData.legs||[],wings=base.userData.wings||[],fly=mo.fly?.9:0,n=Math.min(MU_MON_MAX,+museum().lmon[mo.id]||1);
   const bodies=[body];if(n>1){const b2=body.clone();b2.scale.multiplyScalar(.8);g.add(b2);bodies.push(b2);}
@@ -479,3 +481,6 @@ function lmPen(sc,x,cz,W,D,mo,i){const g=new THREE.Group();g.position.set(x,0,cz
       b.position.set(px,.38+(fly?fly+Math.sin(t*3+j)*.15:0),pz);b.rotation.y=ang;for(const w of wings)w.rotation.z=(w.userData.sd||1)*Math.sin(t*50)*.8;}});});
   const sg=makeSign(mo.name+(n>1?' ×2':''),Math.min(W*.6,2.6),.4,'#ffffff','#6a4a1a');sg.position.set(x,3.2,cz+D/2);sc.add(sg);
   IS.isolids.push({x,z:cz,hw:W/2+.2,hd:D/2+.2});IS.iobjs.push({kind:'exhibit',lmon:mo.id,x,z:cz+D/2+.9,alive:true});}
+
+// 어두운 실내에서도 간판 글씨가 또렷하게 보이도록 살짝 빛나게 해요
+function litSigns(sc){sc.traverse(o=>{if(o.isMesh&&Array.isArray(o.material))for(const m of o.material)if(m.map&&m.emissive){m.emissiveMap=m.map;m.emissive.setHex(0x8a8a8a);m.color.setHex(0x9a9a9a);m.needsUpdate=true;}});}

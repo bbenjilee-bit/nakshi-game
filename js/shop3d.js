@@ -24,9 +24,9 @@ function addShopBuilding(M){if(typeof addAquaBuilding==='function')addAquaBuildi
 }
 // 나무 간판: 글자를 캔버스에 그려 앞면에 붙여요
 function makeSign(text,w,h,bg,fg){
-  const cv=document.createElement('canvas');cv.width=Math.round(256*w/h*.5)*2;cv.height=128;const c=cv.getContext('2d');
+  const cv=document.createElement('canvas');cv.width=Math.round(128*w/h);cv.height=128;const c=cv.getContext('2d');
   c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.strokeStyle='#8a5a32';c.lineWidth=12;c.strokeRect(6,6,cv.width-12,cv.height-12);
-  c.fillStyle=fg;c.font='bold 70px "Jua","Gowun Dodum",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,cv.width/2,cv.height/2+4,cv.width-40);
+  c.fillStyle=fg;const F0=k=>`bold ${k}px "Jua","Gowun Dodum",sans-serif`;let fs=78;c.font=F0(fs);const tw=c.measureText(text).width,mw=cv.width-36;if(tw>mw){fs=Math.max(40,Math.floor(fs*mw/tw));c.font=F0(fs);}/* 판 크기에 맞게 글자를 줄여요 (눌리지 않게) */c.textAlign='center';c.textBaseline='middle';c.fillText(text,cv.width/2,cv.height/2+4,cv.width-36);
   const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;const wood=lam(0x8a5a32);
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.07),[wood,wood,wood,wood,curveMat(new THREE.MeshLambertMaterial({map:tex})),wood]);m.castShadow=true;return m;
 }

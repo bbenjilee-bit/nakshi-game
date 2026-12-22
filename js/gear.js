@@ -82,20 +82,23 @@ function thumb(key,build,o={}){
   if(!THUMB.R){const c=document.createElement('canvas');c.width=c.height=192;THUMB.R=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true,preserveDrawingBuffer:true});THUMB.R.setSize(192,192,false);
     THUMB.sc=new THREE.Scene();THUMB.sc.add(new THREE.HemisphereLight(0xffffff,0xc8b8a0,.9));const d=new THREE.DirectionalLight(0xfff4e0,.75);d.position.set(3,5,6);THUMB.sc.add(d);THUMB.cam=new THREE.PerspectiveCamera(30,1,.05,100);}
   const old=CURVE_U.value;CURVE_U.value=0;
-  const obj=build();if(o.rot)obj.rotation.set(...o.rot);const holder=new THREE.Group();holder.add(obj);THUMB.sc.add(holder);
+  const obj=build();if(o.fat)obj.scale.set(o.fat,1,o.fat);if(o.rot)obj.rotation.set(...o.rot);const holder=new THREE.Group();holder.add(obj);THUMB.sc.add(holder);
   const box=new THREE.Box3().setFromObject(holder),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
-  const r=Math.max(size.x,size.y,size.z)*.62;THUMB.cam.position.set(ctr.x+r*.9,ctr.y+r*.9,ctr.z+r*2.6);THUMB.cam.lookAt(ctr);
+  const r=Math.max(size.x,size.y,size.z)*.62/(o.zoom||1);THUMB.cam.position.set(ctr.x+r*.9,ctr.y+r*.9,ctr.z+r*2.6);THUMB.cam.lookAt(ctr);
   THUMB.R.setClearColor(0x000000,0);THUMB.R.render(THUMB.sc,THUMB.cam);const url=THUMB.R.domElement.toDataURL('image/png');
   THUMB.sc.remove(holder);holder.traverse(n=>{if(n.geometry)n.geometry.dispose();});CURVE_U.value=old;
   THUMB.cache.set(key,url);return url;
 }
+// 앞(z)으로 뻗은 도구를 세운 뒤 대각선으로 눕혀서, 작은 칸에서도 모양이 잘 보이게 해요
+const thumbUp=t=>{const g=new THREE.Group();t.visible=true;t.rotation.set(-Math.PI/2,0,0);t.position.set(0,0,0);g.add(t);return g;};
 const TOOL_THUMB={
-  rod:()=>thumb('rod'+S.rod,()=>buildRod(S.rod,IS.M),{rot:[-.9,.6,0]}),
-  net:()=>thumb('net'+S.tools.net,()=>{const g=new THREE.Group();const t=IS.pl.tools.net.clone();t.visible=true;g.add(t);return g;},{rot:[-.9,.6,0]}),
-  axe:()=>thumb('axe'+S.tools.axe,()=>{const t=IS.pl.tools.axe.clone();t.visible=true;return t;},{rot:[0,.5,.3]}),
-  pick:()=>thumb('pick'+S.tools.pick,()=>{const t=IS.pl.tools.pick.clone();t.visible=true;return t;},{rot:[-.9,.6,0]}),
-  rope:()=>thumb('rope',()=>{const t=IS.pl.tools.rope.clone();t.visible=true;return t;},{rot:[-.9,.6,0]}),
-  sling:()=>thumb('sling',()=>{const t=IS.pl.tools.sling.clone();t.visible=true;return t;},{rot:[-1.2,.3,0]})
+  rod:()=>thumb('rod'+S.rod,()=>thumbUp(buildRod(S.rod,IS.M)),{rot:[0,.4,-.78],fat:3,zoom:1.2}),
+  net:()=>thumb('net'+S.tools.net,()=>{const t=IS.pl.tools.net.clone(),rim=lam(0x2f9aa8),mesh=lam(0x9fdde4,{side:THREE.DoubleSide});
+    t.traverse(n=>{if(!n.isMesh)return;if(n.geometry.type==='TorusGeometry')n.material=rim;else if(n.geometry.type==='ConeGeometry'){n.material=mesh;n.scale.y=.3;n.position.y=-.09;}});return thumbUp(t);},{rot:[0,.2,-.78],fat:1.5,zoom:1.15}),
+  axe:()=>thumb('axe'+S.tools.axe,()=>{const t=IS.pl.tools.axe.clone();t.visible=true;return t;},{rot:[0,.5,-.78],fat:1.5}),
+  pick:()=>thumb('pick'+S.tools.pick,()=>{const g=thumbUp(IS.pl.tools.pick.clone());g.children[0].rotation.set(-Math.PI/2,0,Math.PI/2);return g;},{rot:[0,.4,-.78],fat:1.35,zoom:1.1}),
+  rope:()=>thumb('rope',()=>{const t=IS.pl.tools.rope.clone();t.visible=true;return t;},{rot:[-.9,.6,0],zoom:1.2}),
+  sling:()=>thumb('sling',()=>thumbUp(IS.pl.tools.sling.clone()),{rot:[0,.2,-.2],fat:1.5,zoom:1.15})
 };
 function buildBobber(id,M){
   const g=new THREE.Group(),add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};

@@ -31,7 +31,7 @@ function addXmasTree(){
   const winter=seasonKey()==='wi';
   tiers.forEach(([rad,h,y],i)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(rad,h,14),leaf[i%2]);c.position.y=y;g.add(c);
     if(winter){const sc=new THREE.Mesh(new THREE.ConeGeometry(rad*.55,h*.3,14),snow);sc.position.y=y+h*.36;g.add(sc);}});
-  const surf=(y)=>{for(const [rad,h,ty] of tiers){const b=ty-h/2,t=ty+h/2;if(y>=b&&y<=t)return rad*(t-y)/h;}return .2;};
+  const surf=(y)=>{let m=.2;for(const [rad,h,ty] of tiers){const b=ty-h/2,t=ty+h/2;if(y>=b&&y<=t)m=Math.max(m,rad*(t-y)/h);}return m;};/* 가장 바깥쪽 잎 위에 놓아서 장식이 파묻히지 않게 */
   // 금색 장식 줄 (나선)
   const pts=[];for(let i=0;i<=120;i++){const u=i/120,y=1.2+u*4.1,a=u*Math.PI*2*3.2;const rr=surf(y)+.05;pts.push(new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr));}
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),200,.04,5),lam(0xf6c445,{emissive:new THREE.Color(0x6a4a10)})));
@@ -50,7 +50,7 @@ function addXmasTree(){
     for(const sd of[-1,1]){const bw=new THREE.Mesh(new THREE.TorusGeometry(s*.16,s*.05,5,10),rm);bw.position.set(sd*s*.13,s*.55,0);bw.rotation.y=Math.PI/2;bx.add(bw);}}
   curveAll(g);wadd(shadowAll(g,true));XM.tree=g;
   const ll=new THREE.PointLight(0xffd8a0,0,16);ll.position.set(P.x,LAND+3.2,P.z);wadd(ll);XM.light=ll;
-  IS.objs.push({kind:'xmastree',x:P.x,z:P.z,col:1.5,alive:true});
+  IS.objs.push({kind:'xmastree',x:P.x,z:P.z,col:1.5,alive:true,big:g});
   // 둘레: 지팡이 사탕 기둥 + 기둥 사이 전구 줄
   const N=8,R=4.6,canes=[];
   for(let i=0;i<N;i++){const a=i/N*Math.PI*2+Math.PI/N,x=P.x+Math.cos(a)*R,z=P.z+Math.sin(a)*R;if(Math.abs(hgt(x,z)-LAND)>.25||fenceHit(x,z)){canes.push(null);continue;}

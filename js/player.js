@@ -11,7 +11,7 @@ function eyeTex(){if(_eyeTex)return _eyeTex;const c=document.createElement('canv
 const eyeMat=()=>_eyeMat||(_eyeMat=new THREE.MeshBasicMaterial({map:eyeTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
 const eyeGeo=()=>_eyeGeo||(_eyeGeo=new THREE.CircleGeometry(.5,24).scale(.22,.25,1));// 둥근 판에 붙여서 가장자리도 동그랗게
 function makePlayer(M,o){
-  const C={shirt:o.shirt??0xf59a7a,pants:o.pants??0x5b8bd0,hair:o.hair??0x6b4423,shoe:o.shoe??0x7a5236};
+  const C={shirt:o.shirt??0x2fa89c,pants:o.pants??0x3d5a8c,hair:o.hair??0x6b4423,shoe:o.shoe??0x7a5236};
   const mShirt=lam(C.shirt),mPants=lam(C.pants),mHair=lam(C.hair),mShoe=lam(C.shoe);
   const g=new THREE.Group();const add=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
   const leg=x=>{const p=new THREE.Group();p.position.set(x,.36,0);g.add(p);add(new THREE.CylinderGeometry(.1,.1,.32,8),M.skin,0,-.16,0,p);const s=add(new THREE.SphereGeometry(.13,10,8),mShoe,0,-.34,.04,p);s.scale.set(1,.6,1.35);return p;};

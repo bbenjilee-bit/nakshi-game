@@ -2,7 +2,7 @@
 /* ================= 옷 가게 · 옷장 ================= */
 // 모자 · 윗옷 · 바지 · 소품을 사서 입어요. 산 옷은 옷장(S.wardrobe)에 남아 언제든 갈아입을 수 있어요.
 const OUTFIT_SLOTS=[['hat','모자'],['top','윗옷'],['bottom','바지'],['acc','소품']];
-const BASE_SHIRT=0xf59a7a,BASE_PANTS=0x5b8bd0;
+const BASE_SHIRT=0x2fa89c,BASE_PANTS=0x3d5a8c;
 const OUTFITS={
   straw:{slot:'hat',name:'밀짚모자',price:300,col:0xe8c66a,band:0xd0584a},
   cap:{slot:'hat',name:'야구 모자',price:450,col:0x4a7ad0},

@@ -230,7 +230,7 @@ window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},ref
   $('#mFull').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}else goFull();};
   $('#rhFull').onclick=()=>{goFull().then(ok=>{if(!ok)document.documentElement.classList.add('portraitOk');});};
   $('#rhSkip').onclick=()=>document.documentElement.classList.add('portraitOk');
-  const ms=$('#mSound');const upd=()=>{ms.textContent=S.sound?'소리 끄기':'소리 켜기';};upd();
+  const ms=$('#mSound');const upd=()=>{ms.textContent=S.sound?'🔊 소리 끄기':'🔇 소리 켜기';};upd();
   ms.onclick=()=>{$('#soundBtn').click();upd();};
   const refit=()=>{requestAnimationFrame(()=>{if(typeof sizeIsland==='function')sizeIsland();});};
   addEventListener('resize',refit);addEventListener('orientationchange',()=>setTimeout(refit,250));

@@ -118,7 +118,7 @@ function makePlayer(M,o){
     t.traverse(n=>{if(n.isMesh)n.castShadow=true;});t.visible=false;slot.add(t);return t;};
   for(const k of['axe','pick','net','rod','harpoon','rope','sword','sling','shovel'])P.tools[k]=tool(k);
   // 방패는 왼팔 끝에 달려요. 팔을 앞으로 들면 정면을 막아요.
-  const shield=new THREE.Group();shield.position.set(-.04,-.3,.04);shield.rotation.x=Math.PI/2;shield.scale.setScalar(.8);shield.visible=false;armL.add(shield);P.shield=shield;
+  const shield=new THREE.Group();shield.position.set(-.1,-.44,.03);shield.rotation.x=Math.PI/2;shield.scale.setScalar(.8);shield.visible=false;armL.add(shield);P.shield=shield;
   {const r=P.tools.rod;for(const c of[...r.children])r.remove(c);r.userData.tier=-1;}
   return P;
 }

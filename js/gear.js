@@ -22,6 +22,8 @@ const ROD_LOOK=['가느다란 나무 막대에 실을 감은 소박한 낚싯대
 function bobberFx(){const b=BOBBY[S.bobber]||BOBBERS[0],f=b.fx||{},n=isNight();
   return{wait:(f.wait||1)*(f.night&&n?.7:1),win:(f.win||0)+(f.night&&n?.3:0),luck:(f.luck||0)+(f.moon&&n?f.moon:0),big:!!f.big,mon:f.mon||1};}
 
+// 볼록한 별 (z 쪽이 앞면)
+const starGeo=(r)=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=i%2?r*.46:r;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}const e=new THREE.ExtrudeGeometry(s,{depth:r*.3,bevelEnabled:true,bevelThickness:r*.12,bevelSize:r*.1,bevelSegments:1});e.center();return e;};
 function buildRod(level,M){
   const tier=Math.floor(level/5),grade=level%5;
   const g=new THREE.Group(),tip=new THREE.Object3D();
@@ -61,15 +63,14 @@ function buildRod(level,M){
     tip.position.set(0,0,2.43);}
   else if(tier>=5){// 별빛: 밤하늘색 대에 빛나는 별 · 초승달 릴
     const night=lam(0x3a2a78,{emissive:0x140a38}),silver=lam(0xaab6d0),star=lam(0xf6c83a,{emissive:0x5a3c00}),glow=lam(0x6a80e8,{emissive:0x18225a});
-    const sg=(r)=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=i%2?r*.46:r;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}const e=new THREE.ExtrudeGeometry(s,{depth:r*.3,bevelEnabled:true,bevelThickness:r*.12,bevelSize:r*.1,bevelSegments:1});e.center();return e;};
     cyl(.052,.06,.5,silver,.08,14);for(const z of[-.15,.08,.31])ring(.06,.012,star,z);cyl(.024,.042,1,night,.83,12);cyl(.013,.024,1.1,glow,1.88,12);
     for(let i=0;i<6;i++){const r=.05-i*.006;ring(r,.006,silver,.55+i*.32,-.06-r);}
-    const sG=sg(.05);for(let i=0;i<6;i++){const a=i*2.1,m=new THREE.Mesh(sG,star);m.position.set(Math.cos(a)*.05,Math.sin(a)*.05+.02,.72+i*.27);m.rotation.set(0,Math.PI/2,a);m.scale.setScalar(1-i*.07);g.add(m);}
+    const sG=starGeo(.05);for(let i=0;i<6;i++){const a=i*2.1,m=new THREE.Mesh(sG,star);m.position.set(Math.cos(a)*.05,Math.sin(a)*.05+.02,.72+i*.27);m.rotation.set(0,Math.PI/2,a);m.scale.setScalar(1-i*.07);g.add(m);}
     const e1=new THREE.Mesh(new THREE.OctahedronGeometry(.075,0),glow);e1.position.z=-.25;g.add(e1);
     const mo=new THREE.Mesh(new THREE.TorusGeometry(.085,.03,8,20,Math.PI*1.35),star);mo.position.set(.07,-.13,.25);mo.rotation.set(0,Math.PI/2,.6);g.add(mo);
     const body=new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.12,16),night);body.rotation.z=Math.PI/2;body.position.set(0,-.13,.25);g.add(body);
     const kn=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),glow);kn.position.set(.16,-.13,.25);g.add(kn);
-    const ts=new THREE.Mesh(sg(.075),star);ts.position.z=2.46;ts.rotation.y=Math.PI/2;g.add(ts);
+    const ts=new THREE.Mesh(starGeo(.075),star);ts.position.z=2.46;ts.rotation.y=Math.PI/2;g.add(ts);
     tip.position.set(0,0,2.46);}
   else{const navy=lam(0x1d2a4a),gold=lam(0xf6c445,{emissive:0x2a1a00}),ivory=lam(0xf4ecd8),gem=lam(0x6ae8ff,{emissive:0x2ab8d8});
     cyl(.055,.06,.5,ivory,.08,12);for(const z of[-.15,.08,.31])ring(.06,.012,gold,z);cyl(.016,.04,2.1,navy,1.38,10);
@@ -86,13 +87,25 @@ function buildRod(level,M){
 }
 function buildHarpoon(level,M){
   const tier=Math.floor(level/5),grade=level%5,g=new THREE.Group();
-  const shaftC=[0x8a6a4a,0xb8c4cc,0x4a5a8a,0xf6c445][tier],headC=[0x9a6a4a,0xdfe4ea,0xfff06a,0xf6c445][tier];
-  const shaft=lam(shaftC,tier===3?{emissive:0x2a1a00}:{}),head=lam(headC,tier===2?{emissive:0x8a7a10}:tier===3?{emissive:0x3a2a00}:{});
+  const shaftC=[0x8a6a4a,0xb8c4cc,0x4a5a8a,0xf6c445,0x2a9aa0,0x3a2a78][tier],headC=[0x9a6a4a,0xdfe4ea,0xfff06a,0xf6c445,0xf2788a,0x7a90f0][tier];
+  const shaft=lam(shaftC,tier===3?{emissive:0x2a1a00}:tier===5?{emissive:0x140a38}:{}),head=lam(headC,tier===2?{emissive:0x8a7a10}:tier===3?{emissive:0x3a2a00}:tier===4?{emissive:0x30080c}:tier===5?{emissive:0x202c70}:{});
   const sh=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,1.8,8),shaft);sh.rotation.x=Math.PI/2;sh.position.z=.75;g.add(sh);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.4,8),lam(0x5a3a22));grip.rotation.x=Math.PI/2;grip.position.z=0;g.add(grip);
   const prong=(x,len)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.07,len,6),head);c.rotation.x=Math.PI/2;c.position.set(x,0,1.65+len/2);g.add(c);
     const barb=new THREE.Mesh(new THREE.ConeGeometry(.035,.14,4),head);barb.rotation.x=-Math.PI/2;barb.position.set(x+(x>=0?.05:-.05),0,1.7);g.add(barb);};
   if(tier===3){prong(0,.42);prong(-.14,.32);prong(.14,.32);const bar=new THREE.Mesh(new THREE.BoxGeometry(.34,.05,.05),head);bar.position.z=1.62;g.add(bar);}
+  else if(tier===4){// 산호 가지가 갈라진 세 갈래 날과 진주
+    prong(0,.44);const cor=lam(0xffb0a4),pearl=lam(0xfbf4f0,{emissive:0x2a2426});
+    for(const sx of[-1,1]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.02,.04,.3,8),head);b.position.set(sx*.09,0,1.62);b.rotation.set(Math.PI/2,0,-sx*.75);g.add(b);
+      const c=new THREE.Mesh(new THREE.ConeGeometry(.045,.3,8),head);c.rotation.x=Math.PI/2;c.position.set(sx*.19,0,1.85);g.add(c);}
+    for(let i=0;i<6;i++){const p=new THREE.Group();p.position.z=.75+i*.13;p.rotation.z=i*2.4;g.add(p);const t=new THREE.Mesh(new THREE.CylinderGeometry(.01,.018,.13,6),cor);t.position.set(0,.08,.03);t.rotation.x=.55;p.add(t);const e=new THREE.Mesh(new THREE.SphereGeometry(.02,8,6),cor);e.position.set(0,.14,.065);p.add(e);}
+    for(const [z,q] of[[-.24,.06],[1.55,.065]]){const m=new THREE.Mesh(new THREE.SphereGeometry(q,14,10),pearl);m.position.z=z;g.add(m);}}
+  else if(tier===5){// 별빛 창: 길고 빛나는 결정 날 · 초승달 날개 · 별
+    const star=lam(0xf6c83a,{emissive:0x5a3c00});const bl=new THREE.Mesh(new THREE.OctahedronGeometry(.1,0),head);bl.scale.set(1,.45,3.6);bl.position.z=1.95;g.add(bl);
+    const mo=new THREE.Mesh(new THREE.TorusGeometry(.17,.03,8,24,Math.PI),star);mo.rotation.x=-Math.PI/2;mo.position.z=1.78;mo.rotation.z=0;g.add(mo);
+    const st=new THREE.Mesh(starGeo(.1),star);st.rotation.x=-Math.PI/2;st.position.set(0,.03,1.6);g.add(st);const st2=st.clone();st2.rotation.x=Math.PI/2;st2.position.y=-.03;g.add(st2);
+    for(let i=0;i<5;i++){const a=i*2.2,m=new THREE.Mesh(starGeo(.045),star);m.position.set(Math.cos(a)*.05,Math.sin(a)*.05,.5+i*.2);m.rotation.set(0,Math.PI/2,a);g.add(m);}
+    const e=new THREE.Mesh(new THREE.OctahedronGeometry(.08,0),head);e.position.z=-.24;g.add(e);}
   else prong(0,tier===0?.3:.38);
   if(tier===0){for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),lam(0x7a4a20));r.position.set(Math.sin(i)*.03,Math.cos(i*2)*.03,1.2+i*.12);g.add(r);}}
   if(tier===2){for(let i=0;i<3;i++){const z=new THREE.Mesh(new THREE.BoxGeometry(.02,.16,.04),head);z.position.set(0,.06*(i%2?1:-1),.9+i*.22);z.rotation.x=i%2?.6:-.6;g.add(z);}}
@@ -206,22 +219,30 @@ function makeHouseModel(lv,rooms=1){const g=new THREE.Group(),M=IS.M;const w=new
 /* ================= 검 · 방패 ================= */
 function buildSword(level,M){
   const tier=Math.floor(level/5),grade=level%5,g=new THREE.Group();
-  const bladeC=[0xc8a070,0xdfe4ea,0xfff06a,0xf6e6a0][tier],guardC=[0x8a5a32,0x8a96a0,0x4a5a8a,0xf6c445][tier];
-  const blade=lam(bladeC,tier===2?{emissive:0x6a5a10}:tier===3?{emissive:0x3a3010}:{}),guard=lam(guardC,tier===3?{emissive:0x3a2a00}:{});
+  const bladeC=[0xc8a070,0xdfe4ea,0xfff06a,0xf6e6a0,0xf2788a,0x6a80e8][tier],guardC=[0x8a5a32,0x8a96a0,0x4a5a8a,0xf6c445,0x2a9aa0,0xf6c83a][tier];
+  const blade=lam(bladeC,tier===2?{emissive:0x6a5a10}:tier===3?{emissive:0x3a3010}:tier===4?{emissive:0x30080c}:tier===5?{emissive:0x202c70}:{}),guard=lam(guardC,tier===3||tier===5?{emissive:0x3a2a00}:{});
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,.3,8),lam(0x5a3a22));grip.rotation.x=Math.PI/2;g.add(grip);
   const pom=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),guard);pom.position.z=-.17;g.add(pom);
   const gd=new THREE.Mesh(new THREE.BoxGeometry(tier>=2?.44:.34,.06,.08),guard);gd.position.z=.17;g.add(gd);
   const len=.9+tier*.08;const bl=new THREE.Mesh(new THREE.BoxGeometry(.1+tier*.01,.025,len),blade);bl.position.z=.2+len/2;g.add(bl);
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.072,.2,4),blade);tip.rotation.x=Math.PI/2;tip.rotation.y=Math.PI/4;tip.scale.set(1,1,.35);tip.position.z=.2+len+.1;g.add(tip);
-  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.025,.03,len*.7),lam(tier===2?0x8ab0ff:0x9aa4ac));fuller.position.z=.2+len*.42;g.add(fuller);
+  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.025,.03,len*.7),lam([0x9aa4ac,0x9aa4ac,0x8ab0ff,0x9aa4ac,0xffd0c4,0x3a2a78][tier]));fuller.position.z=.2+len*.42;g.add(fuller);
   if(tier===3){const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.06),lam(0x40c0e0,{emissive:0x104050}));gem.position.set(0,.04,.17);g.add(gem);}
+  if(tier===4){// 산호 검: 날 옆으로 산호 가지, 가드 끝에 진주
+    const cor=lam(0xffb0a4),pearl=lam(0xfbf4f0,{emissive:0x2a2426});
+    for(let i=0;i<6;i++){const sx=i%2?1:-1,l=.13-i*.012,z=.42+i*.13;const t=new THREE.Mesh(new THREE.CylinderGeometry(.009,.018,l,6),cor);t.position.set(sx*(.06+l*.3),0,z+l*.3);t.rotation.set(Math.PI/2,0,-sx*.8);g.add(t);const e=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),cor);e.position.set(sx*(.06+l*.66),0,z+l*.64);g.add(e);}
+    for(const [x,z,q] of[[-.23,.17,.05],[.23,.17,.05],[0,-.17,.068]]){const m=new THREE.Mesh(new THREE.SphereGeometry(q,14,10),pearl);m.position.set(x,0,z);g.add(m);}}
+  if(tier===5){// 별빛 검: 가드에 큰 별, 날에 작은 별, 초승달 가드
+    const night=lam(0x3a2a78,{emissive:0x140a38});gd.visible=false;const mo=new THREE.Mesh(new THREE.TorusGeometry(.2,.032,8,24,Math.PI),guard);mo.rotation.x=Math.PI/2;mo.rotation.z=Math.PI;mo.position.z=.12;mo.rotation.set(Math.PI/2,0,0);g.add(mo);
+    for(const s of[-1,1]){const m=new THREE.Mesh(starGeo(.1),guard);m.rotation.x=-s*Math.PI/2;m.position.set(0,s*.035,.24);g.add(m);for(let i=0;i<3;i++){const q=new THREE.Mesh(starGeo(.038-i*.005),guard);q.rotation.x=-s*Math.PI/2;q.position.set(i%2?.02:-.02,s*.018,.55+i*.24);g.add(q);}}
+    const e=new THREE.Mesh(new THREE.OctahedronGeometry(.075,0),blade);e.position.z=-.2;g.add(e);grip.material=night;}
   for(let i=0;i<grade;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(.05,.013,6,14),lam(0xf6c445,{emissive:0x3a2a00}));m.position.z=-.08+i*.06;g.add(m);}
   return g;
 }
 // 방패 앞면은 +z를 향해요
 function buildShield(level,M){
   const tier=Math.floor(level/5),grade=level%5,g=new THREE.Group();
-  const faceC=[0xb07a4a,0xb8c4cc,0xf28a7a,0xf6c445][tier],rimC=[0x6a4a2a,0x7a8690,0xf6f2ea,0xfff0b0][tier];
+  const faceC=[0xb07a4a,0xb8c4cc,0xf28a7a,0xf6c445,0x5ac0c0,0x3a2a78][tier],rimC=[0x6a4a2a,0x7a8690,0xf6f2ea,0xfff0b0,0xfbe4dc,0xaab6d0][tier];
   const face=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,24),lam(faceC,tier===3?{emissive:0x3a2a00}:{}));face.rotation.x=Math.PI/2;g.add(face);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.42,.04,6,28),lam(rimC));rim.position.z=.01;g.add(rim);
   const boss=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8,0,Math.PI*2,0,Math.PI/2),lam(rimC));boss.rotation.x=Math.PI/2;boss.position.z=.03;g.add(boss);
@@ -229,6 +250,16 @@ function buildShield(level,M){
   if(tier===1)for(const r of[0,Math.PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(.07,.8,.02),lam(0x4a6ab0));b.rotation.z=r;b.position.z=.035;g.add(b);}
   if(tier===2)for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const d=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),lam(0xf6f2ea));d.position.set(Math.sin(a)*.27,Math.cos(a)*.27,.04);g.add(d);}
   if(tier===3){const st=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?.12:.3;st[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r);}const s=new THREE.Mesh(new THREE.ShapeGeometry(st),lam(0xfff6c0,{emissive:0x4a3a00}));s.position.z=.04;g.add(s);}
+  if(tier===4){// 진주 방패: 조개껍데기 부챗살과 커다란 진주
+    const rib=lam(0xf6a8a0),pearl=lam(0xfffaf4,{emissive:0x2a2426});boss.visible=false;
+    for(let i=0;i<9;i++){const a=(i-4)*.33,l=.24*Math.cos(a)+Math.sqrt(.156-Math.pow(.24*Math.sin(a),2));const b=new THREE.Mesh(new THREE.CylinderGeometry(.052,.012,l,8),rib);b.scale.z=.5;b.position.set(Math.sin(a)*l*.5,-.24+Math.cos(a)*l*.5,.04);b.rotation.z=-a;g.add(b);}
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.115,20,14),pearl);p.position.set(0,-.2,.09);g.add(p);}
+  if(tier===5){// 별빛 방패: 밤하늘에 초승달과 별
+    const star=lam(0xf6c83a,{emissive:0x5a3c00}),glow=lam(0x6a80e8,{emissive:0x202c70});boss.visible=false;
+    const ir=new THREE.Mesh(new THREE.TorusGeometry(.35,.014,6,36),glow);ir.position.z=.035;g.add(ir);
+    const sh=new THREE.Shape();sh.absarc(0,0,.24,.55,Math.PI*2-.55,false);const ex=Math.cos(.55)*.24,ey=Math.sin(.55)*.24,cx=.1,rr=Math.hypot(ex-cx,ey),aa=Math.atan2(ey,ex-cx);sh.absarc(cx,0,rr,-aa,aa,true);
+    const mo=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.025,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:1,curveSegments:24}),star);mo.position.set(-.04,0,.035);mo.rotation.z=.35;g.add(mo);
+    for(const [x,y,q] of[[.13,.03,.085],[.02,.27,.035],[.22,-.18,.04],[-.2,-.25,.028],[.25,.18,.028]]){const m=new THREE.Mesh(starGeo(q),star);m.position.set(x,y,.05);g.add(m);}}
   for(let i=0;i<grade;i++){const a=i/4*Math.PI-Math.PI/2;const m=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),lam(0xf6c445,{emissive:0x3a2a00}));m.position.set(Math.cos(a)*.36,-Math.sin(a)*.36*-1-.0,.04);g.add(m);}
   return g;
 }

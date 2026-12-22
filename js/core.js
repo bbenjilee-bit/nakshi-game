@@ -278,19 +278,20 @@ const MONSTERS=[
     moves:[{t:'hit',n:'갑옷 박치기',m:1,w:4},{t:'heal',n:'강바닥 진흙 속 휴식',amt:.15,w:2},{t:'multi',n:'꼬리 연타',hits:2,m:.6,w:3}],desc:'공룡 시대부터 살아온 강의 노인. 등에 뼈 갑옷이 줄지어 있다.'},
 ];
 const MONBY=Object.fromEntries(MONSTERS.map(m=>[m.id,m]));
-// 낚싯대는 30단계, 작살은 20단계. 5단계마다 재료(모양)가 바뀌고, 사이 단계는 +1~+4 강화예요.
-const ROD_BASE=['나무','대나무','철','용골','산호','별빛'],HARP_BASE=['녹슨 작살','강철 작살','번개 작살','해신의 삼지창'];
-const MAX_TIER=20,MAX_ROD=30;// 낚싯대만 30단계까지
+// 낚싯대와 무기는 30단계. 5단계마다 재료(모양)가 바뀌고, 사이 단계는 +1~+4 강화예요.
+const ROD_BASE=['나무','대나무','철','용골','산호','별빛'],HARP_BASE=['녹슨 작살','강철 작살','번개 작살','해신의 삼지창','산호 작살','별빛 창'];
+const MAX_TIER=30,MAX_ROD=30;
+const tierPrice=(base,t)=>Math.round(base*Math.pow(1.36,Math.min(t,19))*Math.pow(1.15,Math.max(0,t-19))/10)*10;// 21단계부터는 값이 완만하게 올라요
 const tierName=(base,t)=>base+(t%5?` +${t%5}`:'');
-const RODS=Array.from({length:MAX_ROD},(_,t)=>({name:tierName(ROD_BASE[Math.floor(t/5)]+' 낚싯대',t),price:t?Math.round(120*Math.pow(1.36,Math.min(t,19))*Math.pow(1.15,Math.max(0,t-19))/10)*10:0,// 21단계부터는 값이 완만하게 올라요
+const RODS=Array.from({length:MAX_ROD},(_,t)=>({name:tierName(ROD_BASE[Math.floor(t/5)]+' 낚싯대',t),price:t?tierPrice(120,t):0,
   reel:+(1+t*.06).toFixed(2),tough:+(1+t*.05).toFixed(2),luck:+(t*.012).toFixed(3)}));
 // 물고기 판매가 배율: 낚싯대 강화 비용에 맞춰 넉넉하게
 const FISH_PAY=3;
-const SWORD_BASE=['나무 검','강철 검','번개 검','해신의 검'],SHIELD_BASE=['나무 방패','강철 방패','산호 방패','해신의 방패'];
+const SWORD_BASE=['나무 검','강철 검','번개 검','해신의 검','산호 검','별빛 검'],SHIELD_BASE=['나무 방패','강철 방패','산호 방패','해신의 방패','진주 방패','별빛 방패'];
 // 검: 작살과 공격력은 같지만 타이밍 판정이 넓어요. 방패: 받는 피해를 줄이고, 방어하면 반격해요.
-const SWORDS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(SWORD_BASE[Math.floor(t/5)],t),price:t?Math.round(160*Math.pow(1.36,t)/10)*10:300,atk:Math.round(12+t*2.2)}));
-const SHIELDS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(SHIELD_BASE[Math.floor(t/5)],t),price:t?Math.round(140*Math.pow(1.36,t)/10)*10:250,block:+(.1+t*.012).toFixed(3)}));
-const HARPOONS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(HARP_BASE[Math.floor(t/5)],t),price:t?Math.round(150*Math.pow(1.36,t)/10)*10:0,atk:Math.round(12+t*2.2)}));
+const SWORDS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(SWORD_BASE[Math.floor(t/5)],t),price:t?tierPrice(160,t):300,atk:Math.round(12+t*2.2)}));
+const SHIELDS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(SHIELD_BASE[Math.floor(t/5)],t),price:t?tierPrice(140,t):250,block:+(.1+t*.012).toFixed(3)}));
+const HARPOONS=Array.from({length:MAX_TIER},(_,t)=>({name:tierName(HARP_BASE[Math.floor(t/5)],t),price:t?tierPrice(150,t):0,atk:Math.round(12+t*2.2)}));
 const BAG_LV=[{cap:20},{cap:30,price:600},{cap:40,price:1500},{cap:50,price:3500},{cap:60,price:8000}];
 const TANKS=[
   {name:'작은 어항',price:0,cap:5},

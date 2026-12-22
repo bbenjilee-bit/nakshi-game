@@ -114,7 +114,7 @@ function buildIglooInterior(){
   const sg=makeSign('❄ 따뜻한 이글루 ❄',2.4,.42,'#ffffff','#4a7a9a');sg.position.set(0,2.9,-R+.5);sc.add(sg);
   add(new THREE.BoxGeometry(1.2,.03,.7),L(0x8a6a4a),0,.03,half-.4);
   Object.assign(IS,{isc:sc,icam:cam,ihalf:half,iN:N,iobjs:[],isolids:[{x:0,z:-.6,hw:.6,hd:.6},{x:1.9,z:-1.4,hw:.8,hd:.8},{x:-2,z:-1.2,hw:.6,hd:1}]});sizeIsland();
-  IS.iglooFx={fire,flames};
+  IS.iglooFx={fire,flames,bag,hem};
   IS.iobjs.push({kind:'iglooexit',x:0,z:half-.4,alive:true},{kind:'igloococoa',x:1.9,z:-.4,alive:true},{kind:'igloobed',x:-1.6,z:-.3,alive:true});
 }
 function enterIgloo(){
@@ -122,18 +122,37 @@ function enterIgloo(){
     IS.sc.remove(IS.pl.g);IS.isc.add(IS.pl.g);IS.pl.g.position.set(0,0,IS.ihalf-1);IS.pl.g.rotation.y=Math.PI;IS.icam.position.set(0,IS.iN*1.15+2,IS.ihalf+IS.iN*.85+2);$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
     sfx('door');toast('이글루 안은 생각보다 포근해요. 모닥불 앞에서 몸을 녹여요.');},450);
 }
+/* 침낭에서 잠자기: 쏙 들어가 누워 쿨쿨 자고, 다음 날 아침에 일어나요 */
+function openIglooBed(){
+  openModal(`<h2>털 침낭</h2><p>모닥불 옆이라 따뜻해요. 푹 자고 나면 아침 6시가 되고 체력이 가득 차요.</p><div class="btns"><button class="btn primary" id="mSleep">아침까지 푹 자기</button><button class="btn" id="mNap">잠깐 쉬기</button><button class="btn" id="mClose">닫기</button></div>`);
+  $('#mClose').onclick=closeModal;$('#mSleep').onclick=()=>{closeModal();iglooSleep(true);};$('#mNap').onclick=()=>{closeModal();iglooSleep(false);};
+}
+function iglooSleep(night){
+  const fx=IS.iglooFx,pl=IS.pl;if(!fx||fx.nap)return;if(IS.sit)setSit(false);
+  fx.nap={t:0,z:.5,night,dur:night?3.2:2.2,end:false,bp:fx.bag.position.clone(),bs:fx.bag.scale.clone(),hp:fx.hem.position.clone(),hs:fx.hem.scale.clone(),hr:fx.hem.rotation.clone()};
+  IS.talking=true;showTool(null);pl.armL.visible=pl.armR.visible=false;pl.g.rotation.order='YXZ';pl.g.rotation.set(-Math.PI/2,.35,0);pl.g.position.set(-1.79,.36,-.62);pl.head.rotation.x=.62;
+  fx.bag.position.set(-1.72,.28,-.3);fx.bag.scale.set(.54,.44,1.08);fx.hem.position.set(-2,.2,-1.1);fx.hem.scale.set(.85,.62,1);
+}
+function iglooWake(){
+  const fx=IS.iglooFx,n=fx&&fx.nap,pl=IS.pl;if(!n)return;fx.nap=null;
+  fx.bag.position.copy(n.bp);fx.bag.scale.copy(n.bs);fx.hem.position.copy(n.hp);fx.hem.scale.copy(n.hs);fx.hem.rotation.copy(n.hr);
+  pl.armL.visible=pl.armR.visible=true;pl.head.rotation.x=0;pl.g.rotation.set(0,0,0);pl.g.position.set(-.95,0,.55);IS.talking=false;restTool();
+}
 function exitIgloo(){const d=IS.iglooDoor;
   fade(()=>{IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';IS.inShop=false;IS.inIgloo=false;IS.iglooFx=null;CURVE_U.value=CURVE;
     if(d){IS.pl.g.position.set(d.x+Math.sin(d.ry)*.5,LAND,d.z+Math.cos(d.ry)*.5);IS.pl.g.rotation.y=d.ry;}$('#labels').style.visibility='';},450);
 }
 {const _ei=eInfo;eInfo=function(o){if(o)switch(o.kind){
     case'igloodoor':return{t:'이글루에 들어가기',ok:true};case'iglooexit':return{t:'밖으로 나가기',ok:true};
-    case'igloococoa':return{t:'따뜻한 코코아 마시기',ok:true};case'igloobed':return{t:'침낭에서 잠깐 쉬기',ok:true};}
+    case'igloococoa':return{t:'따뜻한 코코아 마시기',ok:true};case'igloobed':return{t:'침낭에서 잠자기',ok:true};}
   return _ei(o);};}
 {const _it=interact;interact=function(){const o=IS.cur;if(o&&canAct())switch(o.kind){
     case'igloodoor':faceTo(o);enterIgloo();return;case'iglooexit':exitIgloo();return;
     case'igloococoa':{playAnim('eat');sfx('heal');S.hp=maxHp();S.power=Math.min(9,(S.power||0)+1);save();updHud();pop('후루룩~ 몸이 따뜻해졌다!','#fff',IS.pl.g.position.x,2.4,IS.pl.g.position.z);toast(`체력이 가득 찼어요! 힘 ${S.power}`);return;}
-    case'igloobed':{playAnim('sleep');S.hp=maxHp();save();updHud();toast('침낭 속에서 꾸벅꾸벅… 기운이 났어요.');return;}}
+    case'igloobed':openIglooBed();return;}
   return _it.apply(this,arguments);};}
 {const _ug=updGates;updGates=function(dt){_ug.apply(this,arguments);const fx=IS.iglooFx;if(!fx||!IS.inIgloo)return;const t=IS.t||0;
+  const n=fx.nap;if(n&&!n.end){n.t+=dt;IS.blinkT=0;IS.talking=true;/* 눈을 감아요 */fx.bag.scale.y=.44+Math.sin(n.t*2.2)*.025;
+    n.z-=dt;if(n.z<=0){n.z=.75;pop('Z','#fff',-2.2+Math.random()*.25,1.15,-1.7);}
+    if(n.t>n.dur){n.end=true;if(n.night){sleep();setTimeout(iglooWake,690);}else{S.hp=maxHp();save();updHud();iglooWake();toast('침낭 속에서 꾸벅꾸벅… 체력이 가득 찼어요.');}}}
   fx.fire.intensity=1.15+.25*Math.sin(t*13)+.15*Math.sin(t*7.3);fx.flames.forEach((f,i)=>{f.scale.set(1+.15*Math.sin(t*11+i),1+.25*Math.sin(t*9+i*2),1);});};}

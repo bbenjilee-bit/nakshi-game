@@ -48,21 +48,21 @@ function solidBlock(x0,z0,x1,z1,r){for(const o of IS.objs){if(!o.col||!o.alive||
 function bridgeList(){const out=[];if(CUR&&CUR.bridge)out.push(Object.assign({rot:0,arch:.75},CUR.bridge));
   const L=S.layout&&CUR&&S.layout[CUR.id];if(L&&L.bridges)for(const b of L.bridges)out.push({x:b.x,z:b.z,rot:b.rot||0,half:5.4,arch:.5,custom:true});return out;}
 function bLocal(b,x,z){return b.rot?{across:z-b.z,along:x-b.x}:{across:x-b.x,along:z-b.z};}
-function bridgeAt(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<.75&&Math.abs(l.along)<b.half)return b;}return null;}
+function bridgeAt(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<(b.w||.75)&&Math.abs(l.along)<b.half)return b;}return null;}
 function bridgeYAt(x,z){const b=bridgeAt(x,z)||(IS.bridges||[])[0];if(!b)return LAND;const t=clamp(bLocal(b,x,z).along/b.half,-1,1);return LAND+.05+b.arch*Math.cos(t*Math.PI/2);}
-function onDeck(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<1.15&&Math.abs(l.along)<b.half+.05)return b;}return null;}
+function onDeck(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<(b.w||.75)+.4&&Math.abs(l.along)<b.half+.05)return b;}return null;}
 function deckY(b,x,z){const t=clamp(bLocal(b,x,z).along/b.half,-1,1);return LAND+.05+b.arch*Math.cos(t*Math.PI/2);}
 // 다리 옆(난간)으로 오르내리면 안 돼요: 다리 위↔밖 이동은 양 끝으로만
 function deckSideCross(x0,z0,x1,z1){const a=onDeck(x0,z0),c=onDeck(x1,z1);if(!!a===!!c)return false;const b=a||c,l=bLocal(b,a?x1:x0,a?z1:z0);return Math.abs(l.along)<b.half-.25;}
-function bridgeSide(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<1.6&&Math.abs(l.along)<b.half+.15&&Math.abs(l.across)>=.75)return true;}return false;}
+function bridgeSide(x,z){for(const b of IS.bridges||[]){const l=bLocal(b,x,z);if(Math.abs(l.across)<(b.w||.75)+.85&&Math.abs(l.along)<b.half+.15&&Math.abs(l.across)>=(b.w||.75))return true;}return false;}
 function makeBridgeMesh(M,b){
-  const g=new THREE.Group(),n=Math.ceil(b.half*2/.5),Y=a=>LAND+.05+b.arch*Math.cos(clamp(a/b.half,-1,1)*Math.PI/2);
-  for(let i=0;i<=n;i++){const a=-b.half+i*(b.half*2/n),y=Y(a);const pl=new THREE.Mesh(new THREE.BoxGeometry(2.8,.16,.46),i%2?M.wood:M.wood2);pl.position.set(0,y-.08,a);pl.rotation.x=Math.sin(a/b.half*Math.PI/2)*b.arch*.5;g.add(pl);}
-  for(const sx of[-1,1]){const pts=[];for(let i=0;i<=16;i++){const a=-b.half+i*(b.half*2/16);pts.push(new THREE.Vector3(sx*1.3,Y(a)+.75,a));}
+  const g=new THREE.Group(),n=Math.ceil(b.half*2/.5),RX=(b.w||.75)+.55,Y=a=>LAND+.05+b.arch*Math.cos(clamp(a/b.half,-1,1)*Math.PI/2);
+  for(let i=0;i<=n;i++){const a=-b.half+i*(b.half*2/n),y=Y(a);const pl=new THREE.Mesh(new THREE.BoxGeometry(RX*2+.2,.16,.46),i%2?M.wood:M.wood2);pl.position.set(0,y-.08,a);pl.rotation.x=Math.sin(a/b.half*Math.PI/2)*b.arch*.5;g.add(pl);}
+  for(const sx of[-1,1]){const pts=[];for(let i=0;i<=16;i++){const a=-b.half+i*(b.half*2/16);pts.push(new THREE.Vector3(sx*RX,Y(a)+.75,a));}
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.07,6,false),M.wood2));
-    for(let i=0;i<=8;i++){const a=-b.half+i*(b.half*2/8);const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,.8,6),M.wood2);p.position.set(sx*1.3,Y(a)+.35,a);g.add(p);}
-    for(const a of[-b.half,b.half]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),M.white);cap.position.set(sx*1.3,Y(a)+.85,a);g.add(cap);}
-    for(const a of[-1.6,1.6]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,2.6,8),M.wood2);leg.position.set(sx*1.25,Y(a)-1.4,a);g.add(leg);}}
+    for(let i=0;i<=8;i++){const a=-b.half+i*(b.half*2/8);const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,.8,6),M.wood2);p.position.set(sx*RX,Y(a)+.35,a);g.add(p);}
+    for(const a of[-b.half,b.half]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),M.white);cap.position.set(sx*RX,Y(a)+.85,a);g.add(cap);}
+    for(const a of[-1.6,1.6]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,2.6,8),M.wood2);leg.position.set(sx*(RX-.05),Y(a)-1.4,a);g.add(leg);}}
   g.position.set(b.x,0,b.z);g.rotation.y=b.rot?Math.PI/2:0;return shadowAll(g,true);
 }
 function buildBridges(M){IS.bridges=bridgeList();for(const b of IS.bridges)wadd(makeBridgeMesh(M,b));buildFences(M);}
@@ -136,7 +136,7 @@ function placeTarget(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,p=IS.place;
 function rampLevelOK(i,j,dir){const lo=tileLevel(i,j),[dx,dz]=DIRS[dir],hi=tileLevel(i+dx,j+dz);return lo!=='w'&&hi!=='w'&&typeof hi==='number'&&hi===(lo||0)+1;}
 function placeValid(t){
   const p=IS.place,L=layout();
-  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';
+  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';if(CUR.mt&&(mtH(t.x,t.z)>.05||roadD(t.x,t.z)<r*.8))return'산과 도로 위에는 놓을 수 없어요';
     for(let k=0;k<13;k++){const a=k/12*Math.PI*2,rr=k===12?0:r*.95,x=t.x+Math.cos(a)*rr,z=t.z+Math.sin(a)*rr,h=hgt(x,z);
       if(Math.abs(h-LAND)>.12||onBridge(x,z)||bridgeSide(x,z)||onPier(x,z)||Math.abs(x)<2.2&&z>CUR.pier0-3)return'평평한 땅에만 놓을 수 있어요';}
     const info=BLD_INFO();for(const id in info){if(id===p.id)continue;const q=L.bld[id]||LAYOUT_DEF[id];if(Math.hypot(q.x-t.x,q.z-t.z)<info[id].r+r+.6)return`${info[id].n}과 너무 가까워요`;}
@@ -178,10 +178,10 @@ function rebuildKeep(){const P={...IS.pl.g.position},ry=IS.pl.g.rotation.y;build
 function rotatePlace(){const p=IS.place;if(!p)return;if(p.type==='fence'){p.rot=p.rot?0:1;p.autoRot=false;}if(p.type==='bridge')p.rot=p.rot?0:1;if(p.type==='ramp')p.dir=(p.dir+1)%4;sfx('pop');}
 
 /* ---------- 타일 공사 (G) ---------- */
-function tileTarget(){if(!IS.build||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
+function tileTarget(){if(!IS.build||IS.drive||IS.cable||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
   const x=P.x+Math.sin(a)*2.2,z=P.z+Math.cos(a)*2.2,i=Math.floor(x/TILE_W),j=Math.floor(z/TILE_W);return{kind:'build',i,j,x:i*TILE_W+1,z:j*TILE_W+1,y:Math.max(hgt(i*TILE_W+1,j*TILE_W+1),0),alive:true};}
 function tileBlocked(o){
-  const cx=o.x,cz=o.z;if(islandR(cx,cz)>CUR.R-3)return'바닷가는 공사할 수 없어요';
+  const cx=o.x,cz=o.z;if(islandR(cx,cz)>CUR.R-3)return'바닷가는 공사할 수 없어요';if(CUR.mt&&(mtH(cx,cz)>.05||roadD(cx,cz)<1))return'산과 도로는 공사할 수 없어요';
   for(let s=0;s<9;s++){const x=cx-.9+(s%3)*.9,z=cz-.9+Math.floor(s/3)*.9;if(onPier(x,z)||onBridge(x,z)||bridgeSide(x,z))return'다리 · 부두 근처는 공사할 수 없어요';}
   for(const q of IS.objs){if(q.kind==='deco'&&q.col>=1&&Math.abs(q.x-cx)<q.col+1.1&&Math.abs(q.z-cz)<q.col+1.1)return'건물이 있어서 공사할 수 없어요';
     if((q.kind==='bench'||q.kind==='cityhall'||q.kind==='door')&&Math.hypot(q.x-cx,q.z-cz)<2.4)return'건물이 있어서 공사할 수 없어요';}

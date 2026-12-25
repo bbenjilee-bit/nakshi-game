@@ -28,23 +28,23 @@ function cuInit(){
 function cuFit(){if(!CU.ready)return;const r=$('#cuStage').getBoundingClientRect();if(r.width<10)return;CU.R.setSize(r.width,r.height,false);CU.cam.aspect=r.width/r.height;CU.cam.updateProjectionMatrix();cuRuler();}
 
 /* ---------- 모양 ---------- */
-const RAYS=['stingray','manta'],SPINY=['rockfish','scorpion','lionfish','porgy','mandarin','knifejaw'];
+// 종마다 다른 몸매는 fishform.js의 표(FFORM)에서 가져와요
 function cuShape(sp){
-  const sh=sp.shape||'basic',asp=sp.asp||2.6;
-  const S={L:4.2,front:.3,back:.36,end:.25,tail:'fork',dorsal:'normal',scales:1,yOff:-.11};
-  if(sh==='basic'){S.H0=Math.min(1.15,S.L/asp*.5);S.W0=S.H0*(asp<2.2?.45:.64);if(sp.whisk)S.tail='round';if(SPINY.includes(sp.id))S.dorsal='spiny';if(asp>4){S.end=.18;}}
-  if(sh==='tuna'||sh==='sword'){S.H0=S.L/asp*.52;S.W0=S.H0*.8;S.front=.28;S.back=.42;S.end=.1;S.tail='crescent';S.scales=.35;S.dorsal='tri';}
-  if(sh==='puffer'){S.L=2.8;S.H0=1.05;S.W0=.95;S.front=.5;S.back=.5;S.end=.2;S.tail='round';S.dorsal='small';S.scales=0;S.yOff=0;}
-  if(sh==='sunfish'){S.L=3;S.H0=1.45;S.W0=.42;S.front=.45;S.back=.55;S.end=.62;S.tail='clavus';S.dorsal='sun';S.scales=.2;S.yOff=0;}
-  if(sh==='ribbon'){S.L=7.2;S.H0=.36;S.W0=.17;S.front=.06;S.back=.55;S.end=.04;S.tail='point';S.dorsal='long';S.scales=.15;S.yOff=-.03;}
-  if(sh==='flat'){S.L=3.6;S.H0=1.25;S.W0=.2;S.front=.45;S.back=.55;S.end=.12;S.tail='round';S.dorsal='fringe';S.scales=.25;S.yOff=0;
-    if(RAYS.includes(sp.id)){S.ray=true;S.L=2.6;S.H0=1.6;S.end=.02;S.tail='whip';S.dorsal='none';S.scales=0;}}
-  return S;
+  if(sp._S)return sp._S;const f=fishForm(sp),S={fm:f,L:f.L,H0:f.H,W0:f.W,front:f.fr||.3,back:f.bk||.4,end:f.en||.2,yOff:f.yo!=null?f.yo:-.11,ns:f.ns||.5,hump:f.hump||null,bel:f.bel||0,hw:f.hw||0,flat:!!f.flat,ray:f.ray||null,
+    tail:f.tail[0],scales:f.sc!=null?f.sc:1,pec:f.pec,pel:f.pel,lip:f.lip!=null?f.lip:1};
+  const sf=S.sf=clamp(S.H0/.66,.62,1.35);S.fr2=S.front;S.tk=f.tail[0]==='clavus'?f.tail[1]:f.tail[0]==='whip'?1:f.tail[1]*Math.max(.62,sf*.95);
+  S.fins2=(f.fins||[]).map(([nm,uc,us,h,sd])=>[nm,uc,us,h*(S.L>6?.95:nm==='sun'?1.2:Math.max(.72,sf)),sd]);
+  S.er=clamp(.1*Math.pow(S.H0/.66,.6),.055,.15)*f.eye[0];S.er=Math.min(S.er,S.ray?.12:S.H0*.42);S.eu=f.eye[1];S.eth=f.eye[2];
+  return sp._S=S;
 }
-function cuProf(S,u){const f=u<S.front?Math.sqrt(Math.max(0,1-Math.pow(1-u/S.front,2))):1;const b=u>S.back?lerp(1,S.end,Math.pow(sstep(S.back,1,u),.85)):1;return f*b;}
+function cuProf(S,u){const f=u<S.front?Math.pow(Math.max(0,1-Math.pow(1-u/S.front,2)),S.ns):1;const b=u>S.back?lerp(1,S.end,Math.pow(sstep(S.back,1,u),.85)):1;return f*b;}
 const cuYc=(S,u)=>S.yOff*(1-sstep(0,.32,u))+.04*Math.sin(u*Math.PI);
-function cuSurf(S,u,th){const r=cuProf(S,u),s=Math.sin(th),c=Math.cos(th);const hh=S.H0*r*(c<0?1.06:1),ww=S.W0*r*(1-.08*c);return new THREE.Vector3(s*ww,cuYc(S,u)+c*hh,S.L/2-u*S.L);}
-function cuSurfN(S,u,th){const r=Math.max(cuProf(S,u),.05),s=Math.sin(th),c=Math.cos(th);return new THREE.Vector3(s/(S.W0*r),c/(S.H0*r),u<S.front?(1-u/S.front)*2:.1).normalize();}
+// 등(d=1) · 배(d=-1) 쪽 높이
+function cuSurf2(S,u,d){const r=S.ray?Math.pow(Math.max(0,Math.sin(Math.min(1,u*.96+.03)*Math.PI)),.6):cuProf(S,u);let k=d<0?1.06*(1+S.bel*Math.sin(clamp((u-.12)/.6,0,1)*Math.PI)):1;if(S.hump&&d>0){const q=(u-S.hump[0])/S.hump[1];k+=S.hump[2]*Math.exp(-q*q);}return S.H0*r*k;}
+function cuSurfW(S,u){return S.ray?S.W0*rayWing(S.ray,u):S.W0*cuProf(S,u)*(1+S.hw*(1-sstep(.02,.42,u)));}
+function cuSurf(S,u,th){const s=Math.sin(th),c=Math.cos(th);let y=c*cuSurf2(S,u,c<0?-1:1);if(S.ray)y*=1-.9*Math.pow(Math.abs(s),1.5)*.55;return new THREE.Vector3(s*cuSurfW(S,u)*(1-.08*c),cuYc(S,u)+y,S.L/2-u*S.L);}
+function cuSurfN(S,u,th){const e=.004,p=cuSurf(S,clamp(u-e,.003,1),th),q=cuSurf(S,clamp(u+e,.003,1),th),a=cuSurf(S,clamp(u,.003,1),th-.02),b=cuSurf(S,clamp(u,.003,1),th+.02);
+  const n=q.sub(p).cross(b.sub(a)).normalize();const o=cuSurf(S,clamp(u,.003,1),th);o.y-=cuYc(S,u);o.z=0;if(n.dot(o)<0)n.negate();return n;}
 
 /* ---------- 무늬 텍스처 ---------- */
 function cuRng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -133,7 +133,7 @@ function hqFish(sp,cm,o={}){
   const bm=new THREE.MeshPhysicalMaterial({map:tex.map,normalMap:tex.nrm,normalScale:new THREE.Vector2(.55,.55),roughness:.34,metalness:glow?.35:sp.shape==='tuna'||sp.shape==='ribbon'?.25:.06,clearcoat:.7,clearcoatRoughness:.14,envMapIntensity:.7,
     emissive:glow?new THREE.Color(sp.col.fin).multiplyScalar(.18):new THREE.Color(0)});
   inner.add(new THREE.Mesh(bg,bm));
-  const fins=[],sf=S.H0/.66,finTex=cuFinTex(sp);
+  const fins=[],sf=S.sf,finTex=cuFinTex(sp);
   function fin(outline,place,flut){
     const K2=outline.length,RS=8,p=[],u2=[],ab=[],ix=[];
     for(let r=0;r<=RS;r++)for(let k=0;k<K2;k++){const t=r/RS,[a,b]=outline[k];p.push(0,0,0);ab.push(a*t,b*t);u2.push(k/(K2-1),1-t);}
@@ -143,24 +143,24 @@ function hqFish(sp,cm,o={}){
     const mesh=new THREE.Mesh(g,m);mesh.renderOrder=2;inner.add(mesh);fins.push({mesh,ab,place,flut});
   }
   const X=new THREE.Vector3(1,0,0);
-  const tailEnd=-S.L/2,tailK=S.tail==='clavus'?S.H0:S.tail==='point'?.5:Math.max(.55,sf*.95);
+  const tailEnd=-S.L/2,tailK=S.tk;
   let tailLen=0;
-  if(S.tail==='whip'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.02,.07,S.L*1.1,8),bm);t.rotation.x=Math.PI/2;t.position.z=tailEnd-S.L*.55;inner.add(t);tailLen=S.L*1.1;}
-  else{const o=TAILS[S.tail];tailLen=Math.max(...o.map(p=>p[1]))*tailK;
-    fin(o.map(([a,b])=>[a*tailK,b*tailK]),(a,b)=>({u:1+b*.22,p:new THREE.Vector3(0,cuYc(S,1)+a,tailEnd-b),n:X}),.1);}
-  if(S.dorsal!=='none'){const o=DORSALS[S.dorsal],k=S.dorsal==='sun'?S.H0*.9:S.dorsal==='long'||S.dorsal==='fringe'?.9:sf;
-    const uc=S.dorsal==='long'||S.dorsal==='fringe'?.5:S.dorsal==='sun'?.62:S.dorsal==='small'?.72:.53,us2=S.dorsal==='long'||S.dorsal==='fringe'?.42:S.dorsal==='sun'?.15:.2;
-    fin(o.map(([a,b])=>[a,b*k]),(a,b)=>{const u=uc+a*us2;return{u,p:cuSurf(S,u,0).add(new THREE.Vector3(0,b*.95,-b*.18)),n:X};},.05);
-    if(S.dorsal==='long'||S.dorsal==='fringe'||S.dorsal==='sun'||S.dorsal==='small')fin(o.map(([a,b])=>[a,b*k*.9]),(a,b)=>{const u=uc+a*us2;return{u,p:cuSurf(S,u,Math.PI).add(new THREE.Vector3(0,-b*.95,-b*.18)),n:X};},.05);
-    else fin([[-.2,0],[-.18,.3],[0,.42],[.2,.3],[.24,0]].map(([a,b])=>[a,b*sf]),(a,b)=>{const u=.79+a*.2;return{u,p:cuSurf(S,u,Math.PI).add(new THREE.Vector3(0,-b*.85,-b*.4)),n:X};},.06);}
-  if(!S.ray&&sp.shape!=='ribbon')for(const sd of[-1,1]){
-    const pe=cuSurf(S,.24,sd*Math.PI*.62),pd=new THREE.Vector3(sd*.85,-.5,-.35).normalize(),pa=new THREE.Vector3(0,.25,-1).normalize(),pn=new THREE.Vector3().crossVectors(pa,pd).normalize();
-    fin([[-.1,0],[-.26,.36],[-.22,.72],[0,.86],[.2,.72],[.2,.34],[.12,0]].map(([a,b])=>[a*sf,b*sf]),(a,b)=>({u:.24,p:pe.clone().addScaledVector(pa,a).addScaledVector(pd,b),n:pn}),.12);
-    if(sp.shape!=='puffer'&&sp.shape!=='sunfish'){const pv=cuSurf(S,.52,sd*Math.PI*.8),vd=new THREE.Vector3(sd*.55,-.75,-.4).normalize(),va=new THREE.Vector3(0,.1,-1).normalize(),vn=new THREE.Vector3().crossVectors(va,vd).normalize();
-      fin([[-.08,0],[-.2,.3],[-.12,.55],[.05,.6],[.17,.42],[.12,0]].map(([a,b])=>[a*sf,b*sf]),(a,b)=>({u:.52,p:pv.clone().addScaledVector(va,a).addScaledVector(vd,b),n:vn}),.1);}}
+  if(S.tail==='whip'){const tl=S.L*.95*(S.fm.tk||1),t=new THREE.Mesh(new THREE.CylinderGeometry(.075,.012,tl,8),bm);t.rotation.x=Math.PI/2;t.position.set(0,cuYc(S,1),tailEnd-tl*.46);inner.add(t);tailLen=tl*.96;}
+  else{const o2=TAILS[S.tail];tailLen=Math.max(...o2.map(p=>p[1]))*tailK;const twin=(S.fm.x||[]).includes('twintail');
+    for(const tw of twin?[-1,1]:[0])fin(o2.map(([a,b])=>[a*tailK,b*tailK]),(a,b)=>({u:1+b*.22,p:new THREE.Vector3(tw*b*.45,cuYc(S,1)+a,tailEnd-b+.03),n:X}),.1);}
+  for(const [nm,uc,us2,h,sd] of S.fins2)fin(DORSALS[nm].map(([a,b])=>[a,b*h]),(a,b)=>{const u=clamp(uc+a*us2,.02,1);return{u,p:cuSurf(S,u,sd>0?0:Math.PI).add(new THREE.Vector3(0,sd*(b*.95-.03),-b*.18)),n:X};},.05);
+  if(finletsOf(S))for(let i=0;i<5;i++)for(const sd of[1,-1]){const uc=.7+i*.05;fin([[-.05,0],[.02,.09],[.12,.15],[.06,0]],(a,b)=>{const u=uc+a/S.L;return{u,p:cuSurf(S,u,sd>0?0:Math.PI).add(new THREE.Vector3(0,sd*b,-a)),n:X};},.05);}
+  {const X2=S.fm.x||[],wing=X2.includes('wings'),mane=X2.includes('mane'),pu=S.L>6?.09:S.front<.18?.2:.25;
+  if(S.pec>0)for(const sd of S.flat?[1]:[-1,1]){const q=S.pec*Math.max(.75,sf);
+    const pe=cuSurf(S,pu,sd*Math.PI*.6),pd=new THREE.Vector3(sd*.85,-.42,-.42).normalize(),pa=new THREE.Vector3(0,.25,-1).normalize(),pn=new THREE.Vector3().crossVectors(pa,pd).normalize();
+    fin([[-.1,0],[-.26,.36],[-.22,.72],[0,.86],[.2,.72],[.2,.34],[.12,0]].map(([a,b])=>[a*q,b*q]),(a,b)=>({u:pu,p:pe.clone().addScaledVector(pa,a).addScaledVector(pd,b),n:pn}),.12);
+    if(wing||mane){const pts=[[-.08,0]];const n=mane?11:9;for(let i=0;i<=n;i++){const a=-1.1+i/n*2.2,r=mane?(i%2?1.55:.55):1.5+(i%2?.08:0);pts.push([Math.sin(a)*r,Math.cos(a)*r]);}pts.push([.08,0]);
+      const wd=new THREE.Vector3(sd*.95,.12,-.3).normalize(),wa=new THREE.Vector3(0,.12,-1).normalize(),wn=new THREE.Vector3().crossVectors(wa,wd).normalize();fin(pts,(a,b)=>({u:.24,p:pe.clone().addScaledVector(wa,a).addScaledVector(wd,b),n:wn}),.08);}
+    if(S.pel>0){const q2=S.pel*Math.max(.75,sf),pv=cuSurf(S,.46,sd*Math.PI*.82),vd=new THREE.Vector3(sd*.55,-.75,-.4).normalize(),va=new THREE.Vector3(0,.1,-1).normalize(),vn=new THREE.Vector3().crossVectors(va,vd).normalize();
+      fin([[-.08,0],[-.2,.3],[-.12,.55],[.05,.6],[.17,.42],[.12,0]].map(([a,b])=>[a*q2,b*q2]),(a,b)=>({u:.46,p:pv.clone().addScaledVector(va,a).addScaledVector(vd,b),n:vn}),.1);}}}
   // 눈
-  const eyeTex=cuEyeTex(sp),er=clamp(.1*Math.pow(sf,.6),.06,.16);
-  for(const sd of[-1,1]){const u=S.ray?.2:S.L>5?.035:.095,th=sd*Math.PI*(S.ray?.12:.36),p=cuSurf(S,u,th),n=cuSurfN(S,u,th);
+  const eyeTex=cuEyeTex(sp),er=S.er;
+  for(const sd of[-1,1]){const u=S.flat&&sd<0?S.eu+.08:S.eu,th=S.flat?Math.PI*(sd<0?.42:.2):sd*Math.PI*S.eth,p=cuSurf(S,u,th),n=cuSurfN(S,u,th);
     const g=new THREE.Group();g.position.copy(p).addScaledVector(n,.012);g.lookAt(g.position.clone().add(n));
     g.add(new THREE.Mesh(new THREE.CircleGeometry(er,32),new THREE.MeshStandardMaterial({map:eyeTex,roughness:.25})));
     const dome=new THREE.Mesh(new THREE.SphereGeometry(er*1.04,24,12,0,Math.PI*2,0,Math.PI*.42),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.18,roughness:0,clearcoat:1,envMapIntensity:2}));dome.rotation.x=Math.PI/2;dome.position.z=-er*.35;g.add(dome);
@@ -169,10 +169,10 @@ function hqFish(sp,cm,o={}){
   const skin=new THREE.MeshPhysicalMaterial({color:new THREE.Color(sp.col.belly).lerp(new THREE.Color(sp.col.b),.4),roughness:.45,clearcoat:.4});
   const y0=cuYc(S,0),z0=S.L/2,mr=clamp(.085*Math.pow(sf,.5),.05,.13);
   const lip=new THREE.Mesh(new THREE.TorusGeometry(mr,mr*.38,12,28),skin);lip.position.set(0,y0-.045,z0-.015);lip.scale.set(1,.8,1);inner.add(lip);
-  if(sp.whisk)for(const sd of[-1,1])for(const k of[0,1]){const c=new THREE.CatmullRomCurve3([new THREE.Vector3(sd*.07,y0-.07-k*.03,z0-.04-k*.06),new THREE.Vector3(sd*.15,y0-.18,z0-.05-k*.08),new THREE.Vector3(sd*.2,y0-.34+k*.08,z0-.12-k*.1)]);inner.add(new THREE.Mesh(new THREE.TubeGeometry(c,12,.012,6),skin));}
-  if(sp.shape==='sword'){const bl=new THREE.Mesh(new THREE.ConeGeometry(.05,1.1,10),bm);bl.rotation.x=Math.PI/2;bl.position.set(0,y0,z0+.52);inner.add(bl);}
+  if(!S.lip)lip.visible=false;else{const lk=.62+S.lip*.32;lip.scale.set(lk*(S.hw>.2?1.5:1),lk*.8,1);}
   if(sp.beak){const bl=new THREE.Mesh(new THREE.ConeGeometry(.025,.7,8),new THREE.MeshPhysicalMaterial({color:0xe55b3c,roughness:.4}));bl.rotation.x=Math.PI/2;bl.position.set(0,y0-.08,z0+.3);inner.add(bl);}
-  if(sp.shape==='puffer'){const spm=new THREE.MeshPhysicalMaterial({color:new THREE.Color(sp.col.fin),roughness:.4});for(let i=0;i<70;i++){const u=.08+rnd01(i)*.8,th=rnd01(i+70)*Math.PI*2,p=cuSurf(S,u,th),n=cuSurfN(S,u,th);const s=new THREE.Mesh(new THREE.ConeGeometry(.04,.22,5),spm);s.position.copy(p);s.lookAt(p.clone().add(n));s.rotateX(Math.PI/2);inner.add(s);}}
+  if((S.fm.x||[]).includes('quill')){const spm=new THREE.MeshPhysicalMaterial({color:new THREE.Color(sp.col.fin),roughness:.4});for(let i=0;i<70;i++){const u=.08+rnd01(i)*.8,th=rnd01(i+70)*Math.PI*2,p=cuSurf(S,u,th),n=cuSurfN(S,u,th);const s=new THREE.Mesh(new THREE.ConeGeometry(.04,.22,5),spm);s.position.copy(p);s.lookAt(p.clone().add(n));s.rotateX(Math.PI/2);inner.add(s);}}
+  fishExtras(sp,S,{inner,skin,body:bm,y0,z0});
   return{S,sp,cm,inner,bg,rest,us,fins,tailLen,sf,y0,z0,tex};
 }
 function hqDeform(f,t,amp,om,th=0){
@@ -191,7 +191,7 @@ function cuBuild(sp,cm){
   const hook=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI*1.4),steel);hook.position.set(0,y0+.02,z0-.06);hook.rotation.set(0,Math.PI/2,.6);inner.add(hook);
   // 바늘이 원점, 머리가 위. 화면 높이에 맞게 크기 조절
   const hookPt=new THREE.Vector3(0,y0+.08,z0-.02);inner.position.copy(hookPt).multiplyScalar(-1);
-  const total=S.L+tailLen;const k=Math.min(5.1/total,3.4/(S.H0*2+(S.dorsal==='sun'?S.H0*1.6:sf*1.2)));
+  const total=S.L+tailLen;const hb=new THREE.Box3();inner.updateMatrixWorld(true);hqDeform(Fq,0,0,0);hb.setFromObject(inner);const hs=hb.getSize(new THREE.Vector3());const k=Math.min(5.1/Math.max(total,hs.z),4.4/Math.max(hs.x,hs.y));
   const root=new THREE.Group(),yaw=new THREE.Group(),swing=new THREE.Group();
   root.add(inner);root.rotation.x=-Math.PI/2;root.scale.setScalar(k);yaw.add(root);swing.add(yaw);swing.position.set(0,1.3,0);
   const line=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,12,6),new THREE.MeshBasicMaterial({color:0xf4f6ff}));line.position.y=6;swing.add(line);
@@ -221,7 +221,7 @@ function cuFrame(now){if(!CU.open)return;const dt=Math.min(.05,(now-(cuLast||now
 /* ---------- 줄자 ---------- */
 function cuRuler(){
   const f=CU.fish,el=$('#cuRuler');if(!f||!el)return;
-  const S=f.S;const head=new THREE.Vector3(0,cuYc(S,0),S.L/2+(f.sp.shape==='sword'?1.05:0)),tail=new THREE.Vector3(0,cuYc(S,1),-S.L/2-f.tailLen);
+  const S=f.S;const head=new THREE.Vector3(0,cuYc(S,0),S.L/2+(f.S.fm.x.includes('bill2')?1.75:f.S.fm.x.includes('bill')?1.15:0)),tail=new THREE.Vector3(0,cuYc(S,1),-S.L/2-f.tailLen);
   f.root.updateMatrixWorld(true);const r=$('#cuStage').getBoundingClientRect();
   const sp=v=>{const w=f.inner.localToWorld(v.clone());w.project(CU.cam);return(-w.y*.5+.5)*r.height;};
   const y1=sp(head),y2=sp(tail),top=Math.min(y1,y2),len=Math.abs(y2-y1);

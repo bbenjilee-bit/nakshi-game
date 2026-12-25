@@ -77,7 +77,7 @@ function myPresence(){
     sail:!!IS.sailing,bx:IS.sailing?+IS.boatPos.x.toFixed(2):0,bz:IS.sailing?+IS.boatPos.z.toFixed(2):0,by:IS.sailing?+IS.boatYaw.toFixed(2):0,
     fish:F.mode!=='idle'&&!!F.to,tool:IS.toolShown||'',out:{h:S.outfit.hat,t:S.outfit.top,b:S.outfit.bottom,a:S.outfit.acc},
     nick:clip(S.nick,12),lv:S.level,dex:Object.keys(S.dex).length,best:best?{n:(FISH.find(f=>f.id===best[0])||{}).name||'',cm:best[1].best}:null,
-    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null};
+    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null,dr:IS.drive?1:0,cy:IS.cable?+P.y.toFixed(1):0};
 }
 function sendPresence(force){
   if(!MP.room||!IS.ready)return;const now=performance.now();if(!force&&now-MP.lastSend<160)return;
@@ -119,6 +119,7 @@ function updMulti(dt){
     if(pr.sail){if(!g.boat){g.boat=makeBoat(IS.M);curveAll(g.boat);IS.sc.add(g.boat);}g.boat.visible=true;const bx=+pr.bx,bz=+pr.bz;
       g.boat.position.x=lerp(g.boat.position.x||bx,bx,Math.min(1,dt*6));g.boat.position.z=lerp(g.boat.position.z||bz,bz,Math.min(1,dt*6));g.boat.rotation.y=+pr.by||0;g.boat.position.y=waveH(bx,bz,IS.t)*waveAmp(bx,bz)*.8;}
     else if(g.boat)g.boat.visible=false;
+    if(pr.dr&&!g.car){g.car=makeCar(0x4a8ad8);curveAll(g.car);g.car.position.y=-.02;g.P.g.add(g.car);}if(g.car)g.car.visible=!!pr.dr;
     const G=g.P.g;if(fresh){G.position.set(x,1,z);}
     G.position.x=lerp(G.position.x,x,Math.min(1,dt*8));G.position.z=lerp(G.position.z,z,Math.min(1,dt*8));
     // 배 위에 있는 친구는 배에 딱 붙여서 같이 움직여요 (따로 놀지 않게)
@@ -126,7 +127,7 @@ function updMulti(dt){
       else if(pr.rd){if(pr.rd===myPeerId()&&IS.sailing){bt={x:IS.boat.position.x,z:IS.boat.position.z,y:IS.boatYaw};}else{const cg=MP.ghosts.get(pr.rd);if(cg&&cg.boat&&cg.boat.visible)bt={x:cg.boat.position.x,z:cg.boat.position.z,y:cg.boat.rotation.y};}
         seat=-1.5;}
       if(bt){const fx=Math.sin(bt.y),fz=Math.cos(bt.y),side=pr.rd?.45:0;G.position.x=bt.x+fx*seat+Math.cos(bt.y)*side;G.position.z=bt.z+fz*seat-Math.sin(bt.y)*side;G.rotation.y=bt.y;g.onBoat=true;}else g.onBoat=false;}
-    const gy=pr.sail?.66+(g.boat?g.boat.position.y:0):pr.rd?.66+(pr.rd===myPeerId()&&IS.sailing?IS.boat.position.y:waveH(G.position.x,G.position.z,IS.t)*waveAmp(G.position.x,G.position.z)*.8):onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
+    const gy=pr.cy?clamp(+pr.cy,0,30):pr.sail?.66+(g.boat?g.boat.position.y:0):pr.rd?.66+(pr.rd===myPeerId()&&IS.sailing?IS.boat.position.y:waveH(G.position.x,G.position.z,IS.t)*waveAmp(G.position.x,G.position.z)*.8):onPier(G.position.x,G.position.z)?1:onBridge(G.position.x,G.position.z)?bridgeY(G.position.x,G.position.z):Math.max(hgt(G.position.x,G.position.z),-.2);
     G.position.y=lerp(G.position.y,gy,Math.min(1,dt*10));
     if(!g.onBoat){let d=(+pr.ry||0)-G.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));G.rotation.y+=d*Math.min(1,dt*10);}
     g.walk+=pr.mv?dt*10:0;const sw=pr.mv?Math.sin(g.walk)*.6:0;g.P.legL.rotation.x=sw;g.P.legR.rotation.x=-sw;g.P.armL.rotation.x=-sw*.7;g.P.armR.rotation.x=pr.fish?-1.15:sw*.7;

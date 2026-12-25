@@ -9,23 +9,24 @@ function buildFish(sp,cm){
     g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData.hq=q;return g;}catch(e){}}
   return buildFishSimple(sp,cm);
 }
+// 가벼운 물고기 (낮은 그래픽 · 작은 장식용): 클로즈업과 같은 생김새 표로 모양만 간단히 만들어요
 function buildFishSimple(sp,cm){
-  const g=new THREE.Group();const L=clamp(.4+cm/100*.85,.4,2.8);const k=sp.col;const mb=lam(k.b),mbe=lam(k.belly),mf=lam(k.fin);
-  const sph=(m,sx,sy,sz,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;};
-  const fin=(m,w,h,x,y,z,rx=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(1,1,3),m);o.scale.set(.02*L+.01,h,w);o.position.set(x,y,z);o.rotation.x=rx;g.add(o);return o;};
-  const eye=(z,y,r)=>{for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),IS.M.white);e.position.set(sx*L*.09,y,z);g.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(r*.55,8,6),IS.M.dark);p.position.set(sx*(L*.09+r*.5),y,z+r*.2);g.add(p);}};
-  const sh=sp.shape||'basic',hh=L/(sp.asp||2.6);
-  if(sh==='puffer'){const R=L*.35;sph(mb,R,R,R);sph(mbe,R*.9,R*.6,R*.9,0,-R*.35,0);for(let i=0;i<22;i++){const a=i*2.4,b=Math.acos(1-2*(i+.5)/22);const s=new THREE.Mesh(new THREE.ConeGeometry(R*.08,R*.35,4),mf);
-      s.position.set(Math.sin(b)*Math.cos(a)*R,Math.cos(b)*R,Math.sin(b)*Math.sin(a)*R);s.lookAt(s.position.clone().multiplyScalar(2));s.rotateX(Math.PI/2);g.add(s);}fin(mf,R*.4,R*.5,0,0,-R*1.15,Math.PI/2);eye(R*.75,R*.25,R*.17);}
-  else if(sh==='sunfish'){sph(mb,L*.12,L*.42,L*.42);sph(mbe,L*.1,L*.3,L*.36,0,-L*.1,.05);fin(mf,L*.12,L*.45,0,L*.55,-L*.1);fin(mf,L*.12,L*.45,0,-L*.55,-L*.1,Math.PI);eye(L*.3,L*.08,L*.04);}
-  else if(sh==='ribbon'){for(let i=0;i<12;i++){const s=sph(i%2?mb:mbe,L*.025,L*.05,L*.06,0,0,L*.45-i*L*.08);s.userData.seg=i;}fin(mf,L*.06,L*.12,0,L*.1,L*.42);eye(L*.47,L*.01,L*.015);}
-  else{const flat=sh==='flat';sph(mb,flat?L*.32:L*.12,flat?hh*.25:hh*.5,L*.5);sph(mbe,flat?L*.3:L*.11,flat?hh*.2:hh*.36,L*.45,0,flat?-hh*.06:-hh*.15,0);
-    fin(mf,L*.16,hh*.6,0,0,-L*.56,Math.PI/2);fin(mf,L*.18,hh*.35,0,hh*.5,-L*.05);
-    if(sh==='sword'){const bl=new THREE.Mesh(new THREE.ConeGeometry(L*.03,L*.4,6),mb);bl.rotation.x=Math.PI/2;bl.position.z=L*.68;g.add(bl);}
-    if(sp.beak){const bl=new THREE.Mesh(new THREE.ConeGeometry(L*.02,L*.25,5),lam(0xe55b3c));bl.rotation.x=Math.PI/2;bl.position.set(0,-hh*.1,L*.58);g.add(bl);}
-    if(sp.whisk)for(const sx of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,L*.25,4),mf);w.rotation.set(Math.PI/2.6,0,sx*.5);w.position.set(sx*L*.05,-hh*.2,L*.52);g.add(w);}
-    eye(L*.36,hh*.12,Math.max(.03,hh*.1));}
-  if(sp.pat==='glow')g.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.set(0x5a3a00);});
+  const g=new THREE.Group(),S=cuShape(sp),k=sp.col,Lw=clamp(.4+cm/100*.85,.4,2.8),q=new THREE.Group(),mb=lam(0xffffff,{vertexColors:true}),mf=lam(k.fin,{side:THREE.DoubleSide});g.add(q);
+  const NU=16,NV=10,pos=[],col=[],idx=[],cb=new THREE.Color(k.b),cl=new THREE.Color(k.belly),cf=new THREE.Color(k.fin),c=new THREE.Color();
+  for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++){const u=clamp(i/NU,.004,.996),th=j/NV*Math.PI*2,p=cuSurf(S,u,th);pos.push(p.x,p.y,p.z);const t=Math.cos(th);c.copy(cb).lerp(cl,sstep(.1,-.7,t));if(['stripes','bars'].includes(sp.pat)&&i%3===1&&t>-.6)c.lerp(sp.pat==='bars'?cf:new THREE.Color(0),sp.pat==='bars'?.8:.3);if(sp.pat==='line'&&Math.abs(t-.1)<.35)c.lerp(cf,.8);col.push(c.r,c.g,c.b);}
+  for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+NV+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('color',new THREE.Float32BufferAttribute(col,3));ge.setIndex(idx);ge.computeVertexNormals();mb.side=THREE.DoubleSide;q.add(new THREE.Mesh(ge,mb));
+  const fin=pts=>{const sh=new THREE.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));const f=new THREE.Mesh(new THREE.ShapeGeometry(sh),mf);f.rotation.y=-Math.PI/2;q.add(f);return f;};
+  if(S.tail==='whip'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.07,.015,S.L*.9,6),mf);t.rotation.x=Math.PI/2;t.position.z=-S.L*.93;q.add(t);}
+  else fin(TAILS[S.tail].map(([a,b])=>[-S.L/2-b*S.tk+.05,cuYc(S,1)+a*S.tk]));
+  for(const [nm,uc,us,h,sd] of S.fins2)fin(DORSALS[nm].map(([a,b])=>{const u=clamp(uc+a*us,.02,1);return[S.L/2-u*S.L-b*h*.18,cuSurf(S,u,sd>0?0:Math.PI).y+sd*(b*h*.95-.04)];}));
+  if(S.pec>0)for(const s of S.flat?[]:[-1,1]){const p=cuSurf(S,.25,s*Math.PI*.6),w=new THREE.Mesh(new THREE.CircleGeometry(.3*S.pec*Math.max(.7,S.sf),7),mf);w.scale.set(.5,1,1);w.position.set(p.x+s*.1,p.y-.12,p.z-.2);w.rotation.set(-.7,s*1.1,s*.5);q.add(w);}
+  for(const s of[-1,1]){const p=cuSurf(S,S.eu,S.flat?Math.PI*(s<0?.42:.2):s*Math.PI*S.eth),e=new THREE.Mesh(new THREE.SphereGeometry(S.er,10,8),IS.M.white);e.position.copy(p);q.add(e);const d=new THREE.Mesh(new THREE.SphereGeometry(S.er*.66,8,6),IS.M.dark);d.position.copy(p);d.position.x+=(S.flat?1:s)*S.er*.45;q.add(d);}
+  const X=S.fm.x,bill=X.includes('bill2')?1.9:X.includes('bill')?1.25:sp.beak?.7:0;if(bill){const b=new THREE.Mesh(new THREE.ConeGeometry(.07,bill,6),sp.beak?lam(0xe55b3c):lam(k.b));b.rotation.x=Math.PI/2;b.position.set(0,cuYc(S,0),S.L/2+bill*.42);q.add(b);}
+  if(X.includes('quill')||X.includes('husk'))for(let i=0;i<34;i++){const u=.1+rnd01(i)*.76,th=rnd01(i+70)*6.28,p=cuSurf(S,u,th),n=cuSurfN(S,u,th),m=new THREE.Mesh(new THREE.ConeGeometry(.05,.28,4),mf);m.position.copy(p);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);q.add(m);}
+  if(S.flat)q.rotation.z=Math.PI/2;
+  const b=new THREE.Box3().setFromObject(q),z=b.getSize(new THREE.Vector3());q.scale.setScalar(Lw/Math.max(z.x,z.z));
+  if(sp.pat==='glow')mb.emissive.set(0x5a3a00);
   return g;
 }
 function buildMonster(m){

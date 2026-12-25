@@ -54,7 +54,7 @@ function lmPose(MP,x,z,face,t,walk,y0){
 
 /* ---------- 출현 ---------- */
 function lmCanRoll(){
-  return IS.ready&&!B&&F.mode==='idle'&&IS.mode!=='interior'&&!IS.sailing&&!IS.ride&&!IS.swim&&!IS.fainted&&!IS.build&&!IS.sit&&
+  return IS.ready&&!B&&F.mode==='idle'&&IS.mode!=='interior'&&!IS.sailing&&!IS.ride&&!IS.drive&&!IS.cable&&!IS.swim&&!IS.fainted&&!IS.build&&!IS.sit&&
     $('#modal').hidden&&!(typeof CU!=='undefined'&&CU.open)&&typeof view!=='undefined'&&view==='island';
 }
 function lmSpawn(){
@@ -75,7 +75,7 @@ function updLandMon(dt){
   if(L){
     if(L.state==='battle'){if(!B){IS.lm=null;IS.lmCool=LM_COOL;}return;}
     L.t+=dt;const dx=P.x-L.x,dz=P.z-L.z,d=Math.hypot(dx,dz)||1;
-    const blocked=IS.mode==='interior'||IS.sailing||IS.ride||IS.swim||IS.fainted||!$('#modal').hidden;
+    const blocked=IS.mode==='interior'||IS.sailing||IS.ride||IS.drive||IS.cable||IS.swim||IS.fainted||!$('#modal').hidden;
     if(L.state==='leave'||blocked||d>17||L.t>22){// 포기하고 돌아가요
       if(L.state!=='leave'){L.state='leave';L.lt=0;if(!blocked)toast(`${josa(L.m.name,'이','가')} 포기하고 돌아갔어요. 휴!`);}
       L.lt+=dt;L.x-=dx/d*4*dt;L.z-=dz/d*4*dt;L.walk+=dt*10;lmPose(L.MP,L.x,L.z,Math.atan2(-dx,-dz),IS.t,L.walk,-L.lt*.9);

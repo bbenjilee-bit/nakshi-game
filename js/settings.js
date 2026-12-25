@@ -13,7 +13,7 @@ function goHomeNow(){
     if(IS.mode==='interior'){if(IS.isc)IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';CURVE_U.value=CURVE;
       Object.assign(IS,{inShop:false,inHall:false,inHotel:false,inMuseum:false,inRes:null,inIgloo:false,hotelSi:-1,muRoom:-1});
       $('#interiorBar').hidden=true;$('#labels').style.visibility='';}
-    IS.sailing=false;IS.boatSpd=0;IS.ride=null;IS.fainted=false;if(IS.sit)setSit(false);
+    IS.sailing=false;IS.boatSpd=0;IS.ride=null;leaveRides();IS.fainted=false;if(IS.sit)setSit(false);
     if(!CUR.home||IS.needRebuild){IS.needRebuild=false;IS.arrivedBy=null;buildWorld('home');}
     IS.pl.g.position.set(SPAWN.x,LAND,SPAWN.z);IS.pl.g.rotation.y=Math.PI;IS.yaw=0;
     if(IS.follower){IS.follower.x=SPAWN.x+.8;IS.follower.z=SPAWN.z+1;}

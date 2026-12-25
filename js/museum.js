@@ -3,10 +3,17 @@
 // 로비의 관장에게 잡은 생물을 기증하면 전시관에 하나씩 놓여요. 한 수조 · 우리에는 한 종류만,
 // 다 자라도 30cm가 안 되는 작은 물고기는 관마다 "작은 물고기 수조" 하나에 같이 살아요.
 const AQUA_DEF={x:30,z:4};
-const MU_HALLS=[{k:'river',n:'강 물고기관',c:0x4ab0c8},{k:'sea',n:'바다 물고기관',c:0x2a6ab0},{k:'bug',n:'곤충관',c:0x5fae4a},{k:'ani',n:'동물관',c:0xc8904a},{k:'mon',n:'괴물 물고기관',c:0x6a2a8a},{k:'seafood',n:'해산물관',c:0x2a9a8a},{k:'land',n:'섬 괴물관',c:0x8a5a2a}];
-// 관람 순서: 로비 → 바다 → 강 → 해산물 → 괴물 물고기 → 섬 괴물 → 곤충 → 동물 → 로비
-const MU_ORDER=[1,0,5,4,6,2,3];
-const muNextOf=r=>{const i=MU_ORDER.indexOf(r);return i<0||i>=MU_ORDER.length-1?-1:MU_ORDER[i+1];},muPrevOf=r=>{const i=MU_ORDER.indexOf(r);return i<=0?-1:MU_ORDER[i-1];};
+const MU_HALLS=[{k:'river',n:'강 물고기관',c:0x4ab0c8},{k:'sea',n:'바다 물고기관',c:0x2a6ab0},{k:'bug',n:'곤충관',c:0x5fae4a},{k:'ani',n:'동물관',c:0xc8904a},{k:'mon',n:'바다 괴물관',c:0x4a3aa0},{k:'seafood',n:'해산물관',c:0x2a9a8a},{k:'land',n:'섬 괴물관',c:0x8a5a2a},{k:'rmon',n:'강 괴물관',c:0x2a7a5a}];
+// 수족관 지도: 방 아홉 개가 가로세로 통로로 이어져 있어서 어느 쪽으로든 돌아볼 수 있어요
+//   강 괴물관 ─ 바다 괴물관 ─ 섬 괴물관
+//       │           │            │
+//   강 물고기관 ─ 바다 물고기관 ─ 해산물관
+//       │           │            │
+//     곤충관  ─    로비    ─   동물관
+const MU_MAP=[[7,4,6],[0,1,5],[2,-1,3]],MU_DIR={N:[-1,0,'S','⬆'],S:[1,0,'N','⬇'],W:[0,-1,'E','◀'],E:[0,1,'W','▶']};
+const muRC=r=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(MU_MAP[i][j]===r)return[i,j];return[2,1];};
+const muNb=(r,d)=>{const [i,j]=muRC(r),D=MU_DIR[d],row=MU_MAP[i+D[0]];const v=row&&row[j+D[1]];return v===undefined?null:v;};
+const muName=r=>r===-1?'로비':MU_HALLS[r].n,muCol=r=>r===-1?0x3a6a9a:MU_HALLS[r].c;
 const FRESH=['river','bloom'];
 const isSmall=sp=>sp.max<=30;
 function museum(){S.museum=S.museum||{fish:{},bug:{},ani:{}};S.museum.mon=S.museum.mon||{};S.museum.sea=S.museum.sea||{};S.museum.lmon=S.museum.lmon||{};return S.museum;}
@@ -30,8 +37,13 @@ function addAquaBuilding(M){
   for(const sx of[-2.6,2.6]){const w=new THREE.Mesh(new THREE.BoxGeometry(1.6,1,.08),glowMat(0x6ab8e8,0xffd88a));w.position.set(sx,1.6,2.52);g.add(w);
     const wv=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),lam(0xf6c445));wv.position.set(sx+.3,1.6,2.58);g.add(wv);}
   const sign=makeSign('아쿠아리움',2.6,.55,'#eaf6fc','#2a6ab0');sign.position.set(0,2.75,2.6);g.add(sign);
+  // 따로 있는 출구: 건물 옆면의 초록 문
+  {const d=new THREE.Mesh(new THREE.BoxGeometry(.08,1.9,1.4),glowMat(0x8ae0a8,0x9affb0));d.position.set(3.73,1.25,.2);g.add(d);for(const z of[-.6,1]){const f=new THREE.Mesh(new THREE.BoxGeometry(.14,2.1,.12),lam(0x2a7a4a));f.position.set(3.75,1.3,z);g.add(f);}
+    const aw=new THREE.Mesh(new THREE.BoxGeometry(.9,.1,2),lam(0x2a9a4a));aw.position.set(4.1,2.3,.2);aw.rotation.z=-.18;g.add(aw);const es=makeSign('출구 EXIT',1.7,.42,'#ffffff','#1f8a44');es.position.set(3.8,2.72,.2);es.rotation.y=Math.PI/2;g.add(es);
+    const mt=new THREE.Mesh(new THREE.BoxGeometry(.9,.04,1.5),lam(0x2a7a4a));mt.position.set(4.7,.04,.2);g.add(mt);}
   shadowAll(g,true);g.position.set(P.x,LAND,P.z);const ry=Math.atan2(-P.x,-P.z);g.rotation.y=ry;IS.aquaRy=ry;
   IS.objs.push({kind:'deco',x:P.x,z:P.z,col:2.7,box:{hw:4,hd:2.8,ry},alive:true});// 네모난 건물 모양 그대로 막아요
+  {const ex=P.x+Math.cos(ry)*4.6+Math.sin(ry)*.2,ez=P.z-Math.sin(ry)*4.6+Math.cos(ry)*.2;if(hgt(ex+Math.cos(ry),ez-Math.sin(ry))>LAND-.25)IS.objs.push({kind:'aquaout',x:ex,z:ez,ry:ry+Math.PI/2,y:LAND,alive:true});}
   IS.objs.push({kind:'aquadoor',x:P.x+Math.sin(ry)*3.6,z:P.z+Math.cos(ry)*3.6,y:LAND,alive:true});
 }
 /* ---------- 안 ---------- */
@@ -49,7 +61,7 @@ function muBase(N,wallC,floorC){
   Object.assign(IS,{isc:sc,icam:cam,ihalf:half,ihx:half,iN:N,iobjs:[],isolids:[],muAnim:[]});IS.muCaustic=null;IS.muStreak=null;sizeIsland();
   return{sc,half,L,add};
 }
-function muSlots(half){const out=[];for(let z=-half+1.8;z<half-3;z+=3.1)for(let x=-half+1.7;x<half-1.2;x+=2.9){if(Math.abs(x)<1.6)continue;out.push({x,z});}return out;}
+function muSlots(half){const out=[];for(let z=-half+2.9;z<half-4;z+=3.1)for(const x of[-9.5,-6.6,-3.7,3.7,6.6,9.5,-12.4,12.4]){if(Math.abs(x)>half-1.4)continue;out.push({x,z});}return out;}
 function muNeedN(n){for(const N of[9,11,13,15,17,19,21]){if(muSlots(N*TILE/2).length>=n)return N;}return 21;}
 function makeTank(sc,x,z,w,col){
   const g=new THREE.Group();g.position.set(x,0,z);sc.add(g);
@@ -73,7 +85,7 @@ function buildMuRoom(r){
     const cur=makePlayer(IS.M,{npc:true,style:'long',shirt:0x2a6ab0,hair:0xd8d0c0,pants:0x3a3a4a});cur.g.position.set(0,0,-half+2.5);sc.add(cur.g);
     IS.isolids.push({x:0,z:-half+3.4,hw:1.75,hd:.55});
     muWallTank(sc,0,-half,6.6,3.1,1.0,muPickFish(FISH.filter(f=>!isFreshF(f)&&!BIGF(f)),7),null,0x2a8ac0);// 뒤쪽 벽 대형 수조
-    IS.iobjs.push({kind:'mudesk',x:0,z:-half+4.3,alive:true},{kind:'muexit',x:0,z:half-.4,alive:true},{kind:'mutank',x:half-1.7,z:half-2.1,alive:true});
+    IS.iobjs.push({kind:'mudesk',x:0,z:-half+4.3,alive:true},{kind:'mutank',x:half-1.7,z:half-2.1,alive:true});
     const tk=makeTank(sc,half-1.7,half-.85,1.4,0x4ab0c8);tk.rotation.y=Math.PI;IS.isolids.push({x:half-1.7,z:half-.85,hw:.8,hd:.7});
     // 로비 가운데 둥근 환영 수조: 기증한 바다 물고기 몇 마리가 빙글빙글
     {const c=new THREE.Group();c.position.set(0,0,.9);sc.add(c);
@@ -85,24 +97,16 @@ function buildMuRoom(r){
       fs.forEach(f=>muSwimmer(c,muMakeFish(f,m.fish[f.id],.55,.32),{r:.88,y0:.72,y1:2.12}));
       IS.isolids.push({x:0,z:.9,hw:1.1,hd:1.1});}
     const ts=makeSign('옛 수조',1.1,.3,'#eaf6fc','#2a6ab0');ts.position.set(half-1.7,2.4,half-.85);ts.rotation.y=Math.PI;sc.add(ts);
-    // 관람 입구는 하나: 오른쪽 벽 문으로 들어가 관을 차례로 돌고, 마지막 관에서 로비로 돌아와요
-    {const p={x:half,z:-1,ry:-Math.PI/2},h=MU_HALLS[MU_ORDER[0]];
-      const fr=add(new THREE.BoxGeometry(.3,2.9,2.3),L(0x2a4a6a),p.x-.05,1.45,p.z);const d=add(new THREE.BoxGeometry(.12,2.4,1.6),L(h.c,{emissive:new THREE.Color(h.c).multiplyScalar(.25)}),p.x-.15,1.2,p.z);
-      const sg=makeSign('관람 시작 → '+h.n,2.6,.46,'#ffffff','#2a6ab0');sg.position.set(p.x-.25,2.75,p.z);sg.rotation.y=p.ry;sc.add(sg);
-      for(let i=0;i<5;i++){const ar=add(new THREE.ConeGeometry(.16,.34,3),L(0x4ab0e0,{emissive:0x1a5070}),half-1.2-i*1.1,.03,p.z);ar.rotation.set(-Math.PI/2,0,-Math.PI/2);ar.scale.y=.6;IS.muAnim.push({k:'twinkle',o:ar,ph:-i*.9});}
-      IS.iobjs.push({kind:'muhall',to:MU_ORDER[0],x:p.x-.9,z:p.z,alive:true});}
-    {const mp=makeSign('관람 순서 · '+MU_ORDER.map(i=>MU_HALLS[i].n.replace('관','')).join(' → '),5.4,.5,'#ffffff','#2a4a6a');mp.position.set(-half+.12,2.6,-1);mp.rotation.y=Math.PI/2;sc.add(mp);}
     return;
   }
   const H=MU_HALLS[r];IS.iobjs=[];
   if(H.k==='river'||H.k==='sea'){buildFishHall(H);return;}
   if(H.k==='bug'){buildBugHall();return;}
-  if(H.k==='mon'){buildMonHall();return;}
+  if(H.k==='mon'||H.k==='rmon'){buildMonHall(H.k==='rmon');return;}
   if(H.k==='seafood'){buildSeaHall();return;}
   if(H.k==='land'){buildLandHall();return;}
   // 동물관
   const list=Object.keys(ANIMALS).filter(id=>m.ani[id]);const N=muNeedN(list.length);const{sc,half}=muBase(N,0xf4ead8,[0xd8c8a0,0xc8b890]);const slots=muSlots(half);
-  IS.iobjs.push({kind:'muexit',x:0,z:half-.4,alive:true});
   list.forEach((id,i)=>{const s=slots[i];if(!s)return;const g=new THREE.Group();g.position.set(s.x,0,s.z);sc.add(g);
     const grass=new THREE.Mesh(new THREE.BoxGeometry(2.4,.06,2.2),new THREE.MeshLambertMaterial({color:0x7ac45a}));grass.position.y=.03;g.add(grass);
     for(const [x1,z1,x2,z2] of[[-1.2,-1.1,1.2,-1.1],[-1.2,-1.1,-1.2,1.1],[1.2,-1.1,1.2,1.1],[-1.2,1.1,1.2,1.1]]){const len=Math.hypot(x2-x1,z2-z1);const r=new THREE.Mesh(new THREE.BoxGeometry(.06,.08,len),new THREE.MeshLambertMaterial({color:0x8a5a32}));r.position.set((x1+x2)/2,.55,(z1+z2)/2);r.rotation.y=Math.atan2(x2-x1,z2-z1);g.add(r);
@@ -136,6 +140,8 @@ function causticTex(){if(MU_CAU)return MU_CAU;const N=256,c=document.createEleme
 function streakTex(){if(MU_STREAK)return MU_STREAK;const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle='#bfe8f0';x.fillRect(0,0,64,128);
   const r=mulberry(3);for(let i=0;i<26;i++){x.fillStyle=`rgba(255,255,255,${.3+r()*.5})`;const px=r()*64,py=r()*128,h=20+r()*50;x.fillRect(px,py,1.5+r()*2,h);x.fillRect(px,py-128,1.5,h);}
   MU_STREAK=new THREE.CanvasTexture(c);MU_STREAK.wrapS=MU_STREAK.wrapT=THREE.RepeatWrapping;return MU_STREAK;}
+// 안쪽 벽 장식의 부딪힘: 가운데 통로 너비만큼은 비워요
+function muBackSolid(z,hd){const w=(IS.ihx-1.35)/2;for(const s of[-1,1])IS.isolids.push({x:s*(1.35+w),z,hw:w,hd});}
 function muHall(hx,hz,o){
   muFreeHQ();if(IS.isc)IS.isc.traverse(k=>{if(k.geometry)k.geometry.dispose();});
   const sc=new THREE.Scene();sc.background=new THREE.Color(o.bg);sc.fog=new THREE.Fog(o.bg,20,52);
@@ -149,7 +155,7 @@ function muHall(hx,hz,o){
   wall(hx*2+.6,0,-hz-.15,0);wall(hz*2,-hx-.15,0,Math.PI/2);wall(hz*2,hx+.15,0,Math.PI/2);
   add(new THREE.BoxGeometry(1.6,.03,.8),L(o.mat||0x2a6ab0),0,.03,hz-.45);
   IS.iwin=add(new THREE.BoxGeometry(.01,.01,.01),L(0),0,-5,0);
-  Object.assign(IS,{isc:sc,icam:cam,ihalf:hz,ihx:hx,iN:Math.round(hz*2/TILE),iobjs:[{kind:'muexit',x:0,z:hz-.4,alive:true}],isolids:[],muAnim:[]});sizeIsland();
+  Object.assign(IS,{isc:sc,icam:cam,ihalf:hz,ihx:hx,iN:Math.round(hz*2/TILE),iobjs:[],isolids:[],muAnim:[]});sizeIsland();
   return{sc,L,add};
 }
 // 줄지어 놓기: 가운데는 통로, 양쪽에 두 칸씩. 큰 수조(wide)는 한쪽을 통째로 써요.
@@ -184,7 +190,7 @@ function muTank(sc,it,zk){const Z=MU_ZONE[zk],w=it.w,g=new THREE.Group();g.posit
   for(const sx of[-1,1])for(const sz of[-1,1])muMesh(new THREE.BoxGeometry(.06,1.5,.06),muLm(0x2a2e36),sx*w/2,1.45,sz*MU_TD/2,g);
   for(let i=0;i<3;i++){const b=muMesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}),-w/2+.3+Math.random()*(w-.6),.9,-.2+Math.random()*.3,g);IS.muAnim.push({k:'bub',o:b,ph:Math.random()});}
   return g;}
-function muAddFish(tank,f,cm,w,n,i){const many=n>1,maxL=many?clamp(w*.85/(Math.sqrt(n)+1.2),.26,.55):Math.min(w*.4,isSmall(f)?.75:1.35),maxH=many?.34:isSmall(f)?.42:.6;
+function muAddFish(tank,f,cm,w,n,i){const many=n>1,maxL=many?clamp(w*.85/(Math.sqrt(n)+1.2),.26,.55):Math.min(w*.5,isSmall(f)?.95:1.5),maxH=many?.34:isSmall(f)?.5:.72;
   muSwimmer(tank,muMakeFish(f,cm,maxL,maxH),{hw:w/2-.04,hd:MU_TD/2-.05,y0:.9,y1:2.12});}
 function buildFishHall(H){
   const m=museum(),list=hallFish(H.k),sea=H.k==='sea',items=[];
@@ -210,16 +216,17 @@ function buildFishHall(H){
     const sch=new THREE.Group();sch.position.set(0,1.9,-hz+.62);sc.add(sch);const sm=new THREE.MeshBasicMaterial({color:0xcfe0ea});
     for(let i=0;i<26;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.05,.22,4),sm);f.rotation.z=Math.PI/2;f.position.set((Math.random()-.5)*2.4,(Math.random()-.5)*.9,0);sch.add(f);}
     IS.muAnim.push({k:'school',o:sch,W:W/2-1.6});
-    IS.isolids.push({x:0,z:-hz+.35,hw:hx,hd:.45});
-    const t=makeSign('바다 전망창',2.2,.42,'#1f4a7a','#ffffff');t.position.set(0,3.85,-hz+.75);sc.add(t);
-  }else{// 안쪽 끝: 바위 절벽 폭포와 웅덩이
-    const rk=L(0x6a6a62);for(let i=0;i<11;i++){const s=.9+Math.random()*.8,k=add(new THREE.DodecahedronGeometry(s,0),rk,-hx+.6+i*(hx*2-1.2)/10,s*.7+(Math.abs(i-5)<2?1.6:0),-hz+.6);k.rotation.set(Math.random()*3,Math.random()*3,0);}
-    const st=streakTex();st.repeat.set(1,1.4);const fall=add(new THREE.PlaneGeometry(2,3.4),new THREE.MeshBasicMaterial({map:st,transparent:true,opacity:.9}),0,1.75,-hz+1.25);IS.muStreak=st;
-    const pool=add(new THREE.CircleGeometry(1,28),new THREE.MeshPhongMaterial({color:0x4a9a9a,emissive:0x123a3a,shininess:120,transparent:true,opacity:.92}),0,.06,-hz+2.3);pool.rotation.x=-Math.PI/2;pool.scale.set(3.2,1.3,1);
-    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;add(new THREE.DodecahedronGeometry(.22+Math.random()*.12,0),rk,Math.cos(a)*3.3,.12,-hz+2.3+Math.sin(a)*1.4);}
-    for(let i=0;i<5;i++){const f=add(new THREE.SphereGeometry(.18+Math.random()*.12,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}),(Math.random()-.5)*1.6,.15,-hz+1.45);IS.muAnim.push({k:'foam',o:f,ph:Math.random()*6});}
-    for(let i=0;i<4;i++){const p=add(new THREE.CylinderGeometry(.22,.22,.02,10),L(0x4a9a4a),-2.2+i*1.4+Math.random()*.3,.08,-hz+2.6+(i%2)*.4);if(i===1)add(new THREE.SphereGeometry(.08,8,6),L(0xf4a8c8),p.position.x,.14,p.position.z);}
-    IS.isolids.push({x:0,z:-hz+1.4,hw:hx,hd:1.0},{x:0,z:-hz+2.3,hw:3.4,hd:1.45});
+    muBackSolid(-hz+.35,.45);
+    const t=makeSign('바다 전망창',2.2,.42,'#1f4a7a','#ffffff');t.position.set(-5.8,3.85,-hz+.75);sc.add(t);
+  }else{// 안쪽 끝: 바위 절벽 폭포와 웅덩이 (가운데는 강 괴물관으로 가는 통로라 비워 둬요)
+    const FX=5.8;
+    const rk=L(0x6a6a62);for(let i=0;i<11;i++){const s=.9+Math.random()*.8,rx=-hx+.6+i*(hx*2-1.2)/10;if(Math.abs(rx)<2)continue;const k=add(new THREE.DodecahedronGeometry(s,0),rk,rx,s*.7+(Math.abs(rx+FX)<2.5?1.6:0),-hz+.6);k.rotation.set(Math.random()*3,Math.random()*3,0);}
+    const st=streakTex();st.repeat.set(1,1.4);const fall=add(new THREE.PlaneGeometry(2,3.4),new THREE.MeshBasicMaterial({map:st,transparent:true,opacity:.9}),-FX,1.75,-hz+1.25);IS.muStreak=st;
+    const pool=add(new THREE.CircleGeometry(1,28),new THREE.MeshPhongMaterial({color:0x4a9a9a,emissive:0x123a3a,shininess:120,transparent:true,opacity:.92}),-FX,.06,-hz+2.3);pool.rotation.x=-Math.PI/2;pool.scale.set(3.2,1.3,1);
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;add(new THREE.DodecahedronGeometry(.22+Math.random()*.12,0),rk,-FX+Math.cos(a)*3.3,.12,-hz+2.3+Math.sin(a)*1.4);}
+    for(let i=0;i<5;i++){const f=add(new THREE.SphereGeometry(.18+Math.random()*.12,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}),-FX+(Math.random()-.5)*1.6,.15,-hz+1.45);IS.muAnim.push({k:'foam',o:f,ph:Math.random()*6});}
+    for(let i=0;i<4;i++){const p=add(new THREE.CylinderGeometry(.22,.22,.02,10),L(0x4a9a4a),-FX-2.2+i*1.4+Math.random()*.3,.08,-hz+2.6+(i%2)*.4);if(i===1)add(new THREE.SphereGeometry(.08,8,6),L(0xf4a8c8),p.position.x,.14,p.position.z);}
+    muBackSolid(-hz+1.4,1);IS.isolids.push({x:-FX,z:-hz+2.3,hw:3.4,hd:1.45});
   }
   if(!list.length)toast('아직 기증한 물고기가 없어요. 로비의 관장님께 기증해 봐요!');
 }
@@ -254,16 +261,18 @@ function buildBugHall(){
   IS.isolids.push({x:-3.6,z:-hz+1.4,hw:1.0,hd:1.0},{x:3.4,z:-hz+1.6,hw:2.1,hd:1.4});
   if(!list.length)toast('아직 기증한 곤충이 없어요.');
 }
-function enterMuseum(r){
+function enterMuseum(r,dir){
   fade(()=>{if(IS.mode==='interior')IS.isc.remove(IS.pl.g);else IS.sc.remove(IS.pl.g);
-    IS.inShop=true;IS.inMuseum=true;IS.muRoom=r;buildMuRoom(r);if(r>=0)muAddNext(r);litSigns(IS.isc);IS.mode='interior';CURVE_U.value=0;IS.isc.add(IS.pl.g);
-    IS.pl.g.position.set(0,0,IS.ihalf-1);IS.pl.g.rotation.y=Math.PI;IS.icam.position.set(0,7.6,IS.ihalf+7);/* 카메라가 머리 위에서 출발하지 않게 */$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
-    if(r===-1)toast('아쿠아리움이에요! 관장님께 잡은 생물을 기증하면 전시관에 놓여요.');else{const n=muNextOf(r);toast(`${MU_HALLS[r].n}이에요. 다 보면 오른쪽 문으로 ${n<0?'로비로 나가요':MU_HALLS[n].n+'에 가요'}.`);}},400);
+    IS.inShop=true;IS.inMuseum=true;IS.muRoom=r;buildMuRoom(r);muAddDoors(r);litSigns(IS.isc);IS.mode='interior';CURVE_U.value=0;IS.isc.add(IS.pl.g);
+    // 들어온 방향의 맞은편 문 앞에서 시작해요 (오른쪽 문으로 나가면 다음 방의 왼쪽 문)
+    const e=dir?MU_DIR[dir][2]:'S',p=muDoorPos(r,e),P=IS.pl.g;
+    P.position.set(p.x+(e==='W'?1.9:e==='E'?-1.9:0),0,p.z+(e==='N'?2.4:e==='S'?-1.5:0));P.rotation.y={N:0,S:Math.PI,W:Math.PI/2,E:-Math.PI/2}[e];
+    IS.icam.position.set(P.position.x*.7,7.6,P.position.z+8);/* 카메라가 머리 위에서 출발하지 않게 */$('#labels').style.visibility='hidden';$('#interiorBar').hidden=true;
+    toast(r===-1?'아쿠아리움 로비예요! 왼쪽 · 오른쪽 · 안쪽 통로로 가고, 관장님께 생물을 기증할 수 있어요.':`${muName(r)}이에요.`);},400);
 }
-function exitMuseum(){
-  if(IS.muRoom>=0){enterMuseum(muPrevOf(IS.muRoom));return;}
+function exitMuseum(out){
   fade(()=>{IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';IS.inShop=false;IS.inMuseum=false;CURVE_U.value=CURVE;
-    const o=IS.objs.find(o=>o.kind==='aquadoor'),ry=IS.aquaRy;IS.pl.g.position.set(o.x+Math.sin(ry)*.6,LAND,o.z+Math.cos(ry)*.6);IS.pl.g.rotation.y=ry;$('#labels').style.visibility='';
+    const o=out&&IS.objs.find(o=>o.kind==='aquaout')||IS.objs.find(o=>o.kind==='aquadoor'),ry=o.ry!=null?o.ry:IS.aquaRy;IS.pl.g.position.set(o.x+Math.sin(ry)*.6,LAND,o.z+Math.cos(ry)*.6);IS.pl.g.rotation.y=ry;$('#labels').style.visibility='';
     if(IS.needRebuild){IS.needRebuild=false;rebuildKeep();}},400);
 }
 // 벽면 대형 수조: 벽에 붙어 있는 커다란 수조 (물고기 떼 + 기증한 물고기 몇 마리)
@@ -305,46 +314,50 @@ function muMonTank(sc,x,cz,W,D,mons,label,maxL,wcol){const g=new THREE.Group();g
   for(const mo of mons){const MP=buildMonster(mo),o=new THREE.Group();o.rotation.order='YXZ';o.add(MP.g);
     const bx=new THREE.Box3().setFromObject(MP.g),sz=bx.getSize(new THREE.Vector3()),c=bx.getCenter(new THREE.Vector3());
     const k=Math.min(maxL/Math.max(sz.x,sz.z,.01),1.6/Math.max(sz.y,.01));MP.g.scale.setScalar(k);MP.g.position.copy(c).multiplyScalar(-k);
-    const low=mo.kind==='crab';const a=muSwimmer(g,{o,F:null,L:Math.max(sz.x,sz.z)*k,H:sz.y*k},{hw:W/2-.1,hd:D/2-.1,y0:.5,y1:low?.5+sz.y*k+.05:3.35});a.mp=MP;a.cruise*=.7;}
+    const low=mo.kind==='crab';const a=muSwimmer(g,{o,F:null,L:sz.z*k,W:sz.x*k,H:sz.y*k},{hw:W/2-.1,hd:D/2-.1,y0:.5,y1:low?.5+sz.y*k+.05:3.35});a.mp=MP;a.cruise*=.7;}
   const sg=makeSign(label,Math.min(W*.6,3),.42,'#ffffff','#5a2a6a');sg.position.set(x,3.85,cz+D/2);sc.add(sg);
   IS.isolids.push({x,z:cz,hw:W/2+.2,hd:D/2+.2});
   IS.iobjs.push({kind:'exhibit',mon:[...new Set(mons.map(x=>x.id))],x,z:cz+D/2+.9,alive:true});}
-// 괴물 물고기관: 괴물마다 큰 수조 하나씩, 크라켄은 맨 안쪽 거대 수조
-function buildMonHall(){
-  const m=museum(),list=MONSTERS.filter(x=>muMonN(x.id)>0),dup=x=>Array(Math.min(MU_MON_MAX,muMonN(x.id))).fill(x);
-  const boss=list.filter(x=>x.boss),sea=list.filter(x=>!x.boss&&!isRiverMon(x)),river=list.filter(x=>!x.boss&&isRiverMon(x));
-  // 안쪽부터: 보스 거대 수조 → 바다 괴물 → 강 괴물 (입구 쪽)
-  const ROW=5.6,D=3.4,hx=MU_HX,backD=boss.length?6.4:1.4,secs=[[sea,'🌊 바다 괴물',0x24306a,'#2a4a8a'],[river,'🏞 강 괴물',0x1f4a3a,'#2a6a4a']].filter(s=>s[0].length);
-  const rows=secs.reduce((a,s)=>a+Math.ceil(s[0].length/4),0),hz=Math.max(7.5,(backD+2+rows*ROW+secs.length*1.2+3)/2);
-  const{sc}=muHall(hx,hz,{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:1,dir:.45,floor:0x3a2f4c,wall:0x342644,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
-  if(boss.length)muMonTank(sc,0,-hz+.6+2.6,hx*2-1.6,5.2,boss.flatMap(dup),'👑 '+boss.map(x=>x.name+(muMonN(x.id)>1?' ×2':'')).join(' · '),4.2);
-  let z=-hz+backD+D/2+.8;
-  for(const [ms,name,wc,sc2] of secs){z+=1.2;
-    const zs=makeSign(name,2.6,.5,'#ffffff',sc2);zs.position.set(0,3.9,z-D/2-.3);sc.add(zs);
-    ms.forEach((mo,i)=>{const n=Math.min(MU_MON_MAX,muMonN(mo.id));muMonTank(sc,[-3.45,3.45,-8.25,8.25][i%4],z+Math.floor(i/4)*ROW,4.5,D,dup(mo),mo.name+(n>1?' ×2':''),n>1?1.75:2.1,wc);});
-    z+=Math.ceil(ms.length/4)*ROW;}
-  const t=makeSign('🐙 괴물 물고기관',3.2,.5,'#ffffff','#5a2a6a');t.position.set(0,3.3,hz-1.6);sc.add(t);
-  if(!list.length){const e=makeSign('아직 전시된 괴물이 없어요 · 낚시 전투에서 이기면 넣을 수 있어요',6,.42,'#ffffff','#3a2a4a');e.position.set(0,2,-2);sc.add(e);}
+// 바다 괴물관 · 강 괴물관: 괴물마다 큰 수조 하나씩, 크라켄 같은 대장은 맨 안쪽 거대 수조
+function buildMonHall(riv){
+  const list=MONSTERS.filter(x=>muMonN(x.id)>0&&isRiverMon(x)===!!riv),dup=x=>Array(Math.min(MU_MON_MAX,muMonN(x.id))).fill(x);
+  const boss=list.filter(x=>x.boss),ms=list.filter(x=>!x.boss);
+  const ROW=5.6,D=3.4,hx=MU_HX,backD=boss.length?6.6:2.4,rows=Math.ceil(ms.length/4),hz=Math.max(8,(backD+2+rows*ROW+4.4)/2);
+  const{sc,L,add}=muHall(hx,hz,riv?{bg:0x0c1c16,sky:0xb8f0d0,ground:0x10221a,hemi:1,dir:.45,floor:0x35503f,wall:0x2a4a3a,caustic:0x70ffb0,path:0x5a5038,mat:0x2a7a5a}
+    :{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:1,dir:.45,floor:0x3a2f4c,wall:0x2e2a54,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
+  // 방마다 분위기가 달라요: 강은 바위와 갈대, 바다는 산호 기둥과 배 조각
+  for(let i=0;i<12;i++){const x=-hx+.7+i*(hx*2-1.4)/11;if(Math.abs(x)<2)continue;
+    if(riv){const s=.6+(i%3)*.2,k=add(new THREE.DodecahedronGeometry(s,0),L(0x5a6a58),x,s*.6,-hz+.5);k.rotation.set(i,i*2,0);for(let q=0;q<3;q++){const h=1.4+((i+q)%3)*.4;add(new THREE.ConeGeometry(.05,h,4),L(0x6aa04a),x+.3-q*.25,h/2+.3,-hz+.9);}}
+    else{const h=1+(i%4)*.5;add(new THREE.ConeGeometry(.28,h,6),L([0xd86a8a,0x8a6ad0,0xe09a50][i%3]),x,h/2,-hz+.5);}}
+  boss.forEach((b,i)=>{const w=boss.length>1?8.4:hx*2-1.6;muMonTank(sc,boss.length>1?(i%2?5.9:-5.9):0,-hz+1.7+2.6,w,5.2,dup(b),'👑 '+b.name,4.2);});
+  const z=-hz+backD+D/2+1.6;ms.forEach((mo,i)=>muMonTank(sc,[-3.75,3.75,-8.75,8.75][i%4],z+Math.floor(i/4)*ROW,4.5,D,dup(mo),mo.name,muMonN(mo.id)>1?1.75:2.1,riv?0x1f5a44:0x24306a));
+  const t=makeSign(riv?'🏞 강 괴물관':'🌊 바다 괴물관',3.4,.56,'#ffffff',riv?'#2a6a4a':'#2a3a8a');t.position.set(0,3.3,hz-1.6);sc.add(t);
+  if(!list.length){const e=makeSign(`아직 전시된 ${riv?'강':'바다'} 괴물이 없어요 · 낚시 전투에서 이기면 넣을 수 있어요`,6,.42,'#ffffff','#3a2a4a');e.position.set(0,2,-2);sc.add(e);}
 }
 /* ---------- 수조 물고기: 잡았을 때와 같은 정밀 모델로 자연스럽게 헤엄쳐요 ---------- */
 // 그래픽이 '낮음'이면 가벼운 모델을 써요. 움직임(방향 전환·속도·상하)은 같아요.
 function muMakeFish(sp,cm,maxL,maxH){
   const o=new THREE.Group();o.rotation.order='YXZ';
   if(gfxLevel()!=='low'&&typeof hqFish==='function'){
-    const F=hqFish(sp,cm,{nu:40,nv:16,texK:.125}),S=F.S,total=S.L+F.tailLen,span=Math.max(total,S.W0*2.2);
-    const ht=S.H0*2+(S.dorsal==='sun'?S.H0*1.6:F.sf*.9),k=Math.min(maxL/span,maxH/ht);
-    F.inner.position.set(0,-cuYc(S,.4),F.tailLen/2);
-    const root=new THREE.Group();root.scale.setScalar(k);root.add(F.inner);o.add(root);
+    const F=hqFish(sp,cm,{nu:40,nv:16,texK:.125}),S=F.S,roll=new THREE.Group();roll.add(F.inner);if(S.flat)F.inner.rotation.z=Math.PI/2;/* 광어 · 가자미는 바닥에 납작하게 누워 헤엄쳐요 */
+    // 뿔 · 창 주둥이 · 긴 지느러미까지 모두 잰 실제 크기로 맞춰요 (수조 밖으로 안 튀어나오게)
+    hqDeform(F,0,0,0);roll.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(roll),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());
+    const span=Math.max(sz.z,sz.x),ht=sz.y,k=Math.min(maxL/span,maxH*1.25/ht);
+    F.inner.position.set(-ct.x,-ct.y,-ct.z);
+    const root=new THREE.Group();root.scale.setScalar(k);root.add(roll);o.add(root);
     // 지느러미 기준점은 한 번만 계산해 둬요
     for(const fn of F.fins){const c=[];for(let i=0;i<fn.ab.length/2;i++){const a=fn.ab[i*2],b=fn.ab[i*2+1],pl=fn.place(a,b);c.push(pl.u,pl.p.x,pl.p.y,pl.p.z,pl.n.x,pl.n.y,pl.n.z,a,b);}fn.c=c;}
-    return{o,F,L:span*k,H:ht*k};}
+    return{o,F,L:sz.z*k,W:sz.x*k,H:ht*k};}
   const fm=buildFishSimple(sp,cm),box=new THREE.Box3().setFromObject(fm).getSize(new THREE.Vector3());
-  const k=Math.min(maxL/Math.max(box.x,box.z,.01),maxH/Math.max(box.y,.01));fm.scale.setScalar(k);fm.rotation.y=-Math.PI/2;o.add(fm);
-  return{o,F:null,L:Math.max(box.x,box.z)*k,H:box.y*k};}
+  const k=Math.min(maxL/Math.max(box.x,box.z,.01),maxH/Math.max(box.y,.01));fm.scale.setScalar(k);o.add(fm);
+  return{o,F:null,L:Math.max(box.x,box.z)*k,W:Math.min(box.x,box.z)*k,H:box.y*k};}
 // B: 상자형 {hw,hd,y0,y1} 또는 원통형 {r,y0,y1}
 function muSwimmer(parent,fish,B){
-  const{o,F,L,H}=fish,y0=B.y0+H*.5,y1=Math.max(y0,B.y1-H*.5);
-  const a={k:'swim',o,F,L,B:Object.assign({},B,{y0,y1}),yaw:Math.random()*Math.PI*2,pitch:0,roll:0,turn:0,v:0,cruise:0,tt:0,ph:Math.random()*9,bt:Math.random()*6,tgt:new THREE.Vector3()};
+  // 긴 수염·꼬리까지 재서, 어느 쪽으로 돌아도 유리 밖으로 나가지 않는 크기로 맞춰요
+  let R=0,RX=0;if(!B.r&&!fish.kindMon){const v=new THREE.Vector3();fish.o.updateMatrixWorld(true);fish.o.traverse(m=>{const q=m.isMesh&&m.geometry.attributes.position;if(!q)return;for(let i=0;i<q.count;i+=3){v.fromBufferAttribute(q,i).applyMatrix4(m.matrixWorld);R=Math.max(R,Math.hypot(v.x,v.z));RX=Math.max(RX,Math.abs(v.x));}});
+    const k=Math.min(1,(B.hd-.08)/Math.max(R,.01));if(k<1){for(const c of fish.o.children){c.scale.multiplyScalar(k);c.position.multiplyScalar(k);}fish.L*=k;fish.W=(fish.W||0)*k;fish.H*=k;R*=k;RX*=k;}}
+  const{o,F,H}=fish,L=Math.max(fish.L,R*2,.05),y0=B.y0+H*.5,y1=Math.max(y0,B.y1-H*.5);
+  const a={k:'swim',o,F,L,H,Wd:Math.max(fish.W||L*.3,RX*2),B:Object.assign({},B,{y0,y1}),yaw:Math.random()*Math.PI*2,pitch:0,roll:0,turn:0,v:0,cruise:0,tt:0,ph:Math.random()*9,bt:Math.random()*6,tgt:new THREE.Vector3()};
   muPick(a);o.position.copy(a.tgt);muPick(a);a.v=a.cruise*.6;parent.add(o);IS.muAnim.push(a);return a;}
 function muPick(a){const B=a.B,m=a.L*.5;
   if(B.r){const rr=Math.max(0,B.r-m)*Math.sqrt(Math.random()),q=Math.random()*Math.PI*2;a.tgt.set(Math.cos(q)*rr,0,Math.sin(q)*rr);}
@@ -372,15 +385,15 @@ function muSwimUpd(a,dt,t){
   P.x+=Math.sin(a.yaw)*a.v*dt;P.z+=Math.cos(a.yaw)*a.v*dt;
   const dy=a.tgt.y-P.y;P.y+=clamp(dy,-1,1)*dt*.5*Math.min(1,a.v/(a.L*.3)+.3);
   // 유리에 몸이 닿지 않게: 머리·꼬리가 차지하는 폭만큼 안쪽으로
-  const ex=Math.abs(Math.sin(a.yaw))*a.L*.5+.04,ez=Math.abs(Math.cos(a.yaw))*a.L*.5+.04;
-  if(B.r){const lim=Math.max(0,B.r-a.L*.5),h=Math.hypot(P.x,P.z);if(h>lim){P.x*=lim/h;P.z*=lim/h;}}
+  const rl=(a.H||0)*.65*(Math.abs(a.roll)+.03),sy=Math.abs(Math.sin(a.yaw)),cy=Math.abs(Math.cos(a.yaw)),ex=(sy*a.L+cy*a.Wd)*.5+.1+cy*rl,ez=(cy*a.L+sy*a.Wd)*.5+.1+sy*rl;
+  if(B.r){const lim=Math.max(0,B.r-Math.hypot(a.L,a.Wd)*.5),h=Math.hypot(P.x,P.z);if(h>lim){P.x*=lim/h;P.z*=lim/h;}}
   else{P.x=clamp(P.x,-Math.max(0,B.hw-ex),Math.max(0,B.hw-ex));P.z=clamp(P.z,-Math.max(0,B.hd-ez),Math.max(0,B.hd-ez));}
   P.y=clamp(P.y,B.y0,B.y1);
   a.pitch=lerp(a.pitch,clamp(-dy*.9,-.32,.32)*Math.min(1,a.v/(a.L*.25)+.2),Math.min(1,dt*2));a.roll=lerp(a.roll,-a.turn*.12,Math.min(1,dt*3));
   a.o.rotation.set(a.pitch,a.yaw,a.roll+Math.sin(t*1.1+a.ph)*.03);
   const sp=a.v/Math.max(a.L,.05);a.bt+=dt*(3.2+sp*7+Math.abs(a.turn)*3);
   if(a.mp){animMonster(a.mp,t,.25+.2*Math.sin(t*.7+a.ph));return;}
-  if(a.F&&muNear(a)){const S=a.F.S,amp=(.035+.05*Math.min(1.4,sp)+Math.abs(a.turn)*.025)*(S.ray?.45:S.L>5?1.3:1);muDeform(a.F,t,a.bt,amp,-a.turn*.09*(S.ray?.3:1));}
+  if(a.F&&muNear(a)){const S=a.F.S,amp=(.035+.05*Math.min(1.4,sp)+Math.abs(a.turn)*.025)*(S.ray?.3:S.flat?.6:S.L>6?1.3:1);muDeform(a.F,t,a.bt,amp,-a.turn*.09*(S.ray?.3:1));}
   else{const c=a.o.children[0];if(c)c.rotation.y=-Math.PI/2+Math.sin(a.bt)*.12;}}
 // 장면을 바꿀 때 정밀 물고기 텍스처를 풀어 줘요
 function muFreeHQ(){for(const a of IS.muAnim||[])if(a.F){a.F.tex.map.dispose();a.F.tex.nrm.dispose();a.o.traverse(n=>{if(n.material){if(n.material.map&&n.material.map!==a.F.tex.map)n.material.map.dispose();n.material.dispose();}});}}
@@ -412,7 +425,7 @@ function openDonate(){
   const m=museum(),items=S.pocket.map((s,i)=>[s,i]).filter(([s])=>s&&(s.k==='fish'&&!m.fish[s.d.sp]||s.k==='bug'&&!m.bug[s.d.id]||s.k==='sea'&&!m.sea[s.d.id]));
   const f=IS.follower&&IS.follower.state==='tamed'&&!m.ani[IS.follower.id]?IS.follower:null;
   const cnt=Object.keys(m.fish).length+Object.keys(m.bug).length+Object.keys(m.ani).length+Object.keys(m.mon).filter(k=>m.mon[k]).length+Object.keys(m.sea).length;
-  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length} · 괴물 ${Object.keys(m.mon).filter(k=>m.mon[k]).length}/${MONSTERS.length} · 해산물 ${Object.keys(m.sea).length}/${SEA.length}</p><p class="hint">괴물은 낚시 전투에서 이기면 바로 괴물 물고기관에 넣을 수 있어요.</p>
+  openModal(`<h2>🐟 관장님</h2><p>지금까지 <b>${cnt}종</b>을 기증받았어요. 물고기 ${Object.keys(m.fish).length}/${FISH.length} · 곤충 ${Object.keys(m.bug).length}/${BUGS.length} · 동물 ${Object.keys(m.ani).length}/${Object.keys(ANIMALS).length} · 괴물 ${Object.keys(m.mon).filter(k=>m.mon[k]).length}/${MONSTERS.length} · 해산물 ${Object.keys(m.sea).length}/${SEA.length}</p><p class="hint">괴물은 낚시 전투에서 이기면 바로 강 · 바다 괴물관에 넣을 수 있어요.</p>
     ${items.length||f?'<p class="hint">아직 전시관에 없는 생물이에요. 기증하면 전시관에 놓이고 골드를 조금 드려요.</p>':'<p class="hint">주머니에 새로 기증할 물고기 · 곤충 · 해산물이 없어요. 길들인 동물을 데리고 와도 돼요.</p>'}
     <div class="sell">${items.map(([s,i])=>`<div class="fcard"><div class="nm"><span>${itemName(s)}</span><span class="meta">${s.k==='fish'?`${s.d.cm} cm`:s.d.cm?`${s.d.cm} cm`:''}</span></div><button class="btn primary" data-i="${i}">기증하기</button></div>`).join('')}
     ${f?`<div class="fcard"><div class="nm"><span>${f.def.name} (데려온 동물)</span></div><button class="btn primary" id="dAni">기증하기</button></div>`:''}</div>
@@ -425,7 +438,7 @@ function openDonate(){
 function showExhibit(o){
   const m=museum();
   if(o.fish){const fs=o.fish.map(id=>FISHBY[id]);openModal(`<h2>${o.wall?'🌊 대형 수조':fs.length>1?'작은 물고기 수조':fs[0].name}</h2>${o.wall?`<p class="hint">벽 전체가 수조예요. 작은 물고기 떼와 함께 ${fs.length?'기증한 물고기들이 헤엄쳐요':'물고기를 기증하면 이곳에도 함께 헤엄쳐요'}.</p>`:''}${fs.map(f=>`<p><b>${f.name}</b> · ${m.fish[f.id]} cm · ${f.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
-  else if(o.mon){const ms=o.mon.map(id=>MONSTERS.find(x=>x.id===id));openModal(`<h2>🐙 ${ms.length>1?'괴물 수조':ms[0].name}</h2><p class="hint">낚시로 쓰러뜨려 건진 괴물들이에요. 유리가 아주 두꺼우니 안심하세요.</p>${ms.map(x=>`<p><b>${x.name}</b>${muMonN(x.id)>1?' ×2':''} · ${isRiverMon(x)?'강 괴물':'바다 괴물'} · ${x.size} cm · ${x.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
+  else if(o.mon){const ms=o.mon.map(id=>MONSTERS.find(x=>x.id===id));openModal(`<h2>🐙 ${ms.length>1?'괴물 수조':ms[0].name}</h2><p class="hint">낚시로 쓰러뜨려 건진 괴물들이에요. 유리가 아주 두꺼우니 안심하세요.</p>${ms.map(x=>`<p><b>${x.name}</b> · ${isRiverMon(x)?'강 괴물':'바다 괴물'} · ${x.size} cm · ${x.desc}</p>`).join('')}<div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.sea){const d=SEABY[o.sea];openModal(`<h2>${d.name}</h2><p class="hint">${['움직이지 않아요','느릿느릿 움직여요','재빠른 녀석이에요','아주 빨라요'][d.spd]} · ${fmt(d.price)} G</p><p>${d.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.lmon){const d=LMBY[o.lmon];openModal(`<h2>${d.name}</h2><p class="hint">${d.type==='bug'?'곤충 괴물':'동물 괴물'} · 전리품: ${d.trophy}</p><p>${d.desc} 두꺼운 유리 덕분에 가까이서 봐도 안전해요.</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
   else if(o.bug){const b=BUGBY[o.bug];openModal(`<h2>${b.name}</h2><p>${m.bug[b.id]>1?`${m.bug[b.id]} cm · `:''}${b.desc}</p><div class="btns"><button class="btn primary" id="mClose">닫기</button></div>`);}
@@ -433,19 +446,38 @@ function showExhibit(o){
   $('#mClose').onclick=closeModal;
 }
 
-/* ---------- 관과 관을 잇는 문: 오른쪽 벽 입구 쪽 '다음 관 →' ---------- */
-function muAddNext(r){
-  const sc=IS.isc,hx=IS.ihx,hz=IS.ihalf,n=muNextOf(r),c=n<0?0x3a6a9a:MU_HALLS[n].c,z=hz-1.7;
-  // 문 앞을 막는 전시물이 있으면 문 자리만큼 비켜 줘요
-  IS.isolids=IS.isolids.filter(b=>!(Math.abs(b.x-(hx-.9))<b.hw+.7&&Math.abs(b.z-z)<b.hd+.9));
-  const L=(k,o)=>new THREE.MeshLambertMaterial(Object.assign({color:k},o||{}));const add=(g,m,x,y,zz)=>{const k=new THREE.Mesh(g,m);k.position.set(x,y,zz);sc.add(k);return k;};
-  add(new THREE.BoxGeometry(.34,2.9,2.2),L(0x2a2e36),hx-.02,1.45,z);
-  const glow=add(new THREE.BoxGeometry(.1,2.4,1.5),new THREE.MeshBasicMaterial({color:new THREE.Color(c).lerp(new THREE.Color(0xffffff),.55)}),hx-.2,1.2,z);
-  IS.muAnim.push({fn:t=>{glow.material.color.setHex(c).lerp(new THREE.Color(0xffffff),.45+.15*Math.sin(t*2));}});
-  const sg=makeSign(n<0?'출구 · 로비로 →':'다음: '+MU_HALLS[n].n+' →',2.4,.44,'#ffffff','#'+new THREE.Color(c).getHexString());sg.position.set(hx-.3,2.75,z);sg.rotation.y=-Math.PI/2;sc.add(sg);
-  const p=muPrevOf(r),ps=makeSign(p<0?'◀ 로비':'◀ '+MU_HALLS[p].n,1.6,.34,'#ffffff','#4a5a6a');ps.position.set(-1.9,.62,hz-.5);ps.rotation.x=-.35;sc.add(ps);const pt=add(new THREE.CylinderGeometry(.05,.05,.5,6),L(0x6a4428),-1.9,.25,hz-.55);
-  IS.iobjs.push({kind:'muhall',to:n,x:hx-.9,z,alive:true,next:true});
+/* ---------- 관과 관을 잇는 통로: 앞 · 뒤 · 왼쪽 · 오른쪽 ---------- */
+function muDoorPos(r,d){const hx=IS.ihx,hz=IS.ihalf;if(d==='N')return{x:r===-1?4.95:0,z:-hz};if(d==='S')return{x:0,z:hz};return{x:d==='W'?-hx:hx,z:r===-1?-1:hz-2.1};}
+function muAddDoors(r){
+  const sc=IS.isc,hx=IS.ihx,hz=IS.ihalf,L=(k,o)=>new THREE.MeshLambertMaterial(Object.assign({color:k},o||{}));const add=(g,m,x,y,z)=>{const k=new THREE.Mesh(g,m);k.position.set(x,y,z);sc.add(k);return k;};
+  const hex=c=>'#'+new THREE.Color(c).getHexString(),pulse=(m,c)=>IS.muAnim.push({fn:t=>m.material.color.setHex(c).lerp(new THREE.Color(0xffffff),.42+.14*Math.sin(t*2))});
+  const front=(x,c,txt,o)=>{// 카메라 쪽 벽은 안 보이니 바닥 매트와 낮은 안내판으로 알려 줘요
+    add(new THREE.BoxGeometry(1.9,.035,1),L(c),x,.03,hz-.5);const ar=add(new THREE.ConeGeometry(.22,.4,3),new THREE.MeshBasicMaterial({color:0xffffff}),x,.06,hz-.55);ar.rotation.set(Math.PI/2,0,0);ar.scale.z=.12;
+    for(const s of[-1,1])add(new THREE.CylinderGeometry(.05,.05,.75,8),L(0x4a4a52),x+s*1.15,.37,hz-.25);
+    const sg=makeSign(txt,2.3,.4,'#ffffff',hex(c));sg.position.set(x,.86,hz-.25);sg.rotation.x=-.3;sg.scale.set(.95,1,1);sc.add(sg);
+    IS.iobjs.push(Object.assign({x,z:hz-.5,alive:true},o));};
+  for(const d of['N','W','E','S']){const n=muNb(r,d),p=muDoorPos(r,d);
+    if(d==='S'){if(n!==null)front(0,muCol(n),'⬇ '+muName(n),{kind:'muhall',to:n,dir:d});else if(r===-1){front(0,0x2a6ab0,'입구 · 밖으로',{kind:'muexit'});front(-4.3,0x2a9a4a,'🟢 출구 EXIT',{kind:'muexit',out:1});}else front(0,0x2a9a4a,'🟢 출구 EXIT',{kind:'muexit',out:1});continue;}
+    if(n===null)continue;const c=muCol(n),side=d!=='N',s=d==='W'?-1:1;
+    if(side){IS.isolids=IS.isolids.filter(b=>!(Math.abs(b.x-s*(hx-.9))<b.hw+.7&&Math.abs(b.z-p.z)<b.hd+.9));
+      add(new THREE.BoxGeometry(.34,2.9,2.2),L(0x2a2e36),s*(hx-.02),1.45,p.z);pulse(add(new THREE.BoxGeometry(.1,2.4,1.5),new THREE.MeshBasicMaterial({color:c}),s*(hx-.2),1.2,p.z),c);
+      const sg=makeSign(s>0?muName(n)+' ▶':'◀ '+muName(n),2.4,.44,'#ffffff',hex(c));sg.position.set(s*(hx-.3),2.75,p.z);sg.rotation.y=-s*Math.PI/2;sc.add(sg);
+      // 카메라에서 잘 보이는 바닥 화살표
+      for(let i=0;i<3;i++){const ar=add(new THREE.ConeGeometry(.2,.42,3),L(c,{emissive:new THREE.Color(c).multiplyScalar(.5)}),s*(hx-1.1-i*.8),.035,p.z);ar.rotation.set(-Math.PI/2,0,-s*Math.PI/2);ar.scale.z=.1;IS.muAnim.push({k:'twinkle',o:ar,ph:-(2-i)*.9});}
+      const ls=makeSign(s>0?muName(n)+' ▶':'◀ '+muName(n),1.9,.34,'#ffffff',hex(c));ls.position.set(s*(hx-1.3),.75,p.z-1.25);sc.add(ls);add(new THREE.CylinderGeometry(.05,.05,.7,6),L(0x4a4a52),s*(hx-1.3),.35,p.z-1.3);
+      IS.iobjs.push({kind:'muhall',to:n,dir:d,x:s*(hx-.9),z:p.z,alive:true});}
+    else{add(new THREE.BoxGeometry(2.3,2.9,1),L(0x2a2e36),p.x,1.45,-hz+.5);pulse(add(new THREE.BoxGeometry(1.6,2.4,.1),new THREE.MeshBasicMaterial({color:c}),p.x,1.2,-hz+1.02),c);
+      const sg=makeSign('⬆ '+muName(n),2.3,.44,'#ffffff',hex(c));sg.position.set(p.x,3.12,-hz+1.02);sc.add(sg);IS.isolids.push({x:p.x,z:-hz+.5,hw:1.2,hd:.5});
+      IS.iobjs.push({kind:'muhall',to:n,dir:d,x:p.x,z:-hz+1.5,alive:true});}}
+  // 안내 지도: 지금 있는 방이 노랗게 표시돼요
+  {const mx=r===-1?-4.95:-3.6,mz=r===-1?-hz+.25:hz-.75,my=r===-1?1.9:1.15,m=muMapBoard(r);m.position.set(mx,my,mz);if(r!==-1)m.rotation.x=-.25;sc.add(m);
+    if(r!==-1){for(const s of[-1,1])add(new THREE.CylinderGeometry(.05,.05,.8,6),L(0x4a4a52),mx+s*.8,.4,mz-.05);IS.isolids.push({x:mx,z:mz,hw:1,hd:.12});}}
 }
+function muMapBoard(r){const c=document.createElement('canvas');c.width=512;c.height=352;const x=c.getContext('2d');x.fillStyle='#17324c';x.fillRect(0,0,512,352);x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';x.font='bold 26px sans-serif';x.fillText('수족관 안내도',256,24);
+  x.strokeStyle='#8ac0e8';x.lineWidth=10;for(let i=0;i<3;i++){x.beginPath();x.moveTo(90,92+i*96);x.lineTo(422,92+i*96);x.moveTo(90+i*166,92);x.lineTo(90+i*166,284);x.stroke();}
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const n=MU_MAP[i][j],cx=90+j*166,cy=92+i*96,on=n===r;x.fillStyle=on?'#ffe066':'#'+new THREE.Color(muCol(n)).getHexString();x.fillRect(cx-74,cy-32,148,64);x.strokeStyle='#ffffff';x.lineWidth=on?6:2;x.strokeRect(cx-74,cy-32,148,64);x.fillStyle=on?'#2a2a2a':'#ffffff';x.font='bold 23px sans-serif';x.fillText(muName(n),cx,on?cy-9:cy);if(on){x.font='bold 17px sans-serif';x.fillText('현재 위치',cx,cy+16);}}
+  x.fillStyle='#7af0a0';x.font='bold 18px sans-serif';for(let j=0;j<3;j++)x.fillText('⬇ 출구',90+j*166,336);
+  const t=new THREE.CanvasTexture(c),g=new THREE.Group();const fr=new THREE.Mesh(new THREE.BoxGeometry(2.12,1.48,.06),new THREE.MeshLambertMaterial({color:0xc8a060}));g.add(fr);const f=new THREE.Mesh(new THREE.PlaneGeometry(2,1.375),new THREE.MeshBasicMaterial({map:t}));f.position.z=.035;g.add(f);return g;}
 /* ---------- 섬 괴물관: 육지 · 곤충 괴물을 서식지 우리에 전시 ---------- */
 const LM_HAB={home:[0x7ab04a,0x5a8a3a],bloom:[0xe8a8c8,0x7ab04a],tropical:[0xe8d49a,0x3a9a5a],ice:[0xeef6ff,0xa8d0f0],volcano:[0x4a3430,0xd8502a]};
 function buildLandHall(){
@@ -479,7 +511,7 @@ function lmPen(sc,x,cz,W,D,mo,i){const g=new THREE.Group();g.position.set(x,0,cz
         if(d<.1){tgt=null;wait=1.2+rk()*2.5;}else{const s=Math.min(d,dt*.7);px+=dx/d*s;pz+=dz/d*s;const a=Math.atan2(dx,dz);let da=a-ang;da=Math.atan2(Math.sin(da),Math.cos(da));ang+=da*Math.min(1,dt*5);
           legs.forEach((l,q)=>{l.rotation.x=Math.sin(t*9+q*1.6)*.45;});}}
       b.position.set(px,.38+(fly?fly+Math.sin(t*3+j)*.15:0),pz);b.rotation.y=ang;for(const w of wings)w.rotation.z=(w.userData.sd||1)*Math.sin(t*50)*.8;}});});
-  const sg=makeSign(mo.name+(n>1?' ×2':''),Math.min(W*.6,2.6),.4,'#ffffff','#6a4a1a');sg.position.set(x,3.2,cz+D/2);sc.add(sg);
+  const sg=makeSign(mo.name,Math.min(W*.6,2.6),.4,'#ffffff','#6a4a1a');sg.position.set(x,3.2,cz+D/2);sc.add(sg);
   IS.isolids.push({x,z:cz,hw:W/2+.2,hd:D/2+.2});IS.iobjs.push({kind:'exhibit',lmon:mo.id,x,z:cz+D/2+.9,alive:true});}
 
 // 어두운 실내에서도 간판 글씨가 또렷하게 보이도록 살짝 빛나게 해요

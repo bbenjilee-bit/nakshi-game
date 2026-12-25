@@ -13,7 +13,7 @@ function xmBulbMats(){if(XM.mats.length)return XM.mats;
 function xmTreeSpot(){
   const L=S.layout&&S.layout.home&&S.layout.home.bld||{},pts=[L.house||HOUSE_POS,L.shop||SHOP_POS,L.hall||HALL_POS,L.bench||BENCH_POS];
   const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
-  const free=(x,z)=>{const h=hgt(x,z);if(Math.abs(h-LAND)>.15||islandR(x,z)>CUR.R-6||onBridge(x,z))return false;
+  const free=(x,z)=>{const h=hgt(x,z);if(Math.abs(h-LAND)>.15||islandR(x,z)>CUR.R-6||onBridge(x,z)||CUR.mt&&(roadD(x,z)<1.6&&Math.hypot(x,z)>3||Math.hypot(x-CAR_PARK.x,z-CAR_PARK.z)<7.2))return false;
     for(let a=0;a<8;a++){const xx=x+Math.cos(a*.785)*2.6,zz=z+Math.sin(a*.785)*2.6;if(Math.abs(hgt(xx,zz)-LAND)>.2||fenceHit(xx,zz))return false;}
     for(const o of IS.objs){if(!o.col||!o.alive)continue;if(Math.hypot(o.x-x,o.z-z)<o.col+(o.col>=1?5.4:2.8))return false;}return true;};
   for(let r=0;r<16;r+=.8)for(let k=0;k<Math.max(1,Math.round(r*3));k++){const a=k/Math.max(1,Math.round(r*3))*Math.PI*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(free(x,z))return{x,z};}
@@ -96,11 +96,23 @@ function xmTreeOrnaments(){
       rc.set(from,dir.clone().negate());const hit=rc.intersectObjects(meshes,false)[0];if(!hit||hit.point.y<box.min.y+h*.3)continue;
       const big=r()<.6,m=new THREE.Mesh(big?gB:gS,big?shiny[Math.floor(r()*shiny.length)]:bulbs[Math.floor(r()*bulbs.length)]);
       const p=g.worldToLocal(hit.point.clone().addScaledVector(dir,big?.08:.04));m.position.copy(p);if(big){const cp=new THREE.Mesh(gCap,cap);cp.position.set(0,.15,0);m.add(cp);}
-      m.scale.setScalar(1/(g.scale.x||1));g.add(m);g.userData.orn=(g.userData.orn||0)+1;n++;}}
+      m.scale.setScalar(1/(g.scale.x||1));m.userData.isOrn=true;g.add(m);g.userData.orn=(g.userData.orn||0)+1;n++;}}
   return n;}
 // 트리에 말 걸기: 캐럴 · 하루 한 번 선물
 function xmTreeAct(){sfx('jingle');banner('🎄 메리 크리스마스!','',1800);const k=new Date().toDateString();
   if(S.xmasGift!==k){S.xmasGift=k;S.gold+=200;updHud();save();setTimeout(()=>toast('트리 아래 선물 상자에서 200 G를 찾았어요! 🎁 (내일 또 와요)'),900);}
   else toast(['트리 꼭대기 별이 반짝반짝 ✨','전구가 알록달록 빛나요.','주민들도 산타 모자를 썼네요!'][Math.floor(Math.random()*3)]);}
+// 오너먼트가 달린 나무를 흔들면 몇 개씩 떨어져 통통 튀고, 멈추면 주울 수 있어요
+const ORN_FALL=[];
+function ornDrop(m,cx,cz){const p=new THREE.Vector3();m.getWorldPosition(p);const s=m.getWorldScale(new THREE.Vector3()).x;m.parent.remove(m);IS.world.add(m);m.position.copy(p);m.scale.setScalar(s);
+  const a=Math.atan2(p.z-cz,p.x-cx)+rand(-.4,.4),v=rand(.7,1.5);ORN_FALL.push({m,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rand(.5,1.6),b:0,t:-Math.random()*.25,big:m.children.length>0});}
+{const _st=shakeTree;shakeTree=function(o){
+  const orn=o.mesh&&o.alive?o.mesh.children.filter(k=>k.userData.isOrn):[];if(!orn.length)return _st(o);
+  o.shake=.7;orn.sort(()=>Math.random()-.5);for(const m of orn.slice(0,4))ornDrop(m,o.x,o.z);sfx('jingle');pop('오너먼트가 떨어졌다!','#ffe066',o.x,3,o.z);};}
+function updOrnFall(dt){for(let i=ORN_FALL.length-1;i>=0;i--){const f=ORN_FALL[i],p=f.m.position;f.t+=dt;if(!f.m.parent){ORN_FALL.splice(i,1);continue;}if(f.t<0)continue;
+  f.vy-=11*dt;p.x+=f.vx*dt;p.z+=f.vz*dt;p.y+=f.vy*dt;f.m.rotation.x+=dt*4;f.m.rotation.z+=dt*3;const gy=Math.max(hgt(p.x,p.z),.02)+.14;
+  if(p.y<gy){p.y=gy;f.b++;f.vy=Math.abs(f.vy)*.45;f.vx*=.6;f.vz*=.6;if(f.b===1)sfx('pop');
+    if(f.b>=3||f.vy<.6){f.m.parent.remove(f.m);ORN_FALL.splice(i,1);/* 작은 전구는 사라지고 장식 공만 주울 수 있어요 */if(f.big)spawnDrop('ornament',p.x,p.z,null);}}}}
+{const _uw=updWild;updWild=function(dt){_uw.apply(this,arguments);if(ORN_FALL.length&&IS.mode!=='interior')updOrnFall(Math.min(dt,.05));};}
 // 마을을 지을 때마다 크리스마스 장식을 같이 놓아요
 {const _bw=buildWorld;buildWorld=function(id){_bw(id);addXmas();};}

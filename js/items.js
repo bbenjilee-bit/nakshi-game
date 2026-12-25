@@ -7,6 +7,7 @@ const ITEMS={
   fiber:{n:'섬유',c:'#7cc65a',type:'mat',stack:30,price:2},
   log:{n:'통나무',c:'#8a5a32',type:'mat',stack:30,price:6},
   ore:{n:'철광석',c:'#e08a3c',type:'mat',stack:30,price:15},
+  ornament:{n:'크리스마스 오너먼트',c:'#d82a2a',type:'mat',stack:30,price:25},
   shell:{n:'조개껍데기',c:'#f2b8a8',type:'mat',stack:30,price:8},
   herb:{n:'약초',c:'#d77be0',type:'mat',stack:30,price:6},
   snowball:{n:'눈덩이',c:'#e8f2fa',type:'mat',stack:10,price:1},

@@ -189,7 +189,7 @@ function updNPCs(dt){
       if(goHome&&dl<.4&&!n.inside){n.inside=true;n.m.g.visible=false;}
     }
     n.alive=!n.inside;
-    n.m.g.position.set(n.x,LAND+Math.abs(Math.sin(n.walk))*.04,n.z);
+    n.m.g.position.set(n.x,(onBridge(n.x,n.z)?bridgeY(n.x,n.z):LAND+(CUR.mt?mtH(n.x,n.z):0))+Math.abs(Math.sin(n.walk))*.04,n.z);
     const sw=Math.sin(n.walk)*.6*(sp>0?1:0);n.m.legL.rotation.x=sw;n.m.legR.rotation.x=-sw;n.m.armL.rotation.x=-sw*.7;n.m.armR.rotation.x=sw*.7;
   }
 }

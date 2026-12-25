@@ -185,7 +185,7 @@ function spawnSea(){
 function clearSea(){for(const c of IS.seaC){IS.sc&&IS.sc.remove(c.mesh);c.mesh.material.dispose();IS.sc&&IS.sc.remove(c.foam);c.foam.material.dispose();}IS.seaC=[];for(const b of IS.seaBub){IS.sc&&IS.sc.remove(b.m);}IS.seaBub=[];}
 // 물가에서 계속 걸어 들어가면 저절로 헤엄치기 시작해요
 function autoSwim(){
-  if(IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
+  if(IS.drive||IS.cable||IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
   const P=IS.pl.g.position;if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z))return;
   if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
   if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);swimGear(true);
@@ -339,24 +339,24 @@ function animSea(g,t,ph){const A=g.userData.anim||{};
   if(A.legs){for(const L of A.legs)L.o.rotation.z=-.35-Math.sin(t*1.6+L.i+L.k*.6+ph)*.25;A.octo.position.y=Math.sin(t*.9+ph)*.03;}
   if(A.star)g.rotation.y=t*.05+ph;}
 
-/* ---------- 해산물관: 얕은 바위 웅덩이(터치풀)에 기증한 해산물이 살아요 ---------- */
+/* ---------- 해산물관: 해산물마다 뚜껑까지 닫힌 유리 수조 ---------- */
+// 움직이는 동안의 크기까지 모두 재서 수조보다 항상 작게 맞춰요 (밖으로 안 튀어나와요)
+function seaFit(mesh,ph,w,h,d){const b=new THREE.Box3(),q=new THREE.Box3(),holder=new THREE.Group();holder.add(mesh);
+  for(let i=0;i<36;i++){animSea(mesh,i*.37,ph);holder.updateMatrixWorld(true);q.setFromObject(holder);b.union(q);}
+  const s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=Math.min(w/s.x,h/s.y,d/s.z,2.2);
+  mesh.position.x-=c.x;mesh.position.z-=c.z;const o=new THREE.Group();o.scale.setScalar(k);holder.position.set(0,-b.min.y,0);
+  const inner=new THREE.Group();inner.position.set(-c.x,0,-c.z);mesh.position.x+=c.x;mesh.position.z+=c.z;inner.add(holder);o.add(inner);return o;}
 function buildSeaHall(){
   const m=museum(),list=SEA.filter(s=>m.sea[s.id]),items=list.map(d=>({d}));const backD=3.4,rows=muLayout(items),hz=muHz(rows,backD),hx=MU_HX;
   const{sc,L,add}=muHall(hx,hz,{bg:0x123a4a,sky:0xbfe8ff,ground:0x2a4a5a,hemi:.9,dir:.55,floor:0x3a6a78,wall:0x2a5a6a,path:0xd8c8a0,mat:0x2a9a8a,caustic:0x8ae8ff});
-  items.forEach((it,i)=>{it.z=-hz+backD+1.4+it.row*MU_ROW;const d=it.d,gp=new THREE.Group();gp.position.set(it.x,0,it.z);sc.add(gp);const r=mulberry(i*41+3);
-    // 바위 테두리 + 모래 + 얕은 물
-    for(let k=0;k<16;k++){const a=k/16*Math.PI*2;muMesh(new THREE.DodecahedronGeometry(.26+r()*.1,0),muLm(0x7a7a72),Math.cos(a)*1.2,.22,Math.sin(a)*.85,gp);}
-    const sand=muMesh(new THREE.CylinderGeometry(1.15,1.15,.1,24),muLm(0xe8d8a8),0,.05,0,gp);sand.scale.z=.72;
-    const w=muMesh(new THREE.CylinderGeometry(1.12,1.12,.02,24),new THREE.MeshPhongMaterial({color:0x5ac8d8,transparent:true,opacity:.35,shininess:120,depthWrite:false}),0,.62,0,gp);w.scale.z=.72;w.renderOrder=2;
-    for(let k=0;k<4;k++){const h=.2+r()*.3;muMesh(new THREE.ConeGeometry(.05,h,5),muLm([0xf08a8a,0xf0a050,0xb08ad0,0x5aa05a][k]),-.7+r()*1.4,.1+h/2,-.5+r()*.3,gp);}
-    const mesh=buildSeaMesh(d);mesh.scale.multiplyScalar(1.7);mesh.position.y=.1;mesh.rotation.y=r()*6;gp.add(mesh);IS.muAnim.push({fn:(t)=>animSea(mesh,t,i)});
-    muMesh(new THREE.BoxGeometry(.05,.55,.05),muLm(0x6a4a2a),0,.28,.82,gp);
-    const sg=makeSign(d.name,1.2,.28,'#eafcff','#1a5a6a');sg.position.set(it.x,.68,it.z+.86);sc.add(sg);
-    IS.isolids.push({x:it.x,z:it.z,hw:1.25,hd:.85});IS.iobjs.push({kind:'exhibit',sea:d.id,x:it.x,z:it.z+1.3,alive:true});});
-  // 안쪽 끝: 커다란 바위와 해초 숲
-  for(let k=0;k<7;k++)add(new THREE.DodecahedronGeometry(.7+k%3*.3,0),L(0x5a6a6a),-6+k*2,.5,-hz+1.2+(k%2)*.4);
-  for(let k=0;k<22;k++){const h=1+Math.random()*1.6;const kk=add(new THREE.ConeGeometry(.08,h,5),L(0x3a8a4a),-hx+1+Math.random()*(hx*2-2),h/2,-hz+.5+Math.random()*1.5);}
-  IS.isolids.push({x:0,z:-hz+1.3,hw:hx,hd:1.2});
+  items.forEach((it,i)=>{it.z=-hz+backD+1.4+it.row*MU_ROW;const d=it.d,W=2.5,g=muTank(sc,{x:it.x,z:it.z,w:W},d.night?'deep':i%3?'dock':'tropical');
+    const fit=seaFit(buildSeaMesh(d),i,W-.5,1.12,MU_TD-.36);fit.position.y=d.kind==='jelly'?.98:.86;g.add(fit);const mesh=fit.children[0].children[0].children[0];IS.muAnim.push({fn:t=>animSea(mesh,t,i)});
+    const sg=makeSign(d.name,1.5,.32,'#eafcff','#1a5a6a');sg.position.set(it.x,2.58,it.z+MU_TD/2);sc.add(sg);
+    IS.isolids.push({x:it.x,z:it.z,hw:W/2+.12,hd:MU_TD/2+.12});IS.iobjs.push({kind:'exhibit',sea:d.id,x:it.x,z:it.z+MU_TD/2+.5,alive:true});});
+  // 안쪽 끝: 커다란 바위와 해초 숲 (가운데는 통로)
+  for(let k=0;k<11;k++){const x=-10+k*2;if(Math.abs(x)<2)continue;add(new THREE.DodecahedronGeometry(.7+k%3*.2,0),L(0x5a6a6a),x,.5,-hz+1.1+(k%2)*.3);}
+  for(let k=0;k<28;k++){const h=1+Math.random()*1.6,x=-hx+1+Math.random()*(hx*2-2);if(Math.abs(x)<1.5)continue;add(new THREE.ConeGeometry(.08,h,5),L(0x3a8a4a),x,h/2,-hz+.5+Math.random()*1.3);}
+  muBackSolid(-hz+1.2,1.1);
   if(!list.length)toast('아직 기증한 해산물이 없어요. 바다에서 잠수해서 잡아 관장님께 기증해요.');}
 
 /* ---------- 수영 전용 버튼 (찌 던지기와 따로) ---------- */
@@ -364,14 +364,14 @@ function buildSeaHall(){
 function swimBtnAct(){
   if(view!=='island'||!IS.ready||IS.mode==='interior'||!$('#modal').hidden||B||IS.talking||F.mode!=='idle'||animBusy())return;
   if(IS.swim){swimAct();return;}
-  if(IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
+  if(IS.drive||IS.cable||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
   const o=IS._swimAvail;if(o){if(IS.charge){IS.charge=null;$('#charge').hidden=true;}startSwim(o);}
   else toast('바닷가(모래사장 · 부두 끝)에서 바다에 들어갈 수 있어요');}
 function swimUI(dt,inside){const b=$('#swimBtn');if(!b)return;
   let txt=null;
   if(!inside&&view==='island'&&!B&&F.mode==='idle'){
     if(IS.swim){if(!IS.swim.jump)txt=IS.swim.dive?null:swimShore()?'🏖 뭍으로 올라가기':'🤿 잠수하기';}
-    else if(!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 들어가기';}}
+    else if(!IS.drive&&!IS.cable&&!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 들어가기';}}
   if(!txt){if(!b.hidden)b.hidden=true;return;}
   const h=`${txt}<span class="kbd">Q</span>`;if(b.innerHTML!==h)b.innerHTML=h;if(b.hidden)b.hidden=false;}
 {const b=document.createElement('button');b.id='swimBtn';b.hidden=true;b.className='swimbtn';b.onclick=e=>{e.stopPropagation();swimBtnAct();};b.addEventListener('pointerdown',e=>e.stopPropagation());

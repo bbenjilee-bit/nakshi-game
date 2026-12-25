@@ -29,7 +29,7 @@ const RIVER=[[-4,-22],[-14,-19],[-24,-22],[-33,-17],[-44,-14],[-60,-11],[-82,-9]
 // 마을 한가운데를 동서로 가로지르는 긴 강. 가운데(x=0)에 다리가 있어요.
 const RIVER2=[[-80,11],[-62,13],[-48,12],[-36,13],[-26,15.5],[-16,13.5],[-6,15],[0,15],[6,15],[14,17.5],[24,16],[36,18],[50,19],[64,18],[82,20]];
 const ISLANDS={
-  home:{id:'home',name:'우리 섬',seed:20261121,R:52,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6},pond:{x:-4,z:-22,r:4.6},home:true,
+  home:{id:'home',name:'우리 섬',seed:20261121,R:66,R0:52,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6,w:1.7},mt:{x:30,z:-34,r:20,h:12},pond:{x:-4,z:-22,r:4.6},home:true,
     trees:100,mix:{hard:.5,cedar:.22,blossom:.28},palms:22,rocks:36,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:9,
     zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):freshAt(x,z)?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
   tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
@@ -52,10 +52,15 @@ function riverD(x,z){let d=1e9;for(const R of CUR.river)for(let i=0;i<R.length-1
 const pondD=(x,z)=>CUR.pond?Math.hypot(x-CUR.pond.x,z-CUR.pond.z):1e9;
 function islandR(x,z){const a=Math.atan2(z,x),w=CUR.wob;return Math.hypot(x,z*1.12)+Math.sin(a*5+w)*2.4+Math.sin(a*3+1+w)*1.8;}
 function coneH(x,z){const c=CUR.cone;if(!c)return 0;const d=Math.hypot(x-c.x,z-c.z);if(d>c.r)return 0;let h=c.h*sstep(c.r,c.r*.2,d);if(d<c.r*.16)h-=1.2*sstep(c.r*.16,0,d);return h;}
+// 우리 섬의 산: 꼭대기는 평평하고, 비탈은 어디든 걸어서 오를 수 있는 기울기예요
+let HG0=false;// 넓히기 전 섬 모양으로 계산 (예전 나무 자리를 그대로 지키려고 써요)
+function mtH(x,z){const m=CUR.mt;if(!m||HG0)return 0;const dx=x-m.x,dz=z-m.z;if(Math.abs(dx)>m.r*1.15||Math.abs(dz)>m.r*1.15)return 0;
+  const a=Math.atan2(dz,dx),d=Math.hypot(dx,dz),t=d/(m.r*(1+.06*Math.sin(a*3+1)+.04*Math.sin(a*5+2)));if(t>=1)return 0;
+  return m.h*sstep(1,.2,t)+.45*Math.sin(a*7+d*.5)*sstep(.24,.5,t)*(1-sstep(.65,1,t));}
 function hgt(x,z){
-  const R=CUR.R,r=islandR(x,z);
+  const R=HG0?CUR.R0||CUR.R:CUR.R,r=islandR(x,z);
   let h=r<R?LAND:r<R+10?lerp(LAND,-.4,sstep(R,R+10,r)):lerp(-.4,-2.6,sstep(R+10,R+19,r));
-  if(CUR.cone)h+=coneH(x,z);
+  if(CUR.cone)h+=coneH(x,z);if(CUR.mt)h+=mtH(x,z);
   const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));
   if(rd<1.3&&r<R+14)h=Math.min(h,lerp(-1.15,h,sstep(-.1,1.3,rd)));
   return h+terraD(x,z)+tileOff(x,z);
@@ -187,10 +192,10 @@ function buildWorld(id){
     smoke.position.set(CUR.cone.x,LAND+CUR.cone.h+1,CUR.cone.z);IS.smoke=smoke;}else IS.smoke=null;
   // 꽃
   const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),CUR.home?1000:420);const fc=[0xffb8d2,0xffa8c8,0xf7c4d8,0xff9ec0,0xfcd0e0];// 땅에 떨어진 꽃잎은 모두 분홍빛
-  const dm=new THREE.Object3D();let fi=0;
-  const FN=CUR.home?1000:420;for(let k=0;k<8000&&fi<FN;k++){const x=(rnd()-.5)*CUR.R*2.2,z=(rnd()-.5)*CUR.R*2.2;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>CUR.R-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
-    dm.position.set(x,LAND+.05,z);dm.scale.set(1,.6,1);dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}
-  fl.count=fi;IS.flowers=wadd(fl);
+  const dm=new THREE.Object3D();let fi=0;const R0=CUR.R0||CUR.R;HG0=!!CUR.R0;
+  const FN=CUR.home?1000:420;for(let k=0;k<8000&&fi<FN;k++){const x=(rnd()-.5)*R0*2.2,z=(rnd()-.5)*R0*2.2;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>R0-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
+    {const hide=CUR.mt&&(roadD(x,z)<.2||mtH1(x,z)>.02);dm.position.set(x,LAND+.05,z);dm.scale.set(hide?0:1,hide?0:.6,hide?0:1);}dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}
+  HG0=false;fl.count=fi;IS.flowers=wadd(fl);
   // 부두
   const pier=wadd(new THREE.Group());
   for(let z=CUR.pier0;z<=CUR.pier1;z+=.95){const pl=new THREE.Mesh(new THREE.BoxGeometry(3.2,.2,.88),Math.round(z)%2?M.wood:M.wood2);pl.position.set(0,.9,z);pl.castShadow=pl.receiveShadow=true;pier.add(pl);}
@@ -207,13 +212,14 @@ function buildWorld(id){
   if(IS.planeOn){IS.objs.push({kind:'vehicle',v:'plane',x:-1.2,z:IS.planePos.z,y:1,alive:true});addLabel('수상 비행기 · 섬 여행',IS.planePos.x,3,IS.planePos.z);}
   if(CUR.home)buildHomeVillage(M,rnd);
   // 자원
-  const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*CUR.R*2.75,z=(rnd()-.5)*CUR.R*2.75;const h=hgt(x,z);if(!test(x,z,h))continue;
+  let PR=R0;const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*PR*2.75,z=(rnd()-.5)*PR*2.75;if(!HG0&&CUR.mt&&(roadD(x,z)<1||keepClear(x,z)))continue;const h=hgt(x,z);if(!test(x,z,h))continue;
     if(CUR.home&&Math.hypot(x,z)<6.5||Math.abs(x)<2.6&&z>3)continue;if(IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+minD:minD)))continue;return{x,z,h};}return null;};
-  const land=(x,z,h)=>h>=LAND-.01&&h<LAND+.4&&islandR(x,z)<CUR.R-1.5&&(!CUR.river.length||riverD(x,z)>4.5)&&pondD(x,z)>(CUR.pond?CUR.pond.r+3:0);
+  const land=(x,z,h)=>h>=LAND-.01&&h<LAND+.4&&islandR(x,z)<PR-1.5&&(!CUR.river.length||riverD(x,z)>4.5)&&pondD(x,z)>(CUR.pond?CUR.pond.r+3:0);
   const beach=(x,z,h)=>h>.1&&h<LAND-.05&&islandR(x,z)<CUR.R+7;
-  for(let i=0;i<CUR.trees;i++){const p=place(land,3.4);if(!p)continue;const r=rnd(),mx=CUR.mix;const kind=r<mx.hard?'hard':r<mx.hard+mx.cedar?'cedar':'blossom';
+  HG0=!!CUR.R0;for(let i=0;i<CUR.trees;i++){const p=place(land,3.4);if(!p)continue;const r=rnd(),mx=CUR.mix;const kind=r<mx.hard?'hard':r<mx.hard+mx.cedar?'cedar':'blossom';
     const fruit=kind==='hard'&&CUR.fruitTypes.length&&rnd()<.6?CUR.fruitTypes[Math.floor(rnd()*CUR.fruitTypes.length)]:null;
     addTree(kind,p,rnd,fruit);}
+  HG0=false;PR=CUR.R;if(CUR.mt)mtTrees();
   for(let i=0;i<CUR.palms;i++){const p=place((x,z,h)=>h>.35&&h<LAND+.02&&islandR(x,z)<CUR.R+6,3.2);if(!p)continue;addTree('palm',p,rnd,'coconut');}
   const rockOk=(x,z,h)=>(land(x,z,h)||CUR.cone&&h>LAND+.3&&coneH(x,z)<CUR.cone.h*.8&&islandR(x,z)<CUR.R-1);
   for(let i=0;i<CUR.rocks;i++){const p=place(rockOk,3);if(!p)continue;const ore=rnd()<CUR.ore;const g=wadd(makeRock(rnd,M,ore));g.position.set(p.x,p.h,p.z);
@@ -225,6 +231,17 @@ function buildWorld(id){
   for(let i=0;i<(CUR.home?18:11);i++)spawnBug(rnd);
   spawnAnimals(rnd);buildSnowmen();for(const s of IS.swarms||[])IS.sc.remove(s.g);IS.swarms=[];for(const s of IS.spiders||[])IS.sc.remove(s.mesh);spawnSpiders();
   TIME.lastSeason=null;applySeason();refreshIslandWorld();
+}
+// 넓어진 섬: 길 · 바위산 위의 나무는 치우고, 새 땅과 산비탈에는 나무와 바위를 더 심어요
+function mtH1(x,z){const g=HG0;HG0=false;const h=mtH(x,z);HG0=g;return h;}
+function mtTrees(){
+  for(let i=IS.objs.length-1;i>=0;i--){const o=IS.objs[i];if(o.kind!=='tree')continue;
+    if(roadD(o.x,o.z)<1.1||mtH(o.x,o.z)>6||keepClear(o.x,o.z)){IS.world.remove(o.mesh);IS.objs.splice(i,1);continue;}o.y=hgt(o.x,o.z);o.mesh.position.y=o.y;}
+  const r=mulberry(CUR.seed+77),free=(x,z,d)=>roadD(x,z)>1.4&&!keepClear(x,z)&&Math.abs(x)>3&&riverD(x,z)>4.5&&pondD(x,z)>CUR.pond.r+3&&!IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+d:d));
+  let n=0;for(let k=0;k<4000&&n<62;k++){const x=(r()-.5)*CUR.R*2.1,z=(r()-.5)*CUR.R*2.1,ir=islandR(x,z),m=mtH(x,z),h=hgt(x,z);if(h<LAND-.01||ir>CUR.R-2||m>6||!(ir>CUR.R0-3||m>.4)||m>.4&&n>40||!free(x,z,3.3))continue;
+    const q=r(),kind=m>.4?(q<.85?'cedar':'hard'):q<.45?'hard':q<.75?'cedar':'blossom';addTree(kind,{x,z,h},r,kind==='hard'&&r()<.6?FRUITS[Math.floor(r()*FRUITS.length)]:null);n++;}
+  n=0;for(let k=0;k<1500&&n<16;k++){const M=CUR.mt,a=r()*6.283,d=M.r*(.28+r()*.6),x=M.x+Math.cos(a)*d,z=M.z+Math.sin(a)*d,h=hgt(x,z);if(mtH(x,z)<1.5||h<LAND||!free(x,z,2.4))continue;
+    const ore=r()<.55,g=wadd(makeRock(r,IS.M,ore));g.position.set(x,h-.12,z);IS.objs.push({kind:'rock',ore,mesh:g,x,z,y:h-.12,alive:true,col:1,hits:0,shake:0,grow:1,respawn:0});n++;}
 }
 function buildHomeVillage(M,rnd){
   // 우리 집
@@ -266,7 +283,7 @@ function buildHomeVillage(M,rnd){
   // 가로등
   for(const [x,z] of[[2.6,4],[-2.6,-4.2],[2.2,24],[-2.2,9.6],[2.2,20.6],[8.2,1.5],[-11,-.5],[15.5,3],[-17,-9],[8,-11],[20,-8],[-19,3],[12,21],[-6,22],[4,-17],[-9,-16],[-26,-1],[26,4]]){const lp=wadd(new THREE.Group());const po=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.4,8),M.dark);po.position.y=1.2;lp.add(po);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),glowMat(0xfff4d0,0xffd070));bulb.position.y=2.5;lp.add(bulb);const cap=new THREE.Mesh(new THREE.ConeGeometry(.3,.2,8),M.dark);cap.position.y=2.75;lp.add(cap);
-    shadowAll(lp);lp.position.set(x,LAND,z);IS.objs.push({kind:'deco',x,z,col:.3,alive:true});}
+    shadowAll(lp);lp.position.set(x,LAND,z);IS.objs.push({kind:'deco',x,z,col:.3,alive:true,lamp:lp});}
   const ll=new THREE.PointLight(0xffc870,0,14);ll.position.set(0,LAND+3,0);wadd(ll);const ll2=new THREE.PointLight(0xffc870,0,12);ll2.position.set(HOUSE_POS.x,LAND+2.5,HOUSE_POS.z+3);wadd(ll2);IS.lampLights=[ll,ll2];
   // 작업대
   const site=wadd(new THREE.Group());for(const [dx,dz] of[[-1,-.7],[1,-.7],[-1,.7],[1,.7]]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.6,6),M.wood2);st.position.set(dx,.3,dz);site.add(st);}
@@ -340,6 +357,7 @@ function makePickup(mat,r,M){
   if(mat==='fiber')for(let i=0;i<6;i++){const a=new THREE.Mesh(new THREE.ConeGeometry(.08,.7,5),M.grass);a.position.set(Math.cos(i)*.14,.32,Math.sin(i*1.7)*.14);a.rotation.set(Math.sin(i)*.45,0,Math.cos(i*2)*.45);g.add(a);}
   if(mat==='herb'){const s=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.55,5),M.herbS);s.position.y=.27;g.add(s);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),M.herb);p.position.set(Math.cos(i*1.26)*.12,.58,Math.sin(i*1.26)*.12);g.add(p);}
     const c=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),M.gold);c.position.y=.6;g.add(c);}
+  if(mat==='ornament'){const c=[0xd82a2a,0xf2c43a,0x2a7ad8,0xe8e8f0,0xc83a8a][Math.floor(r()*5)],a=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),lam(c,{emissive:new THREE.Color(c).multiplyScalar(.2)}));a.position.y=.2;g.add(a);const cp=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.08,8),lam(0xd8c070));cp.position.y=.43;g.add(cp);}
   if(mat==='shell'){const a=new THREE.Mesh(new THREE.SphereGeometry(.24,12,6,0,Math.PI*2,0,Math.PI/2),M.shell);a.scale.set(1,.45,1.1);g.add(a);
     for(let i=-2;i<=2;i++){const rb=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.44),M.white);rb.rotation.y=i*.3;rb.position.y=.09;g.add(rb);}}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;

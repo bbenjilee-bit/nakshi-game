@@ -40,7 +40,9 @@ function updTime(dt){
   for(const l of IS.lampLights||[])l.intensity=glow?.9:0;
   // 비 · 눈: 하늘을 흐리게
   const wx=wxNow();if(wx!==IS.wx){IS.wx=wx;setPrecip(wx);if(wx&&IS.ready)toast(wx==='rain'?'비가 내리기 시작했어요. 비 올 때는 물고기가 더 잘 물어요!':wx==='blizzard'?'눈이 펑펑 쏟아져요! 땅에서 E를 눌러 눈을 뭉치고 눈사람을 만들어 봐요 ☃️':'눈이 내리기 시작했어요. E로 눈을 뭉쳐 눈사람을 만들 수 있어요.');}
-  if(wx&&IS.mode!=='interior'){const bz=wx==='blizzard';const g=TIME.c2.setHex(wx==='rain'?0x7a8894:bz?0xe4e8ee:0xd4dce4);IS.sc.background.lerp(g,wx==='rain'?.55:bz?.7:.4);IS.sc.fog.color.copy(IS.sc.background);IS.sun.intensity*=wx==='rain'?.45:bz?.55:.7;IS.hemi.intensity*=wx==='rain'?.82:.95;}
+  {const bz=wx==='blizzard',g=TIME.c2.setHex(wx==='rain'?0x7a8894:bz?0xe4e8ee:0xd4dce4),K=[!wx?0:wx==='rain'?.55:bz?.7:.4,!wx?1:wx==='rain'?.45:bz?.55:.7,!wx?1:wx==='rain'?.82:.95];
+    if(!TIME.wk){TIME.wk=K;TIME.wc=g.clone();}else{const u=Math.min(1,dt*.9);TIME.wk=TIME.wk.map((v,i)=>lerp(v,K[i],u));if(wx)TIME.wc.lerp(g,u);}// 날씨는 서서히 바뀌어요
+    if(TIME.wk[0]>.002&&IS.mode!=='interior'){IS.sc.background.lerp(TIME.wc,TIME.wk[0]);IS.sc.fog.color.copy(IS.sc.background);IS.sun.intensity*=TIME.wk[1];IS.hemi.intensity*=TIME.wk[2];}}
   // 하늘 돔과 안개: 낮엔 수평선이 따뜻한 안개색으로 바래요
   if(IS.sky&&IS.mode!=='interior'){const day=clamp(IS.sun.intensity/.74,0,1),bg=IS.sc.background,u=IS.sky.material.uniforms;
     u.uTop.value.copy(bg).lerp(TIME.c2.setHex(0x7fa6c0),.35*day);u.uHor.value.copy(bg).lerp(TIME.c2.setHex(0xeee4cc),.55*day);
@@ -102,16 +104,25 @@ void main(){vec2 c=gl_PointCoord-.5;float d=length(c)*2.;if(d>1.)discard;float a
 function fitPts(p){if(!p||!p.material.uniforms)return;const c=document.getElementById('cv3');if(!c)return;const h=c.height||innerHeight,k=h/(c.clientHeight||h);
   p.material.uniforms.uScale.value=h*.5;p.material.uniforms.uMin.value=p.material.userData.minPx*k;}
 function setPrecip(wx){
-  if(IS.precip){IS.sc.remove(IS.precip);IS.precip.geometry.dispose();IS.precip=null;}
+  if(IS.precip){ptsOut(IS.precip,updPrecip1);IS.precip=null;}
   if(!wx)return;const n=wx==='rain'?900:wx==='blizzard'?2600:800,g=new THREE.BufferGeometry();
   if(wx==='rain'){const pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=rand(-26,26),y=rand(0,18),z=rand(-26,26);pos.set([x,y,z,x+.08,y+.75,z+.05],i*6);}
     g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.LineSegments(g,curveMat(new THREE.LineBasicMaterial({color:0xcfe0f0,transparent:true,opacity:.55,depthWrite:false})));}
   else{const pos=new Float32Array(n*3);for(let i=0;i<n;i++)pos.set([rand(-26,26),rand(0,18),rand(-26,26)],i*3);
     g.setAttribute('position',new THREE.BufferAttribute(pos,3));IS.precip=new THREE.Points(g,roundPtsMat(0xffffff,wx==='blizzard'?.42:.34,.95,5));}
-  IS.precip.frustumCulled=false;IS.precip.userData.wx=wx;IS.sc.add(IS.precip);
+  IS.precip.frustumCulled=false;IS.precip.userData.wx=wx;ptsIn(IS.precip);IS.sc.add(IS.precip);
 }
-function updPrecip(dt){
-  const p=IS.precip;if(!p)return;if(IS.mode==='interior'){p.visible=false;return;}p.visible=true;fitPts(p);
+// 비 · 눈 · 꽃잎은 서서히 나타나고 서서히 사라져요
+const PTS_OUT=[];
+const ptsOp=(p,k)=>{const m=p.material;if(m.userData.op0==null)m.userData.op0=m.uniforms?m.uniforms.uOp.value:m.opacity;const v=m.userData.op0*k;if(m.uniforms)m.uniforms.uOp.value=v;else m.opacity=v;};
+function ptsIn(p){p.fk=0;ptsOp(p,0);}
+function ptsOut(p,f){PTS_OUT.push({p,f});}
+function updPts(dt){for(const p of[IS.precip,IS.weather])if(p&&p.fk<1){p.fk=Math.min(1,p.fk+dt*.7);ptsOp(p,p.fk);}
+  for(let i=PTS_OUT.length-1;i>=0;i--){const o=PTS_OUT[i];o.p.fk=Math.min(o.p.fk==null?1:o.p.fk,1)-dt*.7;if(o.p.fk<=0||IS.mode==='interior'){IS.sc.remove(o.p);o.p.geometry.dispose();o.p.material.dispose();PTS_OUT.splice(i,1);continue;}o.f(o.p,dt);ptsOp(o.p,o.p.fk);}}
+function shiftPts(dx,dz){for(const p of[IS.precip,IS.weather,...PTS_OUT.map(o=>o.p)]){if(!p)continue;const a=p.geometry.attributes.position;for(let i=0;i<a.count;i++){a.setX(i,a.getX(i)+dx);a.setZ(i,a.getZ(i)+dz);}a.needsUpdate=true;}}
+function updPrecip(dt){updPts(dt);updPrecip1(IS.precip,dt);}
+function updPrecip1(p,dt){
+  if(!p)return;if(IS.mode==='interior'){p.visible=false;return;}p.visible=true;fitPts(p);
   const P=IS.pl.g.position,a=p.geometry.attributes.position,rain=p.userData.wx==='rain',t=IS.t;
   if(rain){for(let i=0;i<a.count;i+=2){let x=a.getX(i),y=a.getY(i)-22*dt,z=a.getZ(i);x+=dt*1.2;
       if(y<-.3||Math.abs(x-P.x)>26||Math.abs(z-P.z)>26){if(y<-.3&&Math.random()<.04&&isWater(x,z)&&Math.hypot(x-P.x,z-P.z)<14)ripple(x,z);x=P.x+rand(-26,26);z=P.z+rand(-26,26);y=rand(10,18);}
@@ -122,16 +133,17 @@ function updPrecip(dt){
 }
 /* 날씨 입자: 봄 꽃잎 · 가을 낙엽 · 겨울 눈 */
 function setWeather(sk){
-  if(IS.weather){IS.sc.remove(IS.weather);IS.weather.geometry.dispose();IS.weather=null;}
+  if(IS.weather){ptsOut(IS.weather,updWeather1);IS.weather=null;}
   const cfg={sp:{c:0xffb8d2,n:160,s:.22,fall:.8},au:{c:0xe8883a,n:110,s:.24,fall:1.1},wi:{c:0xffffff,n:420,s:.26,fall:1.6}}[sk];
   if(!cfg||CUR.fixedSeason)return;
   const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3);for(let i=0;i<cfg.n;i++){pos[i*3]=rand(-30,30);pos[i*3+1]=rand(0,16);pos[i*3+2]=rand(-30,30);}
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const p=new THREE.Points(g,roundPtsMat(cfg.c,cfg.s*1.35,.9,4.5));p.frustumCulled=false;p.userData=cfg;
-  IS.sc.add(p);IS.weather=p;
+  ptsIn(p);IS.sc.add(p);IS.weather=p;
 }
-function updWeather(dt){
-  const w=IS.weather;if(!w||IS.mode==='interior'){if(w)w.visible=false;return;}w.visible=true;fitPts(w);
+function updWeather(dt){updWeather1(IS.weather,dt);}
+function updWeather1(w,dt){
+  if(!w||IS.mode==='interior'){if(w)w.visible=false;return;}w.visible=true;fitPts(w);
   const P=IS.pl.g.position,a=w.geometry.attributes.position,cfg=w.userData,t=IS.t;
   for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i);y-=cfg.fall*dt;x+=Math.sin(t+i)*dt*.6;
     if(y<0||Math.abs(x-P.x)>30||Math.abs(z-P.z)>30){x=P.x+rand(-30,30);z=P.z+rand(-30,30);y=rand(8,16);}a.setXYZ(i,x,y,z);}

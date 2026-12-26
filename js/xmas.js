@@ -49,7 +49,7 @@ function addXmasTree(){
     const r1=new THREE.Mesh(new THREE.BoxGeometry(s*1.02,s*1.02,s*.18),rm);bx.add(r1);const r2=new THREE.Mesh(new THREE.BoxGeometry(s*.18,s*1.02,s*1.02),rm);bx.add(r2);
     for(const sd of[-1,1]){const bw=new THREE.Mesh(new THREE.TorusGeometry(s*.16,s*.05,5,10),rm);bw.position.set(sd*s*.13,s*.55,0);bw.rotation.y=Math.PI/2;bx.add(bw);}}
   curveAll(g);wadd(shadowAll(g,true));XM.tree=g;
-  const ll=new THREE.PointLight(0xffd8a0,0,16);ll.position.set(P.x,LAND+3.2,P.z);wadd(ll);XM.light=ll;
+  XM.light=homeLight(2,P.x,LAND+3.2,P.z);
   IS.objs.push({kind:'xmastree',x:P.x,z:P.z,col:1.5,alive:true,big:g});
   // 둘레: 지팡이 사탕 기둥 + 기둥 사이 전구 줄
   const N=8,R=4.6,canes=[];

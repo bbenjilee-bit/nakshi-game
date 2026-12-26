@@ -161,6 +161,6 @@ function lmLose(){
 // 섬을 옮기면 쫓아오던 괴물은 사라져요
 {const _bw=buildWorld;buildWorld=function(id){if(IS.lm&&IS.lm.state!=='battle')lmRemove();IS.lm=null;IS.lmCool=20;clearRoamers();const r=_bw.apply(this,arguments);
   for(let i=0;i<roamN();i++)spawnRoamer();
-  if(id==='home'&&IS.ready&&S.bcDay!==S.day)setTimeout(()=>morningBroadcast(),3800);// 돌아오면 못 들은 아침 방송
+  if(id==='home'&&IS.ready&&!RG.pre&&S.bcDay!==S.day)setTimeout(()=>morningBroadcast(),3800);// 돌아오면 못 들은 아침 방송
   return r;};}
 {const _uw=updWild;updWild=function(dt){_uw(dt);updLandMon(dt);updRoamers(dt);};}

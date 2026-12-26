@@ -48,7 +48,8 @@ const RES_HOUSES={minji:{x:14,z:-13,roof:0x6aa8e0},haru:{x:17,z:9,roof:0x9a7ad8}
 const CURVE=.0011,LAND=1,CURVE_U={value:CURVE};
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function segD(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az;const t=clamp(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(px-ax-dx*t,pz-az-dz*t);}
-function riverD(x,z){let d=1e9;for(const R of CUR.river)for(let i=0;i<R.length-1;i++)d=Math.min(d,segD(x,z,...R[i],...R[i+1]));return d;}
+function segMin(R,x,z,d){for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1];if((a[0]<b[0]?a[0]:b[0])-x>=d||x-(a[0]>b[0]?a[0]:b[0])>=d||(a[1]<b[1]?a[1]:b[1])-z>=d||z-(a[1]>b[1]?a[1]:b[1])>=d)continue;const q=segD(x,z,a[0],a[1],b[0],b[1]);if(q<d)d=q;}return d;}
+function riverD(x,z){let d=1e9;for(const R of CUR.river)d=segMin(R,x,z,d);return d;}
 const pondD=(x,z)=>CUR.pond?Math.hypot(x-CUR.pond.x,z-CUR.pond.z):1e9;
 function islandR(x,z){const a=Math.atan2(z,x),w=CUR.wob;return Math.hypot(x,z*1.12)+Math.sin(a*5+w)*2.4+Math.sin(a*3+1+w)*1.8;}
 function coneH(x,z){const c=CUR.cone;if(!c)return 0;const d=Math.hypot(x-c.x,z-c.z);if(d>c.r)return 0;let h=c.h*sstep(c.r,c.r*.2,d);if(d<c.r*.16)h-=1.2*sstep(c.r*.16,0,d);return h;}
@@ -69,7 +70,7 @@ const onPier=(x,z)=>Math.abs(x)<1.6&&z>CUR.pier0&&z<CUR.pier1||typeof onHotelDoc
 const onBridge=(x,z)=>!!bridgeAt(x,z);
 const bridgeY=(x,z)=>bridgeYAt(x,z);
 // 파도 높이: 셰이더와 같은 식이라 배가 물결을 따라 출렁여요
-function waveH(x,z,t){return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+Math.sin((x+z)*.8+t*2.2)*.15;}
+function waveH(x,z,t){const c=ringC();x+=c[0];z+=c[1];return Math.sin(x*.35+t*1.3)*.5+Math.sin(z*.42-t*1.1)*.35+Math.sin((x+z)*.8+t*2.2)*.15;}
 function waveAmp(x,z){const h=hgt(x,z);return islandR(x,z)<CUR.R?.02:.04+.24*sstep(-.3,-2.4,h);}
 const onBoat=(x,z)=>{if(!IS.boatOn)return false;const dx=x-IS.boatPos.x,dz=z-IS.boatPos.z,a=-(IS.boatYaw||0);return Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<1.05&&Math.abs(-dx*Math.sin(a)+dz*Math.cos(a))<2.6;};
 // 동물 우리 울타리: 사람도 동물도 지나갈 수 없어요. 문이 열려 있을 때만 앞쪽 가운데로 드나들어요.
@@ -87,7 +88,7 @@ const isFreshF=f=>f.fresh!=null?f.fresh:(f.loc==='river'||f.loc==='bloom');
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
 /* ================= 둥근 지평선 셰이더 ================= */
-function curveMat(m){if(m.userData.curved)return m;m.userData.curved=true;
+function curveMat(m){if(m.userData.curved&&Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return m;/* 복제한 재질에는 효과가 따라오지 않아서 다시 걸어요 */m.userData.curved=true;
   m.onBeforeCompile=sh=>{sh.uniforms.uCurve=CURVE_U;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uCurve;').replace('#include <project_vertex>',
 `vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
@@ -105,6 +106,9 @@ function makeSkyDome(){const m=new THREE.ShaderMaterial({uniforms:{uTop:{value:n
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform vec3 uTop;uniform vec3 uHor;varying vec3 vP;void main(){float h=normalize(vP).y;gl_FragColor=vec4(mix(uHor,uTop,smoothstep(-.05,.5,h)),1.0);}'});
   const d=new THREE.Mesh(new THREE.SphereGeometry(360,24,12),m);d.renderOrder=-10;d.frustumCulled=false;return d;}
+// 먼 물체는 둥근 지평선만큼 아래로 내려와 보여요. 화면 안팎도 내려온 자리까지 넣어서 판단해요 (먼 나무가 갑자기 나타나지 않게)
+if(window.THREE){const _sp=new THREE.Sphere();THREE.Frustum.prototype.intersectsObject=function(o){const g=o.geometry;if(g.boundingSphere===null)g.computeBoundingSphere();_sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+  if(CURVE_U.value&&IS.cam){const c=IS.cam.position,x=_sp.center.x-c.x,z=_sp.center.z-c.z,q=Math.sqrt(x*x+z*z)+_sp.radius,d=CURVE_U.value*q*q*.5;_sp.center.y-=d;_sp.radius+=d;}return this.intersectsSphere(_sp);};}
 function curveAll(o){o.traverse(n=>{if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(curveMat);});return o;}
 // 물고기 그림자: 머리(+y)가 둥글고 꼬리(-y)가 갈라진 모양이라 어느 쪽을 향하는지 보여요
 function fishShadowGeo(){const sh=new THREE.Shape();sh.moveTo(0,.5);
@@ -151,7 +155,7 @@ function initIsland(){
   new ResizeObserver(sizeIsland).observe(cv3);
   bindIslandInput();
   IS.ready=true;
-  buildWorld(S.island||'home');
+  const start=ISLANDS[S.island]?S.island:'home';buildRing();preTwins(start);buildWorld(start);
   IS.pl.g.position.set(SPAWN.x,LAND,SPAWN.z);IS.pl.g.rotation.y=Math.PI;
 }
 function addLabel(text,x,y,z){const el=document.createElement('div');el.className='lbl';el.textContent=text;$('#labels').appendChild(el);const L={el,x,y,z};IS.labels.push(L);return L;}
@@ -159,15 +163,16 @@ function wadd(o){IS.world.add(o);return o;}
 function shadowAll(o,recv){o.traverse(n=>{if(n.isMesh){n.castShadow=true;if(recv)n.receiveShadow=true;}});return o;}
 
 /* ================= 섬 만들기 ================= */
-function clearWorld(){
+function clearWorld(next){
   if(RG.grp&&RG.grp.parent)RG.grp.parent.remove(RG.grp);// 섬 고리 모형은 모든 섬에서 다시 써요
-  if(IS.world){IS.sc.remove(IS.world);IS.world.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  if(IS.world&&next!==CUR.id&&RINGI[CUR.id]&&RG.grp)toTwin(CUR.id);// 떠나는 섬은 모습 그대로 멀리 남겨 둬요
+  else if(IS.world){IS.sc.remove(IS.world);IS.world.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   for(const L of IS.labels)L.el.remove();IS.labels=[];
   for(const g of[...IS.bugs.map(b=>b.mesh),...IS.animals.map(a=>a.g),...IS.npcs.map(n=>n.m.g)]){IS.sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  IS.objs=[];IS.bugs=[];IS.animals=[];IS.npcs=[];IS.lampLights=[];
+  IS.objs=[];IS.bugs=[];IS.animals=[];IS.npcs=[];
 }
 function buildWorld(id){
-  if(typeof removeBalloon==='function')removeBalloon();clearWorld();CUR=ISLANDS[id];S.island=id;applyLayout();IS.bridges=[];
+  if(typeof removeBalloon==='function')removeBalloon();clearWorld(id);CUR=ISLANDS[id];S.island=id;applyLayout();IS.bridges=[];
   IS.world=new THREE.Group();IS.sc.add(IS.world);
   const M=IS.M,rnd=mulberry(CUR.seed);
   let cz=0;for(let z=0;z<120;z+=.25){if(hgt(0,z)<-.1&&islandR(0,z)>CUR.R-3){cz=z;break;}}
@@ -175,17 +180,16 @@ function buildWorld(id){
   // 지형
   const SZ=Math.max(140,CUR.R*2+60),geo=new THREE.PlaneGeometry(SZ,SZ,Math.round(SZ*1.2),Math.round(SZ*1.2));geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,n=pos.count;IS.terType=new Uint8Array(n);IS.terAlt=new Uint8Array(n);
-  for(let i=0;i<n;i++){const x=pos.getX(i),z=pos.getZ(i),h=hgt(x,z);pos.setY(i,h);
+  // 땅 계산은 섬마다 기억해 뒀다가, 땅이 그대로면 다시 써요 (섬을 옮길 때 멈칫하지 않게)
+  const tk=JSON.stringify([S.tiles&&S.tiles[id],layout()]),tc=RG.ter[id]&&RG.ter[id].key===tk?RG.ter[id]:null;IS.terC=tc;
+  if(tc){pos.array.set(tc.pos);IS.terType.set(tc.type);IS.terAlt.set(tc.alt);}
+  else for(let i=0;i<n;i++){const x=pos.getX(i),z=pos.getZ(i),h=hgt(x,z);pos.setY(i,h);
     const t=terTypeAt(x,z,h);
     IS.terType[i]=t;IS.terAlt[i]=Math.sin(x*.32+Math.sin(z*.21)*1.6)*Math.sin(z*.3+Math.sin(x*.17))>.15?0:1;}
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));geo.computeVertexNormals();
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));if(tc)geo.setAttribute('normal',new THREE.BufferAttribute(tc.nor.slice(),3));else{geo.computeVertexNormals();RG.ter[id]={key:tk,pos:pos.array.slice(),nor:geo.attributes.normal.array.slice(),type:IS.terType.slice(),alt:IS.terAlt.slice()};}
   IS.ter=wadd(new THREE.Mesh(geo,lam(0xffffff,{vertexColors:true})));IS.ter.receiveShadow=true;
   // 물
-  const wg=new THREE.PlaneGeometry(320,320,150,150);wg.rotateX(-Math.PI/2);const wp=wg.attributes.position,wc=[],wa=[],wh=[];
-  const shc=new THREE.Color(CUR.cone?0x4aa8a8:0x5fbcb4),dp=new THREE.Color(0x2f7894),fo=new THREE.Color(0xd8efe6);
-  for(let i=0;i<wp.count;i++){const h=hgt(wp.getX(i),wp.getZ(i));wa.push(waveAmp(wp.getX(i),wp.getZ(i)));wh.push(islandR(wp.getX(i),wp.getZ(i))<CUR.R-1?-5:h);const c=shc.clone().lerp(dp,sstep(-.5,-2.4,h));if(h>-.4&&h<-.1)c.lerp(fo,.35);wc.push(c.r,c.g,c.b);}
-  wg.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));wg.setAttribute('aAmp',new THREE.Float32BufferAttribute(wa,1));wg.setAttribute('aH',new THREE.Float32BufferAttribute(wh,1));
-  IS.water=wadd(new THREE.Mesh(wg,waveMat(new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.9,shininess:90,specular:0x8fc8d0}))));IS.water.renderOrder=1;
+  IS.water=RG.water;waterOwn(id);// 바다는 다섯 섬이 함께 써요
   // 먼바다: 섬 바다 밖으로도 끝없이 이어지는 깊은 바다 (배를 따라다녀요)
   IS.ocean=wadd(new THREE.Mesh(new THREE.PlaneGeometry(1400,1400,80,80).rotateX(-Math.PI/2),lam(0x2f7894)));IS.ocean.position.y=-.14;
   if(CUR.cone){const lava=wadd(new THREE.Mesh(new THREE.CircleGeometry(CUR.cone.r*.14,20),M.lava));lava.rotation.x=-Math.PI/2;lava.position.set(CUR.cone.x,LAND+CUR.cone.h-1.05,CUR.cone.z);
@@ -287,7 +291,7 @@ function buildHomeVillage(M,rnd){
   for(const [x,z] of[[2.6,4],[-2.6,-4.2],[2.2,24],[-2.2,9.6],[2.2,20.6],[8.2,1.5],[-11,-.5],[15.5,3],[-17,-9],[8,-11],[20,-8],[-19,3],[12,21],[-6,22],[4,-17],[-9,-16],[-26,-1],[26,4]]){const lp=wadd(new THREE.Group());const po=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.4,8),M.dark);po.position.y=1.2;lp.add(po);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),glowMat(0xfff4d0,0xffd070));bulb.position.y=2.5;lp.add(bulb);const cap=new THREE.Mesh(new THREE.ConeGeometry(.3,.2,8),M.dark);cap.position.y=2.75;lp.add(cap);
     shadowAll(lp);lp.position.set(x,LAND,z);IS.objs.push({kind:'deco',x,z,col:.3,alive:true,lamp:lp});}
-  const ll=new THREE.PointLight(0xffc870,0,14);ll.position.set(0,LAND+3,0);wadd(ll);const ll2=new THREE.PointLight(0xffc870,0,12);ll2.position.set(HOUSE_POS.x,LAND+2.5,HOUSE_POS.z+3);wadd(ll2);IS.lampLights=[ll,ll2];
+  homeLight(1,HOUSE_POS.x,LAND+2.5,HOUSE_POS.z+3);
   // 작업대
   const site=wadd(new THREE.Group());for(const [dx,dz] of[[-1,-.7],[1,-.7],[-1,.7],[1,.7]]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.6,6),M.wood2);st.position.set(dx,.3,dz);site.add(st);}
   const rope=new THREE.Mesh(new THREE.TorusGeometry(1.25,.03,4,4),M.white);rope.rotation.set(Math.PI/2,0,Math.PI/4);rope.scale.set(1,.7,1);rope.position.y=.5;site.add(rope);
@@ -406,7 +410,7 @@ const WAVE_T={value:0};
 function waveMat(m){m.userData.curved=true;
   m.onBeforeCompile=sh=>{sh.uniforms.uCurve=CURVE_U;sh.uniforms.uTime=WAVE_T;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uCurve;uniform float uTime;attribute float aAmp;attribute float aH;varying float vH;varying float vCrest;')
-      .replace('#include <beginnormal_vertex>',`vec4 wq=modelMatrix*vec4(position,1.0);
+      .replace('#include <beginnormal_vertex>',`vec4 wq=vec4(position,1.0);
 float wa_=sin(wq.x*.35+uTime*1.3),wb_=sin(wq.z*.42-uTime*1.1),wc_=sin((wq.x+wq.z)*.8+uTime*2.2);
 float wdx=(cos(wq.x*.35+uTime*1.3)*.175+cos((wq.x+wq.z)*.8+uTime*2.2)*.12)*aAmp,wdz=(cos(wq.z*.42-uTime*1.1)*.147+cos((wq.x+wq.z)*.8+uTime*2.2)*.12)*aAmp;
 vec3 objectNormal=normalize(vec3(-wdx*3.0,1.0,-wdz*3.0));
@@ -425,7 +429,7 @@ float foam=max(shore*band*.85,edge*(.55+.25*sin(uTime*2.3)));
 foam=max(foam,smoothstep(.72,.98,vCrest)*.55);
 gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.0),clamp(foam,0.0,1.0)*.8);
 gl_FragColor.a=max(gl_FragColor.a,foam*.9);`);};
-  m.customProgramCacheKey=()=>'wave1';return m;}
+  m.customProgramCacheKey=()=>'wave2';return m;}
 // 마을 강을 건너는 둥근 나무다리
 function makeBridge(M,b){
   const g=new THREE.Group();const n=Math.ceil(b.half*2/.5);

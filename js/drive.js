@@ -15,7 +15,7 @@ for(const id of RING_IDS){const I=RINGI[id],p=[];for(let t=I.a-.012;t<I.b+.013;t
 const ROADSETS={};for(const id in ROAD_PTS){const R=ROAD_PTS[id].map(p=>{const c=new THREE.CatmullRomCurve3(p.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal'),n=Math.round(c.getLength()/1);return c.getSpacedPoints(n).map(v=>[v.x,v.z]);});
   ROADSETS[id]={R,BB:R.map(R=>[Math.min(...R.map(p=>p[0])),Math.max(...R.map(p=>p[0])),Math.min(...R.map(p=>p[1])),Math.max(...R.map(p=>p[1]))])};}
 /* 길 가장자리까지의 거리 (음수면 길 위). roadD는 철길 · 역 자리까지 함께 봐요 */
-function roadD0(x,z,skip=-1){const Q=CUR&&ROADSETS[CUR.id];if(!Q)return 99;let d=99;for(let i=0;i<Q.R.length;i++){if(i===skip)continue;const b=Q.BB[i];if(x<b[0]-6||x>b[1]+6||z<b[2]-6||z>b[3]+6)continue;const R=Q.R[i];for(let j=0;j<R.length-1;j++)d=Math.min(d,segD(x,z,R[j][0],R[j][1],R[j+1][0],R[j+1][1]));}return d-ROAD_HW;}
+function roadD0(x,z,skip=-1){const Q=CUR&&ROADSETS[CUR.id];if(!Q)return 99;let d=99;for(let i=0;i<Q.R.length;i++){if(i===skip)continue;const b=Q.BB[i];if(x<b[0]-6||x>b[1]+6||z<b[2]-6||z>b[3]+6)continue;d=segMin(Q.R[i],x,z,d);}return d-ROAD_HW;}
 const roadD=(x,z)=>Math.min(roadD0(x,z),ringD(x,z));
 // 산 오솔길: 산기슭 길에서 빙 돌아 꼭대기까지
 const TRAIL=new THREE.CatmullRomCurve3([[19.6,-17],[16,-25],[17,-35],[23,-43.5],[32,-45.5],[40,-41],[41.5,-32.5],[36.5,-26.8],[30,-26.5],[26.5,-31],[29,-34]].map(([x,z])=>new THREE.Vector3(x,0,z))).getSpacedPoints(70).map(v=>[v.x,v.z]);
@@ -69,8 +69,8 @@ function addCar(){
   const sg=makeSign('P 주차장',1.1,.36,'#ffffff','#2a5ab0');sg.position.set(CAR_PARK.x-1.5,LAND+1.1,CAR_PARK.z-1.6);wadd(curveAll(sg));const po=wadd(new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,6),IS.M.dark));po.position.set(CAR_PARK.x-1.5,LAND+.5,CAR_PARK.z-1.65);
 }
 // 차는 한 대뿐이라, 지금 차가 있는 섬에서만 보여요
-function spawnCar(){if(carIsl()!==CUR.id&&S.car)return;if(!IS.drive&&!RG.keep&&!carOK(S.car))S.car=Object.assign(parkSpot(),{isl:CUR.id});
-  IS.car=wadd(curveAll(makeCar()));IS.carObj={kind:'car',x:S.car.x,z:S.car.z,y:LAND,col:1.05,alive:true};IS.objs.push(IS.carObj);IS.carSpd=0;poseCar(1);}
+function spawnCar(){if(RG.pre||carIsl()!==CUR.id&&S.car)return;if(!IS.drive&&!RG.keep&&!carOK(S.car))S.car=Object.assign(parkSpot(),{isl:CUR.id});
+  IS.car=wadd(curveAll(makeCar()));IS.car.userData.noTwin=true;IS.carObj={kind:'car',x:S.car.x,z:S.car.z,y:LAND,col:1.05,alive:true};IS.objs.push(IS.carObj);IS.carSpd=0;poseCar(1);}
 function poseCar(k){const c=S.car,g=IS.car,fx=Math.sin(c.ry),fz=Math.cos(c.ry),gh=(x,z)=>{const d=onDeck(x,z);return d?deckY(d,x,z):Math.max(hgt(x,z),-.1);};
   const a=gh(c.x+fx*.86,c.z+fz*.86),b=gh(c.x-fx*.86,c.z-fz*.86),l=gh(c.x+fz*.68,c.z-fx*.68),r=gh(c.x-fz*.68,c.z+fx*.68),lim=v=>clamp(v,-.7,.7);
   g.rotation.order='YXZ';g.position.set(c.x,lerp(g.position.y,Math.max((a+b)/2,(l+r)/2)+.02,k),c.z);g.rotation.y=c.ry;g.rotation.x=lerp(g.rotation.x,-lim(Math.atan2(a-b,1.72)),k);g.rotation.z=lerp(g.rotation.z,lim(Math.atan2(l-r,1.36)),k);

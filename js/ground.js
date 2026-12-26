@@ -4,10 +4,10 @@
 // 경계까지의 거리를 땅에 실어 보내고, 셰이더가 픽셀마다 부드러운 선을 그려요.
 // 삽으로 고친 땅 · 절벽 · 비탈길은 원래 칠한 색(정점 색)을 그대로 써요.
 const GROUND={u:{gGrassA:{value:new THREE.Color()},gGrassB:{value:new THREE.Color()},gSand:{value:new THREE.Color()},gBank:{value:new THREE.Color()},gPath:{value:new THREE.Color()},gRock:{value:new THREE.Color()},gBed:{value:new THREE.Color(0xe8d9a8)},gMtn:{value:0}},mat:null};
-function groundMat(){
-  if(GROUND.mat)return GROUND.mat;
+function groundMat(own){// own: 멀리 보이는 섬이 따로 쓰는 색
+  if(GROUND.mat&&!own)return GROUND.mat;
   const m=lam(0xffffff,{vertexColors:true}),prev=m.onBeforeCompile;
-  m.onBeforeCompile=sh=>{if(prev)prev(sh);Object.assign(sh.uniforms,GROUND.u);
+  m.onBeforeCompile=sh=>{if(prev)prev(sh);Object.assign(sh.uniforms,own||GROUND.u);
     sh.vertexShader='attribute vec4 gEdge;attribute float gKeep;varying vec4 vEdge;varying float vKeep;varying vec3 vGp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEdge=gEdge;vKeep=gKeep;vGp=position;');
     sh.fragmentShader=`varying vec4 vEdge;varying float vKeep;varying vec3 vGp;
 uniform vec3 gGrassA,gGrassB,gSand,gBank,gPath,gRock,gBed;uniform float gMtn;
@@ -31,7 +31,7 @@ float gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gH(i)
    g=mix(g,mix(vec3(.95,.97,1.),gPath,tr*.75),smoothstep(9.3,10.1,vEdge.w+w*1.8));}
   diffuseColor.rgb*=mix(g,vColor,smoothstep(.25,.75,vKeep));}`);};
   m.extensions={derivatives:true};
-  return GROUND.mat=m;
+  if(own)return m;return GROUND.mat=m;
 }
 /* 다듬은 경계가 원래 규칙(terTypeAt)과 다른 곳 = 사용자가 바꾼 땅 */
 function groundKeep(x,z,h,t,e){
@@ -44,9 +44,10 @@ function groundColors(){GROUND.u.gMtn.value=CUR.mt?1:0;
   u.gPath.value.setHex(sk==='wi'&&!pal.sand?0xdcd4c4:pal.path||0xe9d5a6);u.gRock.value.setHex(pal.rock||0x6a5a5a);}
 function groundUpdate(cx,cz,R){
   const geo=IS.ter.geometry,pos=geo.attributes.position,n=pos.count;let E=geo.attributes.gEdge,K=geo.attributes.gKeep;const all=!E;
-  if(all){E=new THREE.Float32BufferAttribute(new Float32Array(n*4),4);K=new THREE.Float32BufferAttribute(new Float32Array(n),1);geo.setAttribute('gEdge',E);geo.setAttribute('gKeep',K);}
+  if(all){E=new THREE.Float32BufferAttribute(new Float32Array(n*4),4);K=new THREE.Float32BufferAttribute(new Float32Array(n),1);geo.setAttribute('gEdge',E);geo.setAttribute('gKeep',K);if(IS.terC&&IS.terC.E){E.array.set(IS.terC.E);K.array.set(IS.terC.K);return;}}
   for(let i=0;i<n;i++){const x=pos.getX(i),z=pos.getZ(i);if(!all&&(Math.abs(x-cx)>R||Math.abs(z-cz)>R))continue;
     const e=groundEdges(x,z);E.setXYZW(i,...e);K.setX(i,groundKeep(x,z,pos.getY(i),IS.terType[i],e));}
+  if(all&&RG.ter[CUR.id]&&!IS.terC)Object.assign(RG.ter[CUR.id],{E:E.array.slice(),K:K.array.slice()});
   E.needsUpdate=K.needsUpdate=true;}
 {const _b=buildWorld;buildWorld=function(id){const r=_b(id);if(IS.ter){groundUpdate();groundColors();IS.ter.material=groundMat();}return r;};
  const _r=refreshTerrain;refreshTerrain=function(cx,cz,R){_r(cx,cz,R);if(IS.ter&&IS.ter.geometry.attributes.gEdge){groundUpdate(cx,cz,R);groundColors();}};

@@ -37,7 +37,7 @@ function ringDeck(x,z,w){if(!CUR||!RINGI[CUR.id])return null;const c=ringC(),X=x
 const deckBlocks=(x,z,clear)=>{const b=bridgeAt(x,z);return!!b&&!(b.ring&&ringY(b.t)>clear);};
 
 /* ---------- 고리 모형 (모든 섬에서 함께 써요) ---------- */
-const RG={grp:null,ghosts:{},ghostKey:''};
+const RG={grp:null,ter:{}};
 function ringStrip(buf,r0,r1,ta,tb,step,y0,y1){// r0→r1 가로 띠. y0,y1: 각도→높이
   const n=Math.max(1,Math.ceil((tb-ta)*RT/step));for(let i=0;i<n;i++){const a=ta+(tb-ta)*i/n,b=ta+(tb-ta)*(i+1)/n,P=(t,r,y)=>[Math.sin(t)*r,y(t),Math.cos(t)*r],A=P(a,r0,y0),B=P(a,r1,y1),C=P(b,r0,y0),D=P(b,r1,y1);buf.push(...A,...B,...C,...B,...D,...C);}}
 function ringMesh(buf,mat,cast){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buf,3));g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<-.01)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=!!cast;return m;}
@@ -64,6 +64,7 @@ function buildRing(){
     const ar=new THREE.Mesh(new THREE.TorusGeometry(2.75,.2,10,28,Math.PI),lam(0xfff6e4));ar.scale.y=1.5;a.add(ar);
     for(const [s,to,no] of[[-1,G.to],[1,G.from]]){const sg=makeSign('➡ '+ISLANDS[to].name,2.6,.5,'#ffffff','#2a6a8a');sg.position.set(0,3.35,s*.16);if(s<0)sg.rotation.y=Math.PI;a.add(sg);}shadowAll(a);}
   for(const id of RING_IDS)g.add(makeStation(id));
+  g.add(buildWater());RG.lights=[[0xffc870,14],[0xffc870,12],[0xffd8a0,16]].map(([c,d])=>{const l=new THREE.PointLight(c,0,d);g.add(l);return l;});IS.lampLights=RG.lights.slice(0,2);homeLight(0,0,LAND+3,0);
   buildTrain(g);curveAll(g);RG.grp=g;}
 /* 역: 승강장 · 지붕 · 이름표 (고리 좌표) */
 const STA_MID=id=>RINGI[id].st-10.6/RT;
@@ -77,22 +78,55 @@ function makeStation(id){const t=STA_MID(id),g=new THREE.Group();g.position.set(
   for(const s of[1,-1]){const b=makeSign(`🚉 ${nm}역`,2.6,.56,'#ffffff','#2a5a48');b.position.set(s*.06,2.5,0);b.rotation.y=s*Math.PI/2;g.add(b);const n=makeSign(`다음 역 ➡ ${ISLANDS[next].name}`,2,.32,'#fff8ea','#7a5a3a');n.position.set(s*.06,2.02,0);n.rotation.y=s*Math.PI/2;g.add(n);}
   return shadowAll(g,true);}
 
-/* ---------- 멀리 보이는 이웃 섬 ---------- */
-function makeGhostIsle(id){const keep=CUR,g=new THREE.Group();CUR=ISLANDS[id];try{
-  const R=CUR.R+11,N=id==='home'?66:40,geo=new THREE.PlaneGeometry(R*2,R*2,N,N);geo.rotateX(-Math.PI/2);const p=geo.attributes.position,col=[],c=new THREE.Color(),L=SEASON_LOOK[seasonKey()],pal=CUR.palette||{},gr=(pal.grass||L.grass)[0];
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hgt(x,z);p.setY(i,h-.05);if(CUR.mt&&mtH(x,z)>9.6)c.setHex(0xf4f7fa);else if(CUR.mt&&mtH(x,z)>4.6||CUR.cone&&coneH(x,z)>.3)c.setHex(pal.rock||0x9a958c);else if(roadD(x,z)<0)c.setHex(0x8a8a86);else c.setHex(h>LAND-.06?gr:pal.sand||L.sand);col.push(c.r,c.g,c.b);}
-  const ix=geo.index.array,ni=[];for(let i=0;i<ix.length;i+=3)if(Math.max(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>-.45)ni.push(ix[i],ix[i+1],ix[i+2]);geo.setIndex(ni);geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-  g.add(new THREE.Mesh(geo,lam(0xffffff,{vertexColors:true})));
-  const r=mulberry(CUR.seed+5),ball=[],cone=[],tr=[],mx=CUR.mix;let n=0;for(let k=0;k<1500&&n<(id==='home'?110:CUR.trees+CUR.palms*.6);k++){const x=(r()-.5)*CUR.R*2,z=(r()-.5)*CUR.R*2,h=hgt(x,z);if(h<LAND-.05||h>LAND+5||roadD(x,z)<1.4||CUR.home&&Math.hypot(x,z)<9||CUR.cone&&coneH(x,z)>.4)continue;const q=r(),s=.85+r()*.5;n++;
-    if(q<mx.hard+mx.blossom||CUR.palms>10&&!CUR.home)ball.push({x,y:h+2.5*s,z,sx:1.5*s,sy:(id==='tropical'?.7:1.35)*s,sz:1.5*s,c:q<mx.hard?L.leaf[0]:id==='tropical'?0x58b85a:0xffb8d2});else cone.push({x,y:h+2.2*s,z,sx:1.4*s,sy:3.6*s,sz:1.4*s,c:id==='ice'?0xdfeef2:0x3f9a5c});tr.push({x,y:h+.7,z});}
-  if(ball.length)g.add(ringInst(new THREE.SphereGeometry(1,8,6),lam(0xffffff),ball));if(cone.length)g.add(ringInst(new THREE.ConeGeometry(1,1,7),lam(0xffffff),cone));if(tr.length)g.add(ringInst(new THREE.CylinderGeometry(.16,.22,1.6,5),lam(0x8a5a36),tr));
-  if(CUR.home){const hs=[[HOUSE_POS,0xe8705c,1.5],[SHOP_POS,0x2f9a5a,1.7],[HALL_POS,0x4a6a9a,2]].concat(Object.values(RES_HOUSES).map(h=>[h,h.roof,1]));
-    g.add(ringInst(new THREE.BoxGeometry(2.6,2,2.4),lam(0xfff1d6),hs.map(([p,,s])=>({x:p.x,y:LAND+s,z:p.z,sx:s,sy:s,sz:s}))));g.add(ringInst(new THREE.ConeGeometry(2.1,1.3,4).rotateY(Math.PI/4),lam(0xffffff),hs.map(([p,c,s])=>({x:p.x,y:LAND+2.6*s,z:p.z,sx:s,sy:s,sz:s,c}))));}
-  }finally{CUR=keep;}
-  g.traverse(o=>{o.receiveShadow=false;});g.position.set(RINGI[id].c[0],0,RINGI[id].c[1]);return curveAll(g);}
+/* ---------- 바다: 고리 전체를 한 장으로 (섬이 바뀌어도 물결이 이어져요) ---------- */
+function buildWater(){const N=226,g=new THREE.PlaneGeometry(482,482,N,N);g.rotateX(-Math.PI/2);const n=g.attributes.position.count,f=(k,v)=>g.setAttribute(k,new THREE.Float32BufferAttribute(new Float32Array(n*v),v));
+  f('color',3);f('aAmp',1);f('aH',1);const C=g.attributes.color,d=new THREE.Color(0x2f7894);for(let i=0;i<n;i++){C.setXYZ(i,d.r,d.g,d.b);g.attributes.aAmp.setX(i,.28);g.attributes.aH.setX(i,-2.6);}
+  const m=new THREE.Mesh(g,waveMat(new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.9,shininess:90,specular:0x8fc8d0})));m.renderOrder=1;RG.wKey={};return RG.water=m;}
+// 섬 둘레의 얕은 바다색 · 거품: 땅 모양이 바뀌었을 때만 다시 칠해요 (CUR 섬 기준)
+function waterOwn(id){const key=JSON.stringify(S.tiles&&S.tiles[id]||0);if(RG.wKey[id]===key)return;RG.wKey[id]=key;
+  const g=RG.water.geometry,p=g.attributes.position,A=g.attributes,c=ringC(),R=CUR.R+27,shc=new THREE.Color(CUR.cone?0x4aa8a8:0x5fbcb4),dp=new THREE.Color(0x2f7894),fo=new THREE.Color(0xd8efe6),o=new THREE.Color();
+  for(let i=0;i<p.count;i++){const x=p.getX(i)-c[0],z=p.getZ(i)-c[1];if(x>R||x<-R||z>R||z<-R)continue;const r=islandR(x,z);if(r>CUR.R+20)continue;const h=hgt(x,z);
+    A.aAmp.setX(i,r<CUR.R?.02:.04+.24*sstep(-.3,-2.4,h));A.aH.setX(i,r<CUR.R-1?-5:h);o.copy(shc).lerp(dp,sstep(-.5,-2.4,h));if(h>-.4&&h<-.1)o.lerp(fo,.35);A.color.setXYZ(i,o.r,o.g,o.b);}
+  A.aAmp.needsUpdate=A.aH.needsUpdate=A.color.needsUpdate=true;}
+/* 밤 불빛은 우리 섬 자리에 늘 같은 개수로 있어요 (개수가 바뀌면 화면이 멈칫해요) */
+function homeLight(i,x,y,z){const l=RG.lights[i],c=RINGI.home.c;l.position.set(x+c[0],y,z+c[1]);return l;}
+
+/* ---------- 이웃 섬: 실제 섬과 똑같은 모습으로 남겨 둬요 ---------- */
+RG.tw={};
+function dropTwin(id){const t=RG.tw[id];if(!t)return;for(const g of[t.g,t.raw])if(g){RG.grp.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}delete RG.tw[id];}
+// 계절마다 색이 바뀌는 재질은 그 섬의 색으로 따로 떠 둬요
+function twinMat(m,F){const M=IS.M;if(!(M.leaf.includes(m)||m===M.blossom||m===M.cedar||m===M.palmL||m===M.cedarSnow))return m;let c=F.get(m);if(!c){c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.userData={curved:true};F.set(m,c);}return c;}
+function toTwin(id){
+  const raw=IS.world,F=new Map(),kill=[];IS.sc.remove(raw);IS.world=null;dropTwin(id);
+  raw.traverse(o=>{if(o.userData.noTwin||o===IS.ocean||o.isLight||IS.sailing&&o===IS.boat)kill.push(o);});for(const o of kill){if(o.parent)o.parent.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose();});}
+  raw.traverse(o=>{if(o.material){o.material=Array.isArray(o.material)?o.material.map(m=>twinMat(m,F)):twinMat(o.material,F);o.castShadow=false;}});
+  // 땅: 물 밑은 빼고, 이 섬의 색으로
+  const u={};for(const k in GROUND.u){const v=GROUND.u[k].value;u[k]={value:v.isColor?v.clone():v};}
+  const T=IS.ter,g=T.geometry,ix=g.index.array,y=g.attributes.position,ni=[];for(let i=0;i<ix.length;i+=3)if(y.getY(ix[i])>-.6||y.getY(ix[i+1])>-.6||y.getY(ix[i+2])>-.6)ni.push(ix[i],ix[i+1],ix[i+2]);g.setIndex(ni);T.material=groundMat(u);T.userData.whole=true;
+  raw.position.set(RINGI[id].c[0],0,RINGI[id].c[1]);RG.grp.add(raw);RG.tw[id]={g:null,raw,F,u,season:seasonKey(),job:bakeTwin(id,raw)};}
+// 재질이 같은 조각끼리 합쳐서 가볍게 만들어요. 한 번에 조금씩 해서 멈칫하지 않아요
+function* bakeTwin(id,raw){
+  raw.updateMatrixWorld(true);const inv=raw.matrixWorld.clone().invert(),out=new THREE.Group(),B=new Map(),mv=[],v=new THREE.Vector3(),nm=new THREE.Matrix3();out.position.copy(raw.position);
+  const vis=o=>{for(;o&&o!==raw;o=o.parent)if(!o.visible)return false;return true;};const L=[];raw.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&vis(o))L.push(o);});let k=0;
+  for(const o of L){const m=o.material,g=o.geometry;
+    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(m)||o.userData.whole||!g.attributes.normal||g.morphAttributes&&g.morphAttributes.position){mv.push(o);continue;}
+    if(!g.boundingSphere)g.computeBoundingSphere();const X=inv.clone().multiply(o.matrixWorld);if(g.boundingSphere.radius*X.getMaxScaleOnAxis()<.09)continue;
+    let b=B.get(m);if(!b)B.set(m,b={L:[],n:0,i:0});const at=g.attributes.position,dr=g.drawRange,cnt=g.index?g.index.count:at.count;b.L.push([g,X]);b.n+=at.count;b.i+=cnt;if(++k%150===0)yield;}
+  for(const [m,b] of B){const P=new Float32Array(b.n*3),N=new Float32Array(b.n*3),U=m.map?new Float32Array(b.n*2):null,C=m.vertexColors?new Float32Array(b.n*3).fill(1):null,I=new Uint32Array(b.i);let vo=0,io=0,w=0;
+    for(const [g,X] of b.L){const p=g.attributes.position,q=g.attributes.normal,t=g.attributes.uv,c=g.attributes.color;nm.getNormalMatrix(X);
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(X);const j=(vo+i)*3;P[j]=v.x;P[j+1]=v.y;P[j+2]=v.z;v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();N[j]=v.x;N[j+1]=v.y;N[j+2]=v.z;if(U&&t){U[(vo+i)*2]=t.getX(i);U[(vo+i)*2+1]=t.getY(i);}if(C&&c){C[j]=c.getX(i);C[j+1]=c.getY(i);C[j+2]=c.getZ(i);}}
+      const n=g.index?g.index.count:p.count,fl=X.determinant()<0;for(let i=0;i<n;i+=3){const a=g.index?g.index.getX(i):i,d=g.index?g.index.getX(i+1):i+1,e=g.index?g.index.getX(i+2):i+2;I[io+i]=vo+a;I[io+i+1]=vo+(fl?e:d);I[io+i+2]=vo+(fl?d:e);}
+      vo+=p.count;io+=n;w+=p.count;if(w>2500){w=0;yield;}}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));if(U)G.setAttribute('uv',new THREE.BufferAttribute(U,2));if(C)G.setAttribute('color',new THREE.BufferAttribute(C,3));G.setIndex(new THREE.BufferAttribute(I,1));out.add(new THREE.Mesh(G,m));yield;}
+  for(const o of mv){const X=inv.clone().multiply(o.matrixWorld);o.parent.remove(o);X.decompose(o.position,o.quaternion,o.scale);out.add(o);}
+  const t=RG.tw[id];if(!t||t.raw!==raw)return;RG.grp.remove(raw);raw.traverse(o=>{if(o.geometry)o.geometry.dispose();});t.raw=null;t.g=out;RG.grp.add(out);}
+function twinStep(ms){const t0=performance.now();for(const id in RG.tw){const t=RG.tw[id];while(t.job){if(t.job.next().done)t.job=null;if(performance.now()-t0>ms)return;}}}
+// 게임을 켤 때 이웃 섬을 한 번씩 만들어 둬요
+function preTwins(start){RG.pre=true;const arr=IS.arrivedBy;try{for(const id of RING_IDS)if(id!==start){buildWorld(id);}clearWorld(start);twinStep(1e9);}catch(e){console.warn('twin',e);}finally{RG.pre=false;IS.arrivedBy=arr;}}
+function twinSeason(){const t=RG.tw.home;if(!t)return;const keep=CUR;CUR=ISLANDS.home;const sk=seasonKey();if(t.season!==sk){t.season=sk;const L=SEASON_LOOK[sk],M=IS.M,c=(m,h)=>{const f=t.F.get(m);if(f)f.color.setHex(h);};L.leaf.forEach((h,i)=>c(M.leaf[i],h));c(M.blossom,L.blossom);c(M.cedar,L.cedar);c(M.palmL,sk==='wi'?0x8ab88a:0x58b85a);if(t.F.get(M.cedarSnow))t.F.get(M.cedarSnow).visible=sk==='wi';
+    t.u.gGrassA.value.setHex(L.grass[0]);t.u.gGrassB.value.setHex(L.grass[1]);t.u.gSand.value.setHex(L.sand);}CUR=keep;}
 function addRing(){
-  if(!RG.grp)buildRing();const key=seasonKey();if(RG.ghostKey!==key){for(const k in RG.ghosts)RG.grp.remove(RG.ghosts[k]);RG.ghosts={};RG.ghostKey=key;}
-  for(const id of RING_IDS){if(id!==CUR.id&&!RG.ghosts[id])RG.grp.add(RG.ghosts[id]=makeGhostIsle(id));if(RG.ghosts[id])RG.ghosts[id].visible=id!==CUR.id;}
+  dropTwin(CUR.id);twinSeason();if(RG.pre)return;
   const c=ringC();RG.grp.position.set(-c[0],0,-c[1]);wadd(RG.grp);
   const s=ringXZ(STA_MID(CUR.id),117.2);IS.objs.push({kind:'station',x:s.x,z:s.z,y:LAND,alive:true});addLabel(`🚉 ${CUR.name}역 · 섬 순환 기차`,s.x,LAND+4.1,s.z);
   for(const dz of[-3,3]){const q=ringXZ(STA_MID(CUR.id)+dz/117,116.45);IS.objs.push({kind:'deco',x:q.x,z:q.z,col:.18,alive:true});}
@@ -148,7 +182,6 @@ function trainOff(){if(!IS.rail||!TR.at)return;const id=TR.at;if(id!==CUR.id)rin
 function updRail(dt){moveTrain(dt);const c=TR.cars[1],o=ringC(),P=IS.pl.g.position;P.set(c.position.x-o[0]-Math.sin(c.rotation.y)*.0,c.position.y+.78,c.position.z-o[1]);IS.pl.g.rotation.set(c.rotation.x,c.rotation.y,0,'YXZ');IS.walk=0;TRAIN_OUT.x=P.x;TRAIN_OUT.z=P.z;TRAIN_OUT.ok=!!TR.at;}
 
 /* ---------- 다음 섬으로 넘어가기 ---------- */
-let RSW=null;
 function ringSwitchNow(id){
   const from=CUR.id,a=RINGI[from].c,b=RINGI[id].c,dx=a[0]-b[0],dz=a[1]-b[1],P=IS.pl.g.position,k={sail:IS.sailing,rail:IS.rail,drive:IS.drive,ride:IS.ride,bp:IS.boatPos&&{...IS.boatPos},by:IS.boatYaw,bs:IS.boatSpd,cs:IS.carSpd,sit:IS.sit,ry:IS.pl.g.rotation.clone(),x:P.x+dx,y:P.y,z:P.z+dz};
   if(IS.build&&typeof setBuild==='function')setBuild(null);try{endPlace(true);}catch(e){}
@@ -157,6 +190,8 @@ function ringSwitchNow(id){
   Object.assign(IS,{sailing:k.sail,rail:k.rail,drive:k.drive,ride:k.ride,sit:k.sit,carSpd:k.cs});P.set(k.x,k.y,k.z);IS.pl.g.rotation.copy(k.ry);
   if(k.sail){IS.boatPos={x:k.bp.x+dx,z:k.bp.z+dz};IS.boatYaw=k.by;IS.boatSpd=k.bs;IS.boat.position.x=IS.boatPos.x;IS.boat.position.z=IS.boatPos.z;IS.boat.rotation.y=k.by;}
   if(k.drive&&IS.car)IS.car.position.y=k.y-.4;
+  shiftPts(dx,dz);for(const o of[IS.sky,IS.stars,IS.sun,IS.sun.target])if(o){o.position.x+=dx;o.position.z+=dz;}IS.ocean.position.set(Math.round(P.x/20)*20,-.14,Math.round(P.z/20)*20);
+  for(const p of IS.P3)if(p.m.parent===IS.sc){p.m.position.x+=dx;p.m.position.z+=dz;}for(const q of IS.rings){q.m.position.x+=dx;q.m.position.z+=dz;}
   IS.cam.position.x+=dx;IS.cam.position.z+=dz;if(IS.look){IS.look.x+=dx;IS.look.z+=dz;}if(IS.follower){IS.follower.x=P.x+.8;IS.follower.z=P.z+.8;}
   if(typeof sendPresence==='function')sendPresence(true);save();}
 function ringWant(){const P=IS.pl.g.position;
@@ -166,10 +201,9 @@ function updRing(dt){
   if(!IS.rail)moveTrain(dt);trainPush();
   // 둥근 길을 따라 화면도 함께 돌아요
   {const P=IS.pl.g.position,on=IS.rail||!IS.swim&&!IS.sailing&&!!ringDeck(P.x,P.z,RW_HW+.4);if(on){const t=ringPol(P.x,P.z).t;if(RG.pt!=null){let d=t-RG.pt;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.1&&!IS.dragging)IS.yaw+=d;}RG.pt=t;}else RG.pt=null;}
-  if(RSW){RSW.t+=dt;if(!RSW.done&&RSW.t>.42){RSW.done=true;RSW.t=.42;const w=ringWant();if(w!==CUR.id){ringSwitchNow(w);banner(CUR.name,IS.rail?'기차 여행 중':'',1500);}}
-    else if(RSW.done&&RSW.t>.55){$('#fade').classList.remove('on','mist');RSW=null;}return;}
+  twinStep(2.5);for(const id in RG.tw){const t=RG.tw[id],g=t.g||t.raw,c=RINGI[id].c,o=ringC(),C=IS.cam.position;g.visible=Math.hypot(C.x+o[0]-c[0],C.z+o[1]-c[1])-ISLANDS[id].R<240;}
   if(B||F.mode!=='idle'||IS.mode==='interior'||IS.fainted||IS.doorAnim)return;
-  if(ringWant()!==CUR.id){RSW={t:0};$('#fade').classList.add('on','mist');}}
+  const w=ringWant();if(w!==CUR.id){ringSwitchNow(w);banner(CUR.name,IS.rail?'기차 여행 중':'',1500);}}
 /* 친구에게 가기: 기차로 그 섬 역까지 바로 */
 function trainTo(id){if(!ISLANDS[id]||id===CUR.id||B||F.mode!=='idle'||IS.mode==='interior'){toast('지금은 갈 수 없어요. 밖으로 나와서 다시 눌러 주세요.');return;}
   leaveRides();IS.sailing=false;toot();fade(()=>{ringSwitchNow(id);const q=ringXZ(STA_MID(id),117.4),P=IS.pl.g.position;P.set(q.x,LAND,q.z);IS.pl.g.rotation.y=STA_MID(id)-Math.PI;IS.cam.position.set(P.x,12,P.z+12);save();toast(`🚉 기차를 타고 ${CUR.name}역에 도착했어요!`);},900);}

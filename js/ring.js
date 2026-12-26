@@ -132,12 +132,10 @@ function addRing(){
   for(const dz of[-3,3]){const q=ringXZ(STA_MID(CUR.id)+dz/117,116.45);IS.objs.push({kind:'deco',x:q.x,z:q.z,col:.18,alive:true});}
   // 주차 표지판: 차가 어디 있든 여기로 부를 수 있어요
   const p=CUR.home?{x:CAR_PARK.x-1.5,z:CAR_PARK.z-1.6}:ringXZ(RINGI[CUR.id].p,130);
-  if(!CUR.home){const g=wadd(new THREE.Group());g.position.set(p.x,hgt(p.x,p.z),p.z);const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5,6),IS.M.dark);po.position.y=.75;g.add(po);const sg=makeSign('P 차 부르는 곳',1.5,.4,'#ffffff','#2a5ab0');sg.position.set(0,1.55,.06);g.add(sg);curveAll(g);shadowAll(g);}
-  IS.objs.push({kind:'carcall',x:p.x,z:p.z,y:LAND,alive:true});}
+  if(!CUR.home){const g=wadd(new THREE.Group());g.position.set(p.x,hgt(p.x,p.z),p.z);const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5,6),IS.M.dark);po.position.y=.75;g.add(po);const sg=makeSign('P 자동차 가게',1.5,.4,'#ffffff','#2a5ab0');sg.position.set(0,1.55,.06);g.add(sg);curveAll(g);shadowAll(g);}
+  addLabel('🚗 자동차 가게',p.x,LAND+2.3,p.z);IS.objs.push({kind:'carcall',x:p.x,z:p.z,y:LAND,alive:true});}
 function parkSpot(){if(CUR.home)return{x:CAR_PARK.x,z:CAR_PARK.z,ry:CAR_PARK.ry};const t=RINGI[CUR.id].p-3/RT,q=ringXZ(t,128);return{x:q.x,z:q.z,ry:t+Math.PI/2};}
 const carIsl=()=>S.car&&S.car.isl||'home';
-function callCar(){if(IS.drive)return;const p=parkSpot();if(carIsl()===CUR.id&&S.car&&Math.hypot(S.car.x-p.x,S.car.z-p.z)<1){toast('차가 바로 옆에 있어요!');return;}
-  S.car=Object.assign(p,{isl:CUR.id});if(IS.car&&IS.carObj){IS.car.position.y=LAND;poseCar(1);}else spawnCar();splash3(p.x,p.z,8,false,.6,1);sfx('pop');engine(false);toast('🚗 차를 불러왔어요!');save();}
 
 /* ---------- 순환 기차 ---------- */
 const TR={t:RINGI.home.st-1.1,v:0,wait:0,next:'home',at:null,g:null,cars:[],smoke:[]},TR_OFF=[2.3,7,11.5,16],TR_LEN=18.4,TRAIN_OUT={kind:'trainoff',x:0,z:0,alive:true};

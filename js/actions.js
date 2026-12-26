@@ -83,7 +83,7 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={xmastree:3.2,tbench:2.4,aquadoor:2.6,aquaout:1.8,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,car:2.7,carcall:1.6,station:4.6,cable:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={xmastree:3.2,tbench:2.4,aquadoor:2.6,aquaout:1.8,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,car:2.7,carcall:2,station:4.6,cable:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
@@ -119,7 +119,7 @@ function eInfo(o){
     case'hallexit':return{t:'밖으로 나가기',ok:true};
     case'hoteldoor':return{t:'호텔에 들어가기',ok:true};
     case'aquadoor':return{t:'아쿠아리움에 들어가기',ok:true};
-    case'car':return{t:'🚗 차에 타기',ok:true};case'carcall':return{t:'🚗 내 차 여기로 부르기',ok:true};case'station':return{t:TR.at===CUR.id?'🚂 기차에 타기':'🔔 기차 부르기',ok:true};case'trainoff':return o.ok?{t:'🚉 이 역에서 내리기',ok:true}:{t:`🚂 다음 역: ${ISLANDS[TR.next].name}`,ok:false};case'caroff':return{t:'차에서 내리기',ok:true};case'cable':return{t:'🚡 케이블카 타기 · '+(o.top?'마을로 내려가기':'산꼭대기로'),ok:true};
+    case'car':return{t:'🚗 차에 타기',ok:true};case'carcall':return{t:'🚗 자동차 가게 · 차 부르기',ok:true};case'station':return{t:TR.at===CUR.id?'🚂 기차에 타기':'🔔 기차 부르기',ok:true};case'trainoff':return o.ok?{t:'🚉 이 역에서 내리기',ok:true}:{t:`🚂 다음 역: ${ISLANDS[TR.next].name}`,ok:false};case'caroff':return{t:'차에서 내리기',ok:true};case'cable':return{t:'🚡 케이블카 타기 · '+(o.top?'마을로 내려가기':'산꼭대기로'),ok:true};
     case'muexit':return{t:o.out?'출구로 나가기':'밖으로 나가기',ok:true};
     case'aquaout':return{t:'수족관 출구 (들어가는 문은 앞쪽)',ok:true};
     case'mudesk':return{t:'관장님 · 생물 기증하기',ok:true};
@@ -204,7 +204,7 @@ function interact(){
     case'hallexit':exitHall();break;
     case'hoteldoor':doorEnter(o,()=>enterHotel(-1));break;
     case'aquadoor':doorEnter(o,()=>enterMuseum(-1));break;
-    case'car':carIn();break;case'caroff':carOut();break;case'carcall':callCar();break;case'station':trainUse();break;case'trainoff':trainOff();break;case'cable':cableGo(o);break;
+    case'car':carIn();break;case'caroff':carOut();break;case'carcall':openCarShop();break;case'station':trainUse();break;case'trainoff':trainOff();break;case'cable':cableGo(o);break;
     case'muexit':exitMuseum(o.out);break;
     case'aquaout':toast('여기는 나오는 문이에요. 들어가는 문은 건물 앞쪽에 있어요!');break;
     case'mudesk':openDonate();break;

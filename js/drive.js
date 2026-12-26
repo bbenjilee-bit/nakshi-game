@@ -49,7 +49,7 @@ function buildRoads(){
 
 /* ---------- 자동차 ---------- */
 const CAR_OUT={kind:'caroff',x:0,z:0,alive:true};if(typeof SOLID!=='undefined')SOLID.car=1;
-function makeCar(col=0xe8604a){
+function makeCarOpen(col=0xe8604a){
   const g=new THREE.Group(),B=lam(col),D=lam(0x2a2c32),W=lam(0xf6f2e8),C=lam(0xc8d0d6),add=(ge,m,x,y,z,par=g)=>{const o=new THREE.Mesh(ge,m);o.position.set(x,y,z);par.add(o);return o;};
   const body=new THREE.Shape();body.moveTo(-1.32,.3);body.lineTo(-1.38,.62);body.quadraticCurveTo(-1.36,.86,-1.1,.88);body.lineTo(-.72,.9);body.lineTo(-.66,.62);body.lineTo(.4,.62);body.lineTo(.5,.92);body.quadraticCurveTo(1.05,.9,1.28,.72);body.quadraticCurveTo(1.42,.6,1.38,.3);body.closePath();
   const bg=new THREE.ExtrudeGeometry(body,{depth:1.2,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:3,curveSegments:8});bg.translate(0,0,-.6);bg.rotateY(-Math.PI/2);add(bg,B,0,0,0);
@@ -66,11 +66,11 @@ function carOK(c){return c&&isFinite(c.x)&&isFinite(c.z)&&walkable(c.x,c.z)&&!on
 function addCar(){
   const pad=wadd(new THREE.Mesh(new THREE.PlaneGeometry(4,2.6).rotateX(-Math.PI/2),lam(0x7a7d84,{polygonOffset:true,polygonOffsetFactor:-1})));pad.position.set(CAR_PARK.x,LAND+.03,CAR_PARK.z);pad.receiveShadow=true;
   for(const [x,z,w,d] of[[0,-1.25,4,.09],[0,1.25,4,.09],[-1.95,0,.09,2.6]]){const l=wadd(new THREE.Mesh(new THREE.BoxGeometry(w,.02,d),lam(0xf2efe4)));l.position.set(CAR_PARK.x+x,LAND+.045,CAR_PARK.z+z);}
-  const sg=makeSign('P 주차장',1.1,.36,'#ffffff','#2a5ab0');sg.position.set(CAR_PARK.x-1.5,LAND+1.1,CAR_PARK.z-1.6);wadd(curveAll(sg));const po=wadd(new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,6),IS.M.dark));po.position.set(CAR_PARK.x-1.5,LAND+.5,CAR_PARK.z-1.65);
+  const sg=makeSign('P 자동차 가게',1.5,.4,'#ffffff','#2a5ab0');sg.position.set(CAR_PARK.x-1.5,LAND+1.1,CAR_PARK.z-1.6);wadd(curveAll(sg));const po=wadd(new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,6),IS.M.dark));po.position.set(CAR_PARK.x-1.5,LAND+.5,CAR_PARK.z-1.65);
 }
 // 차는 한 대뿐이라, 지금 차가 있는 섬에서만 보여요
 function spawnCar(){if(RG.pre||carIsl()!==CUR.id&&S.car)return;if(!IS.drive&&!RG.keep&&!carOK(S.car))S.car=Object.assign(parkSpot(),{isl:CUR.id});
-  IS.car=wadd(curveAll(makeCar()));IS.car.userData.noTwin=true;IS.carObj={kind:'car',x:S.car.x,z:S.car.z,y:LAND,col:1.05,alive:true};IS.objs.push(IS.carObj);IS.carSpd=0;poseCar(1);}
+  IS.car=wadd(curveAll(makeCar(garage().sel,garage().own[garage().sel])));IS.car.userData.noTwin=true;IS.carObj={kind:'car',x:S.car.x,z:S.car.z,y:LAND,col:1.05,alive:true};IS.objs.push(IS.carObj);IS.carSpd=0;poseCar(1);}
 function poseCar(k){const c=S.car,g=IS.car,fx=Math.sin(c.ry),fz=Math.cos(c.ry),gh=(x,z)=>{const d=onDeck(x,z);return d?deckY(d,x,z):Math.max(hgt(x,z),-.1);};
   const a=gh(c.x+fx*.86,c.z+fz*.86),b=gh(c.x-fx*.86,c.z-fz*.86),l=gh(c.x+fz*.68,c.z-fx*.68),r=gh(c.x-fz*.68,c.z+fx*.68),lim=v=>clamp(v,-.7,.7);
   g.rotation.order='YXZ';g.position.set(c.x,lerp(g.position.y,Math.max((a+b)/2,(l+r)/2)+.02,k),c.z);g.rotation.y=c.ry;g.rotation.x=lerp(g.rotation.x,-lim(Math.atan2(a-b,1.72)),k);g.rotation.z=lerp(g.rotation.z,lim(Math.atan2(l-r,1.36)),k);
@@ -82,18 +82,18 @@ function carOut(){if(!IS.drive)return;const c=S.car,P=IS.pl.g.position;
   leaveRides();if(!best)best={x:c.x+Math.cos(c.ry)*1.7,z:c.z-Math.sin(c.ry)*1.7};P.x=best.x;P.z=best.z;P.y=Math.max(hgt(P.x,P.z),0);if(IS.follower&&Math.hypot(IS.follower.x-P.x,IS.follower.z-P.z)>14){IS.follower.x=P.x+.8;IS.follower.z=P.z+.8;}
   sfx('pop');save();}
 /* 차 · 케이블카에서 내린 상태로 되돌려요 */
-function leaveRides(){if(!IS.drive&&!IS.cable&&!IS.rail)return;IS.drive=false;IS.cable=null;IS.rail=false;IS.sit=false;IS.carSpd=0;engine(false);const R=IS.pl.g.rotation;R.x=0;R.z=0;restTool();if(IS.cab)poseCabs(IS.cab.u<.5?0:1);}
+function leaveRides(){if(!IS.drive&&!IS.cable&&!IS.rail)return;IS.drive=false;IS.cable=null;IS.rail=false;IS.sit=false;IS.carSpd=0;engine(false);IS.pl.g.scale.setScalar(1);const R=IS.pl.g.rotation;R.x=0;R.z=0;restTool();if(IS.cab)poseCabs(IS.cab.u<.5?0:1);}
 const ENG={o:null};
 function engine(on){try{if(!on||!S.sound){if(ENG.o){ENG.g.gain.linearRampToValueAtTime(0,AC.currentTime+.2);ENG.o.stop(AC.currentTime+.25);ENG.o=null;}return;}
     if(!AC)return;if(!ENG.o){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=42;f.type='lowpass';f.frequency.value=220;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();ENG.o=o;ENG.g=g;ENG.f=f;}
-    const v=Math.abs(IS.carSpd||0),t=AC.currentTime;ENG.o.frequency.setTargetAtTime(40+v*4.5,t,.1);ENG.f.frequency.setTargetAtTime(200+v*26,t,.1);ENG.g.gain.setTargetAtTime(.022+v*.0016,t,.1);}catch(e){}}
-function updDrive(dt,mi){const c=S.car,P=IS.pl.g.position,R=.95;let target=0,turn=0;
+    const e=carSpec().eng,v=Math.abs(IS.carSpd||0),t=AC.currentTime;ENG.o.frequency.setTargetAtTime((40+v*4.5)*e,t,.1);ENG.f.frequency.setTargetAtTime(200+v*26,t,.1);ENG.g.gain.setTargetAtTime(.022+v*.0016,t,.1);}catch(e){}}
+function updDrive(dt,mi){const c=S.car,P=IS.pl.g.position,R=.95,K=carSpec();let target=0,turn=0;
   const road=roadD(c.x,c.z)<.3||Math.hypot(c.x,c.z)<5.2||!!onDeck(c.x,c.z),sand=!road&&hgt(c.x,c.z)<LAND-.05;
   if(mi&&mi.mag>.08){const y=IS.yaw,mx=(-Math.sin(y)*mi.fz+Math.cos(y)*mi.fx),mz=(-Math.cos(y)*mi.fz-Math.sin(y)*mi.fx);let want=Math.atan2(mx,mz);
     const rd=ringDeck(c.x,c.z,RW_HW+.4);if(rd){const tg=rd.t+Math.PI/2,k=Math.cos(want-tg);if(Math.abs(k)>.3){const sg=k>0?1:-1;want=(sg>0?tg:tg+Math.PI)+clamp(rd.off*sg,-1.2,1.2)*.45;if(!IS.dragging){let e=want+Math.PI-IS.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));IS.yaw+=e*Math.min(1,dt*1.6);}}}// 둥근 다리에서는 길을 따라 핸들을 살짝 도와줘요
     let d=want-c.ry;d=Math.atan2(Math.sin(d),Math.cos(d));
-    turn=clamp(d,-1,1);c.ry+=clamp(d,-3*dt,3*dt);target=(road?mi.run?17:12.5:sand?5:mi.run?9:7)*mi.mag*Math.max(.22,Math.cos(d));}
-  IS.carSpd=lerp(IS.carSpd,target,Math.min(1,dt*(target>IS.carSpd?1.8:3.2)));
+    turn=clamp(d,-1,1);c.ry+=clamp(d,-3*dt,3*dt);target=(road?mi.run?K.run:K.road:sand?K.sand:mi.run?K.offRun:K.off)*mi.mag*Math.max(.22,Math.cos(d));}
+  IS.carSpd=lerp(IS.carSpd,target,Math.min(1,dt*(target>IS.carSpd?K.acc:3.2)));
   const N=Math.max(1,Math.ceil(IS.carSpd*dt/.3));for(let k=0;k<N;k++){const s=IS.carSpd*dt/N;if(s<.0005)break;const fx=Math.sin(c.ry),fz=Math.cos(c.ry);let nx=c.x+fx*s,nz=c.z+fz*s;
     for(const o of IS.objs){if(!o.alive||o===IS.carObj)continue;if(o.box){const b=o.box,cc=Math.cos(b.ry),sn=Math.sin(b.ry),wx=nx-o.x,wz=nz-o.z;let lx=wx*cc-wz*sn,lz=wx*sn+wz*cc;const hw=b.hw+R,hd=b.hd+R;
         if(Math.abs(lx)<hw&&Math.abs(lz)<hd){if(hw-Math.abs(lx)<hd-Math.abs(lz))lx=Math.sign(lx||1)*hw;else lz=Math.sign(lz||1)*hd;nx=o.x+lx*cc+lz*sn;nz=o.z-lx*sn+lz*cc;}}
@@ -103,11 +103,11 @@ function updDrive(dt,mi){const c=S.car,P=IS.pl.g.position,R=.95;let target=0,tur
     if(!ok(nx,nz)){if(ok(nx,c.z))nz=c.z;else if(ok(c.x,nz))nx=c.x;else{if(IS.carSpd>5){shakeCam(.1);sfx('hit');}IS.carSpd=0;break;}}
     const mv=Math.hypot(nx-c.x,nz-c.z);if(mv<s*.25)IS.carSpd*=.8;c.x=nx;c.z=nz;}
   for(const n of IS.npcs){const dx=n.x-c.x,dz=n.z-c.z,d=Math.hypot(dx,dz)||1;if(d<2.2&&walkable(n.x+dx/d*.3,n.z+dz/d*.3)&&!onBridge(n.x,n.z)){n.x+=dx/d*4*dt;n.z+=dz/d*4*dt;n.tx=n.x;n.tz=n.z;}}// 주민들은 알아서 비켜 줘요
-  poseCar(Math.min(1,dt*12));const g=IS.car,sp=IS.carSpd;IS.carRoll=(IS.carRoll||0)+sp*dt/.32;IS.carTurn=lerp(IS.carTurn||0,turn*.45,Math.min(1,dt*8));
+  poseCar(Math.min(1,dt*12));const g=IS.car,sp=IS.carSpd;IS.carRoll=(IS.carRoll||0)+sp*dt/(g.userData.r||.32);IS.carTurn=lerp(IS.carTurn||0,turn*.45,Math.min(1,dt*8));
   for(const w of g.userData.wheels){w.userData.w.rotation.x=IS.carRoll;if(w.userData.front)w.rotation.y=IS.carTurn;}g.userData.steer.rotation.z=-IS.carTurn*1.6;
   if(!road&&sp>4&&Math.random()<dt*12)splash3(c.x-Math.sin(c.ry)*1.3+rand(-.4,.4),c.z-Math.cos(c.ry)*1.3+rand(-.4,.4),1,false,.35,Math.max(hgt(c.x,c.z),0)+.1);
   // 운전석에 앉아요
-  const se=(IS._seat||(IS._seat=new THREE.Vector3())).set(0,.42,-.3);se.applyEuler(g.rotation).add(g.position);P.copy(se);IS.pl.g.rotation.set(g.rotation.x,c.ry,g.rotation.z,'YXZ');
+  const se=(IS._seat||(IS._seat=new THREE.Vector3())).set(0,K.seat,-.3);IS.pl.g.scale.setScalar(K.s);se.applyEuler(g.rotation).add(g.position);P.copy(se);IS.pl.g.rotation.set(g.rotation.x,c.ry,g.rotation.z,'YXZ');
   CAR_OUT.x=c.x;CAR_OUT.z=c.z;CAR_OUT.y=P.y;IS.walk=0;engine(true);}
 
 /* ---------- 케이블카 ---------- */

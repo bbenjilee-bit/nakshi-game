@@ -174,12 +174,12 @@ function exitShop(){
 let SHOP_T=null;
 function openShopModal(tab){
   openModal(`<div class="shophead"><h2>마을 상점</h2><span class="hint" id="mShopGold"></span></div>
-    <div class="shoptabs"><button class="btn" data-t="gear">장비 · 집</button><button class="btn" data-t="ward">옷 가게</button><button class="btn" data-t="sell">팔기</button></div>
-    <div data-p="gear"><div class="shop" id="mShopGear"></div></div><div data-p="ward"><div class="wardrobe" id="mWard"></div></div><div data-p="sell"><div class="sell" id="mSell"></div></div>
+    <div class="shoptabs"><button class="btn" data-t="gear">장비 · 집</button><button class="btn" data-t="ward">옷 가게</button><button class="btn" data-t="car">자동차</button><button class="btn" data-t="sell">팔기</button></div>
+    <div data-p="gear"><div class="shop" id="mShopGear"></div></div><div data-p="ward"><div class="wardrobe" id="mWard"></div></div><div data-p="car"><div class="shop" id="mCars"></div></div><div data-p="sell"><div class="sell" id="mSell"></div></div>
     <div class="btns"><button class="btn primary" id="mClose">고마워요!</button></div>`,'shopm');
   SHOP_T={shop:$('#mShopGear'),ward:$('#mWard'),sell:$('#mSell')};
   const show=t=>{$('#mcard').querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);$('#mcard').querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('primary',b.dataset.t===t));};
   $('#mcard').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>show(b.dataset.t));
-  renderShop();show(tab);$('#mClose').onclick=()=>{SHOP_T=null;closeModal();};
+  const cars=()=>{renderCars($('#mCars'),cars);renderShop();};cars();show(tab);$('#mClose').onclick=()=>{SHOP_T=null;closeModal();};
 }
 const shopT=k=>SHOP_T&&SHOP_T[k]&&SHOP_T[k].isConnected?SHOP_T[k]:null;

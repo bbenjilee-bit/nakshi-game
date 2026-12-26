@@ -322,15 +322,15 @@ function muMonTank(sc,x,cz,W,D,mons,label,maxL,wcol){const g=new THREE.Group();g
 function buildMonHall(riv){
   const list=MONSTERS.filter(x=>muMonN(x.id)>0&&isRiverMon(x)===!!riv),dup=x=>Array(Math.min(MU_MON_MAX,muMonN(x.id))).fill(x);
   const boss=list.filter(x=>x.boss),ms=list.filter(x=>!x.boss);
-  const ROW=5.6,D=3.4,hx=MU_HX,backD=boss.length?6.6:2.4,rows=Math.ceil(ms.length/4),hz=Math.max(8,(backD+2+rows*ROW+4.4)/2);
-  const{sc,L,add}=muHall(hx,hz,riv?{bg:0x0c1c16,sky:0xb8f0d0,ground:0x10221a,hemi:1,dir:.45,floor:0x35503f,wall:0x2a4a3a,caustic:0x70ffb0,path:0x5a5038,mat:0x2a7a5a}
-    :{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:1,dir:.45,floor:0x3a2f4c,wall:0x2e2a54,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
+  const ROW=5.6,D=3.4,hx=MU_HX,bR=Math.ceil(boss.length/2),backD=bR?bR*6.8+.8:2.4,rows=Math.ceil(ms.length/4),hz=Math.max(8,(backD+2+rows*ROW+4.4)/2);
+  const{sc,L,add}=muHall(hx,hz,riv?{bg:0x0c1c16,sky:0xb8f0d0,ground:0x10221a,hemi:1.15,dir:.6,floor:0x35503f,wall:0x2a4a3a,caustic:0x70ffb0,path:0x5a5038,mat:0x2a7a5a}
+    :{bg:0x120a1c,sky:0xc8b0ff,ground:0x1a1022,hemi:1.15,dir:.6,floor:0x3a2f4c,wall:0x2e2a54,caustic:0xa070ff,path:0x3a2e48,mat:0x6a2a8a});
   // 방마다 분위기가 달라요: 강은 바위와 갈대, 바다는 산호 기둥과 배 조각
   for(let i=0;i<12;i++){const x=-hx+.7+i*(hx*2-1.4)/11;if(Math.abs(x)<2)continue;
     if(riv){const s=.6+(i%3)*.2,k=add(new THREE.DodecahedronGeometry(s,0),L(0x5a6a58),x,s*.6,-hz+.5);k.rotation.set(i,i*2,0);for(let q=0;q<3;q++){const h=1.4+((i+q)%3)*.4;add(new THREE.ConeGeometry(.05,h,4),L(0x6aa04a),x+.3-q*.25,h/2+.3,-hz+.9);}}
     else{const h=1+(i%4)*.5;add(new THREE.ConeGeometry(.28,h,6),L([0xd86a8a,0x8a6ad0,0xe09a50][i%3]),x,h/2,-hz+.5);}}
-  boss.forEach((b,i)=>{const w=boss.length>1?8.4:hx*2-1.6;muMonTank(sc,boss.length>1?(i%2?5.9:-5.9):0,-hz+1.7+2.6,w,5.2,dup(b),'👑 '+b.name,4.2);});
-  const z=-hz+backD+D/2+1.6;ms.forEach((mo,i)=>muMonTank(sc,[-3.75,3.75,-8.75,8.75][i%4],z+Math.floor(i/4)*ROW,4.5,D,dup(mo),mo.name,muMonN(mo.id)>1?1.75:2.1,riv?0x1f5a44:0x24306a));
+  boss.forEach((b,i)=>{const w=boss.length>1?8.4:hx*2-1.6;muMonTank(sc,boss.length>1?(i%2?5.9:-5.9):0,-hz+4.3+(i>>1)*6.8,w,5.2,dup(b),'👑 '+b.name,4.2);});
+  const z=-hz+backD+D/2+1.6;ms.forEach((mo,i)=>{const R=Math.floor(i/4),g=(R%2?1:-1)*1.6,s=i%2?1:-1,w=(11.2-1.5-s*g)/2;/* 줄마다 통로가 좌우로 굽어요 */muMonTank(sc,g+s*(1.5+w*((i%4>>1)+.5)),z+R*ROW,w-.45,D,dup(mo),mo.name,muMonN(mo.id)>1?1.75:2.1,riv?0x1f5a44:0x24306a);});
   const t=makeSign(riv?'🏞 강 괴물관':'🌊 바다 괴물관',3.4,.56,'#ffffff',riv?'#2a6a4a':'#2a3a8a');t.position.set(0,3.3,hz-1.6);sc.add(t);
   if(!list.length){const e=makeSign(`아직 전시된 ${riv?'강':'바다'} 괴물이 없어요 · 낚시 전투에서 이기면 넣을 수 있어요`,6,.42,'#ffffff','#3a2a4a');e.position.set(0,2,-2);sc.add(e);}
 }

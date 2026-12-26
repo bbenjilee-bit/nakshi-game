@@ -170,8 +170,8 @@ function moveTrain(dt){
 }
 function trainPush(){// 기차 몸체와 겹치면 옆으로 비켜나요
   const hit=(x,z,m)=>{const q=ringPol(x,z),bk=rnorm(TR.t-q.t+.5/RT)*RT;if(bk>TR_LEN+.5)return null;const o=q.r-RT;if(Math.abs(o)>=m)return null;return ringXZ(q.t,RT+(o<0?-m:m));};
-  if(!IS.rail){const P=IS.pl.g.position;if(IS.drive){const h=hit(S.car.x,S.car.z,1.75);if(h){S.car.x=h.x;S.car.z=h.z;IS.carSpd=0;}}else if(!IS.cable&&!IS.swim&&!IS.sailing){const h=hit(P.x,P.z,1.3);if(h){P.x=h.x;P.z=h.z;}}}
-  if(IS.car&&!IS.drive){const h=hit(S.car.x,S.car.z,2.6);if(h){S.car.x=h.x;S.car.z=h.z;poseCar(1);}}
+  if(!IS.rail){const P=IS.pl.g.position;if(IS.drive){const h=!S.car.w&&hit(S.car.x,S.car.z,1.75);if(h){S.car.x=h.x;S.car.z=h.z;IS.carSpd=0;}}else if(!IS.cable&&!IS.swim&&!IS.sailing){const h=hit(P.x,P.z,1.3);if(h){P.x=h.x;P.z=h.z;}}}
+  if(IS.car&&!IS.drive&&!S.car.w){const h=hit(S.car.x,S.car.z,2.6);if(h){S.car.x=h.x;S.car.z=h.z;poseCar(1);}}
   for(const n of IS.npcs.concat(IS.animals)){const h=hit(n.x,n.z,1.6);if(h){n.x=h.x;n.z=h.z;n.tx=h.x;n.tz=h.z;}}}
 function trainUse(){// 역에서 E
   if(TR.at===CUR.id){setSit(false);IS.keys.clear();showTool(null);IS.rail=true;IS.sit=true;TR.wait=Math.min(TR.wait,2.5);TR.v=0;sfx('pop');toast('🚂 기차에 탔어요! 섬을 한 바퀴 돌아요. 화면을 돌려 경치를 구경해요.');if(IS.follower)toast(`🚂 ${IS.follower.def.name}도 함께 탔어요!`);return;}
@@ -194,15 +194,15 @@ function ringSwitchNow(id){
   IS.cam.position.x+=dx;IS.cam.position.z+=dz;if(IS.look){IS.look.x+=dx;IS.look.z+=dz;}if(IS.follower){IS.follower.x=P.x+.8;IS.follower.z=P.z+.8;}
   if(typeof sendPresence==='function')sendPresence(true);save();}
 function ringWant(){const P=IS.pl.g.position;
-  if(IS.sailing){const c=ringC(),X=P.x+c[0],Z=P.z+c[1],D=id=>Math.hypot(X-RINGI[id].c[0],Z-RINGI[id].c[1])-ISLANDS[id].R;let b=CUR.id,bd=D(CUR.id)-6;for(const id of RING_IDS)if(D(id)<bd){bd=D(id);b=id;}return b;}
+  if(IS.sailing||IS.drive&&S.car.w){const c=ringC(),X=P.x+c[0],Z=P.z+c[1],D=id=>Math.hypot(X-RINGI[id].c[0],Z-RINGI[id].c[1])-ISLANDS[id].R;let b=CUR.id,bd=D(CUR.id)-6;for(const id of RING_IDS)if(D(id)<bd){bd=D(id);b=id;}return b;}
   if(IS.rail)return ringOwner(TR.t-TR_OFF[1]/RT);if(IS.swim||IS.ride||IS.cable)return CUR.id;const d=ringDeck(P.x,P.z,RW_HW+.5);if(!d)return CUR.id;const q=ringGap(d.t);return Math.abs(q.u-.5)<.012?CUR.id:ringOwner(d.t);}
 function updRing(dt){
   if(!IS.rail)moveTrain(dt);trainPush();gateWalk();
   // 둥근 길을 따라 화면도 함께 돌아요
-  {const P=IS.pl.g.position,on=IS.rail||!IS.swim&&!IS.sailing&&!!ringDeck(P.x,P.z,RW_HW+.4);if(on){const t=ringPol(P.x,P.z).t;if(RG.pt!=null){let d=t-RG.pt;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.1&&!IS.dragging)IS.yaw+=d;}RG.pt=t;}else RG.pt=null;}
+  {const P=IS.pl.g.position,on=IS.rail||!IS.swim&&!IS.sailing&&!(IS.drive&&S.car.w)&&!!ringDeck(P.x,P.z,RW_HW+.4);if(on){const t=ringPol(P.x,P.z).t;if(RG.pt!=null){let d=t-RG.pt;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.1&&!IS.dragging)IS.yaw+=d;}RG.pt=t;}else RG.pt=null;}
   twinStep(2.5);for(const id in RG.tw){const t=RG.tw[id],g=t.g||t.raw,c=RINGI[id].c,o=ringC(),C=IS.cam.position;g.visible=Math.hypot(C.x+o[0]-c[0],C.z+o[1]-c[1])-ISLANDS[id].R<240;}
   if(B||F.mode!=='idle'||IS.mode==='interior'||IS.fainted||IS.doorAnim)return;
-  const w=ringWant();if(w!==CUR.id){ringSwitchNow(w);banner(CUR.name,IS.rail?'기차 여행 중':'',1500);}}
+  const w=ringWant();if(w!==CUR.id)ringSwitchNow(w);}
 /* 친구에게 가기: 기차로 그 섬 역까지 바로 */
 function trainTo(id){if(!ISLANDS[id]||id===CUR.id||B||F.mode!=='idle'||IS.mode==='interior'){toast('지금은 갈 수 없어요. 밖으로 나와서 다시 눌러 주세요.');return;}
   leaveRides();IS.sailing=false;toot();fade(()=>{ringSwitchNow(id);const q=ringXZ(STA_MID(id),117.4),P=IS.pl.g.position;P.set(q.x,LAND,q.z);IS.pl.g.rotation.y=STA_MID(id)-Math.PI;IS.cam.position.set(P.x,12,P.z+12);save();toast(`🚉 기차를 타고 ${CUR.name}역에 도착했어요!`);},900);}

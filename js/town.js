@@ -12,7 +12,7 @@ function layout(){S.layout=S.layout||{};return S.layout[CUR.id]||(S.layout[CUR.i
 function applyLayout(){
   if(!CUR||!CUR.home)return;const L=layout();
   // 철길 · 순환 도로가 새로 지나는 자리에 있던 건물은 원래 자리로, 울타리는 값을 돌려주고 치워요
-  for(const id in L.bld){const p=L.bld[id];if(p&&ringD(p.x,p.z)<2.6)delete L.bld[id];}
+  for(const id in L.bld){const p=L.bld[id];if(p&&(ringD(p.x,p.z)<2.6||CABLE_Z.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<5.5)))delete L.bld[id];}
   if(L.fences&&L.fences.length)L.fences=L.fences.filter(f=>{if(ringD(f.x,f.z)>.3)return true;S.gold+=fencePrice(f);return false;});
   const set=(o,id)=>{const p=L.bld[id]||LAYOUT_DEF[id];o.x=p.x;o.z=p.z;};
   set(HOUSE_POS,'house');set(SHOP_POS,'shop');set(BENCH_POS,'bench');set(PEN_POS,'pen');set(HALL_POS,'hall');for(const id in RES_HOUSES)set(RES_HOUSES[id],id);
@@ -103,7 +103,7 @@ function openHall(){
       <div class="rcp"><h3>🧹 다리 · 비탈길 · 울타리 철거</h3><p>놓은 것을 없애고 절반을 돌려받아요.</p><button class="btn" id="hRemove" ${(L.bridges.length+L.ramps.length+(L.fences||[]).length)?'':'disabled'}>철거하기</button></div>
     </div>
     <h3 style="margin:6px 0 0">🏠 건물 옮기기 · ${fmt(PRICE.move)} G</h3>
-    <div class="btns" style="flex-wrap:wrap;justify-content:flex-start">${Object.entries(info).map(([id,v])=>`<button class="btn" data-mv="${id}" ${S.gold<PRICE.move?'disabled':''}>${v.n}</button>`).join('')}</div>
+    <div class="btns" style="flex-wrap:wrap;justify-content:flex-start">${Object.entries(info).filter(([id])=>!lodging(id)).map(([id,v])=>`<button class="btn" data-mv="${id}" ${S.gold<PRICE.move?'disabled':''}>${v.n}</button>`).join('')}</div>
     <div class="btns"><button class="btn" id="mClose">닫기</button></div>`,'shopm');
   $('#mClose').onclick=closeModal;
   $('#hBuild').onclick=()=>hallGo(()=>setBuild('up'));
@@ -139,7 +139,7 @@ function placeTarget(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,p=IS.place;
 function rampLevelOK(i,j,dir){const lo=tileLevel(i,j),[dx,dz]=DIRS[dir],hi=tileLevel(i+dx,j+dz);return lo!=='w'&&hi!=='w'&&typeof hi==='number'&&hi===(lo||0)+1;}
 function placeValid(t){
   const p=IS.place,L=layout();
-  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';if(mtH(t.x,t.z)>.05||roadD(t.x,t.z)<r*.8)return'산과 도로 위에는 놓을 수 없어요';
+  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';if(mtH(t.x,t.z)>.05||roadD(t.x,t.z)<r*.8)return'산과 도로 위에는 놓을 수 없어요';if(CABLE_Z.some(q=>Math.hypot(q.x-t.x,q.z-t.z)<r+3))return'케이블카 역과 너무 가까워요';
     for(let k=0;k<13;k++){const a=k/12*Math.PI*2,rr=k===12?0:r*.95,x=t.x+Math.cos(a)*rr,z=t.z+Math.sin(a)*rr,h=hgt(x,z);
       if(Math.abs(h-LAND)>.12||onBridge(x,z)||bridgeSide(x,z)||onPier(x,z)||Math.abs(x)<2.2&&z>CUR.pier0-3)return'평평한 땅에만 놓을 수 있어요';}
     const info=BLD_INFO();for(const id in info){if(id===p.id)continue;const q=L.bld[id]||LAYOUT_DEF[id];if(Math.hypot(q.x-t.x,q.z-t.z)<info[id].r+r+.6)return`${info[id].n}과 너무 가까워요`;}

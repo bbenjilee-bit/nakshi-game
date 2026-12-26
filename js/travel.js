@@ -19,7 +19,6 @@ function destRows(){
 function travel(dest,v){
   if(F.mode!=='idle'||B)return;IS.sailing=false;
   closeTalk();sfx('cast');
-  banner('뱃고동 소리와 함께 출발!','',1400);
   const f=$('#fade');f.classList.add('on','long');
   setTimeout(()=>{
     IS.arrivedBy=dest==='home'?null:v;
@@ -27,7 +26,7 @@ function travel(dest,v){
     IS.pl.g.position.set(0,.99,IS.boatPos.z-3);IS.pl.g.rotation.y=Math.PI;IS.yaw=0;
     if(IS.follower){IS.follower.x=IS.pl.g.position.x+.8;IS.follower.z=IS.pl.g.position.z+1;}
     save();renderPocket();
-    setTimeout(()=>{f.classList.remove('on','long');banner(`${CUR.name}에 도착!`,'',1800);
+    setTimeout(()=>{f.classList.remove('on','long');
       if(!CUR.home)setTimeout(()=>toast(`돌아갈 때는 부두 끝의 배, 기차역, 찻길 다리를 이용해요.`),1900);},300);
   },1400);
 }

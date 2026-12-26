@@ -31,7 +31,7 @@ function updSail(dt,mi){
 function updHomeMark(){
   let m=$('#homeMark');if(!m){m=document.createElement('div');m.id='homeMark';m.className='lbl homemark';$('#labels').appendChild(m);}
   if(IS.ocean){const P=IS.pl.g.position;IS.ocean.position.x=Math.round(P.x/20)*20;IS.ocean.position.z=Math.round(P.z/20)*20;}
-  if(!IS.ready||IS.mode==='interior'||!CUR||IS.rail||IS.drive){m.style.display='none';return;}
+  if(!IS.ready||IS.mode==='interior'||!CUR||IS.rail||IS.drive&&!S.car.w){m.style.display='none';return;}
   const P=IS.pl.g.position,hx=0,hz=CUR.pier1||0,dist=Math.hypot(P.x-hx,P.z-hz),far=Math.hypot(P.x,P.z)>CUR.R+28;
   if(!far){m.style.display='none';return;}
   const name=CUR.home?'🏠 집':`⚓ ${CUR.name} 부두`,dtxt=`${Math.round(dist)}m`,r=$('#stageWrap').getBoundingClientRect(),s=toScreen(hx,2,hz);

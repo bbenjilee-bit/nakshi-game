@@ -2,19 +2,20 @@
 /* ================= 자동차 가게: 종류 · 색깔 =================
    차마다 달리는 느낌이 달라요. road/run: 도로(달리기), off/offRun: 흙길, sand: 모래, acc: 가속 */
 const CARS={
-  classic:{n:'오픈카',price:0,road:12.5,run:17,off:7,offRun:9,sand:5,acc:1.8,seat:.42,s:1,eng:1,r:.32,col:0,d:'처음부터 있는 지붕 없는 차. 바람을 맞으며 달려요.'},
-  sedan:{n:'승용차',price:5000,road:14,run:19,off:7.5,offRun:9.5,sand:5,acc:2,seat:.44,s:.8,eng:.9,r:.33,col:5,d:'조용하고 편안한 차. 도로에서 조금 더 빨라요.'},
-  suv:{n:'SUV',price:12000,road:13,run:17.5,off:11.5,offRun:14.5,sand:10,acc:1.8,seat:.66,s:.8,eng:.75,r:.41,col:7,d:'큰 바퀴로 잔디밭과 모래밭도 힘차게 달려요.'},
-  sport:{n:'스포츠카',price:30000,road:17.5,run:24,off:5.5,offRun:7,sand:3.5,acc:3,seat:.25,s:.76,eng:1.45,r:.33,col:1,d:'도로에서 가장 빨라요. 흙길과 모래에서는 느려요.'}
+  classic:{n:'오픈카',price:0,road:12.5,run:17,off:7,offRun:9,sand:5,water:8,acc:1.8,seat:.42,s:1,eng:1,r:.32,col:0,d:'처음부터 있는 지붕 없는 차. 바람을 맞으며 달려요.'},
+  sedan:{n:'승용차',price:5000,road:14,run:19,off:7.5,offRun:9.5,sand:5,water:8.5,acc:2,seat:.44,s:.8,eng:.9,r:.33,col:5,d:'조용하고 편안한 차. 도로에서 조금 더 빨라요.'},
+  suv:{n:'SUV',price:12000,road:13,run:17.5,off:11.5,offRun:14.5,sand:10,water:10,acc:1.8,seat:.66,s:.8,eng:.75,r:.41,col:7,d:'큰 바퀴로 잔디밭과 모래밭도 힘차게 달려요.'},
+  sport:{n:'스포츠카',price:30000,road:17.5,run:24,off:5.5,offRun:7,sand:3.5,water:11,acc:3,seat:.25,s:.76,eng:1.45,r:.33,col:1,d:'도로에서 가장 빨라요. 흙길과 모래에서는 느려요.'},
+  tank:{n:'장난감 탱크',price:0,road:8.5,run:11,off:8,offRun:10.5,sand:9,water:7,acc:1.6,seat:1.02,s:.8,eng:.55,r:.2,col:4,d:'빵! 대포를 쏘는 커다란 장난감 탱크. 친구들 집을 맞히면 와르르 무너져요. 아무도 다치지 않아요.'}
 };
 const CAR_COLS=[['다홍',0xe8604a],['빨강',0xc81e28],['주황',0xf08a2a],['노랑',0xf4c430],['초록',0x3f9a5c],['하늘',0x5aaee0],['파랑',0x2a5ec0],['남색',0x26365e],['보라',0x7a56b8],['분홍',0xf29ac0],['하양',0xf4f2ec],['은색',0xaab2ba],['검정',0x26282e]];
 /* 가진 차와 색: S.garage={own:{종류:색 번호},sel:지금 타는 차} */
-function garage(){let G=S.garage;if(!G||typeof G!=='object')G=S.garage={};if(!G.own||typeof G.own!=='object')G.own={};if(G.own.classic==null)G.own.classic=0;
+function garage(){let G=S.garage;if(!G||typeof G!=='object')G=S.garage={};if(!G.own||typeof G.own!=='object')G.own={};if(G.own.classic==null)G.own.classic=0;if(G.own.tank==null)G.own.tank=4;
   for(const k in G.own)if(!CARS[k])delete G.own[k];else if(!CAR_COLS[G.own[k]])G.own[k]=CARS[k].col;if(!CARS[G.sel]||G.own[G.sel]==null)G.sel='classic';return G;}
 const carSpec=()=>CARS[garage().sel];
 
 function makeCar(type='classic',ci=0){
-  const col=(CAR_COLS[ci]||CAR_COLS[0])[1];let g;if(type==='classic'||!CARS[type])g=makeCarOpen(col);else g=makeCarClosed(type,col);g.userData.type=type;return g;}
+  const col=(CAR_COLS[ci]||CAR_COLS[0])[1];let g;if(type==='classic'||!CARS[type])g=makeCarOpen(col);else if(type==='tank')g=makeTank(col);else g=makeCarClosed(type,col);g.userData.type=type;return addCarFloat(g);}
 function makeCarClosed(type,col){
   const g=new THREE.Group(),B=curveMat(new THREE.MeshPhongMaterial({color:col,specular:0x6a6e74,shininess:70})),D=lam(0x23252a),C=lam(0xc8d0d6),IN=lam(type==='sport'?0x3a3c44:0xcdb694),GL=curveMat(new THREE.MeshPhongMaterial({color:0xa8d4e4,transparent:true,opacity:.26,shininess:120,specular:0xffffff,depthWrite:false,side:THREE.DoubleSide}));
   const add=(ge,m,x=0,y=0,z=0,par=g)=>{const o=new THREE.Mesh(ge,m);o.position.set(x,y,z);par.add(o);return o;},box=(w,h,d,m,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z);
@@ -81,7 +82,7 @@ function renderCars(el,again){const G=garage();el.innerHTML='';
   for(const k in CARS){const K=CARS[k],own=G.own[k]!=null,sel=G.sel===k,ci=own?G.own[k]:CAR_PICK[k]??K.col;
     const d=document.createElement('div');d.className='item carcard'+(sel?' on':'');
     d.innerHTML=`<img class="carimg" src="${carThumb(k,ci)}" alt="${CAR_COLS[ci][0]} ${K.n}"><h3>${K.n}${sel?' <span class="cartag">지금 타는 차</span>':own?' <span class="cartag own">내 차</span>':''}</h3><div class="cur">${K.d}</div>
-      <div class="carst"><span>도로</span>${bar(K.run,24)}<span>흙길</span>${bar(K.offRun,14.5)}<span>모래</span>${bar(K.sand,10)}</div>
+      <div class="carst"><span>도로</span>${bar(K.run,24)}<span>흙길</span>${bar(K.offRun,14.5)}<span>모래</span>${bar(K.sand,10)}<span>물 위</span>${bar(K.water,11)}</div>
       <div class="carcols" role="group" aria-label="${K.n} 색깔"></div><div class="cur carcn">색깔: ${CAR_COLS[ci][0]}${own?'':' (사기 전에 골라 보세요)'}</div>`;
     const cs=d.querySelector('.carcols');CAR_COLS.forEach(([n,h],i)=>{const b=document.createElement('button');b.type='button';b.className='carcol'+(i===ci?' on':'');b.style.background='#'+h.toString(16).padStart(6,'0');b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',i===ci);
       b.onclick=()=>{if(own){G.own[k]=i;if(sel&&!IS.drive)refreshCar();save();sfx('pop');}else CAR_PICK[k]=i;again();};cs.appendChild(b);});
@@ -90,5 +91,5 @@ function renderCars(el,again){const G=garage();el.innerHTML='';
     else{b.innerHTML=`구매 · <span class="price">${fmt(K.price)} G</span>`;b.disabled=S.gold<K.price;b.onclick=()=>{if(S.gold<K.price||G.own[k]!=null)return;S.gold-=K.price;G.own[k]=ci;bringCar(k);sfx('buy');updHud();save();toast(`🎉 ${CAR_COLS[ci][0]} ${K.n}를 샀어요! ${CUR.home?'주차장':'표지판 옆'}에 세워 뒀어요.`);again();};}
     d.appendChild(b);el.appendChild(d);}}
 function openCarShop(){if(IS.drive)return;
-  openModal(`<div class="shophead"><h2>🚗 자동차 가게</h2><span class="hint" id="mCarGold"></span></div><p class="hint">색깔은 산 뒤에도 언제든 공짜로 바꿀 수 있어요. 차는 어느 섬에서든 P 표지판으로 불러요.</p><div class="shop" id="mCars"></div><div class="btns"><button class="btn" id="mClose">닫기</button></div>`,'shopm');
+  openModal(`<div class="shophead"><h2>🚗 자동차 가게</h2><span class="hint" id="mCarGold"></span></div><p class="hint">모든 차가 물 위도 달려요! 색깔은 산 뒤에도 언제든 공짜로 바꿀 수 있어요. 차는 어느 섬에서든 P 표지판으로 불러요.</p><div class="shop" id="mCars"></div><div class="btns"><button class="btn" id="mClose">닫기</button></div>`,'shopm');
   const go=()=>{$('#mCarGold').textContent=`보유 ${fmt(S.gold)} G`;renderCars($('#mCars'),go);};go();$('#mClose').onclick=closeModal;}

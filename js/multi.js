@@ -77,7 +77,7 @@ function myPresence(){
     sail:!!IS.sailing,bx:IS.sailing?+IS.boatPos.x.toFixed(2):0,bz:IS.sailing?+IS.boatPos.z.toFixed(2):0,by:IS.sailing?+IS.boatYaw.toFixed(2):0,
     fish:F.mode!=='idle'&&!!F.to,tool:IS.toolShown||'',out:{h:S.outfit.hat,t:S.outfit.top,b:S.outfit.bottom,a:S.outfit.acc},
     nick:clip(S.nick,12),lv:S.level,dex:Object.keys(S.dex).length,best:best?{n:(FISH.find(f=>f.id===best[0])||{}).name||'',cm:best[1].best}:null,
-    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null,dr:IS.drive?garage().sel+':'+garage().own[garage().sel]:0,cy:IS.cable||IS.rail?+P.y.toFixed(1):0};
+    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null,dr:IS.drive?garage().sel+':'+garage().own[garage().sel]+(S.car.w?':1':''):0,cy:IS.cable||IS.rail?+P.y.toFixed(1):0};
 }
 function sendPresence(force){
   if(!MP.room||!IS.ready)return;const now=performance.now();if(!force&&now-MP.lastSend<160)return;
@@ -122,7 +122,7 @@ function updMulti(dt){
     if(pr.dr){const q=String(pr.dr).split(':'),ct=Object.prototype.hasOwnProperty.call(CARS,q[0])?q[0]:'classic',cc=CAR_COLS[+q[1]]?+q[1]:0,ck=ct+cc;// 친구가 타는 차와 색
       if(g.carK!==ck){if(g.car)g.P.g.remove(g.car);g.carK=ck;const k=CARS[ct].s;g.car=curveAll(makeCar(ct,cc));g.car.position.y=-.02/k;g.car.scale.setScalar(1/k);g.P.g.add(g.car);}g.P.g.scale.setScalar(CARS[ct].s);}
     else if(g.car)g.P.g.scale.setScalar(1);
-    if(g.car)g.car.visible=!!pr.dr;
+    if(g.car){g.car.visible=!!pr.dr;carFloat(g.car,String(pr.dr).split(':')[2]==='1',dt);}
     const G=g.P.g;if(fresh){G.position.set(x,1,z);}
     G.position.x=lerp(G.position.x,x,Math.min(1,dt*8));G.position.z=lerp(G.position.z,z,Math.min(1,dt*8));
     // 배 위에 있는 친구는 배에 딱 붙여서 같이 움직여요 (따로 놀지 않게)

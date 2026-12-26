@@ -63,7 +63,7 @@ function enterResHouse(id){
     toast(home?`${d.name}: 어서 와! 편하게 있다 가~`:`${d.name}는 지금 밖에 나가 있어요. 밤이 되면 집에 돌아와요.`);},450);
 }
 function exitResHouse(){
-  const h=RES_HOUSES[IS.inRes];
+  const h=resPlace(IS.inRes);
   fade(()=>{IS.isc.remove(IS.pl.g);IS.sc.add(IS.pl.g);IS.mode='out';IS.inShop=false;IS.inRes=null;CURVE_U.value=CURVE;
     IS.pl.g.position.set(h.door.x,LAND,h.door.z);IS.pl.g.rotation.y=h.ry||0;$('#labels').style.visibility='';
     if(IS.needRebuild){IS.needRebuild=false;const p={...IS.pl.g.position};buildWorld('home');IS.pl.g.position.set(p.x,p.y,p.z);}},450);

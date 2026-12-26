@@ -278,13 +278,13 @@ function buildHomeVillage(M,rnd){
   for(let i=0;i<14;i++){const tu=wadd(new THREE.Group());const c=[0xff7a8a,0xfff07a,0xffffff,0xff9a5a][i%4];const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.4,4),M.herbS);st.position.y=.2;tu.add(st);
     const bl=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),lam(c));bl.scale.y=1.3;bl.position.y=.45;tu.add(bl);tu.position.set(HOUSE_POS.x-1.6+(i%7)*.5,LAND,HOUSE_POS.z+2.4*hs+Math.floor(i/7)*.45);}
   // 주민 집
-  for(const [id,h] of Object.entries(RES_HOUSES)){const g=wadd(new THREE.Group());const w2=new THREE.Mesh(new THREE.BoxGeometry(2.8,2,2.6),M.cream);w2.position.y=1;g.add(w2);
+  IS.resG={};for(const [id,h] of Object.entries(RES_HOUSES)){const g=wadd(new THREE.Group());IS.resG[id]=g;const w2=new THREE.Mesh(new THREE.BoxGeometry(2.8,2,2.6),M.cream);w2.position.y=1;g.add(w2);
     const r2=new THREE.Mesh(new THREE.ConeGeometry(2.4,1.5,4),lam(h.roof));r2.rotation.y=Math.PI/4;r2.position.y=2.75;g.add(r2);
     const d2=new THREE.Mesh(new THREE.BoxGeometry(.8,1.3,.1),M.door);d2.position.set(0,.65,1.32);g.add(d2);
     const ww=glowMat(0x9fdcf2,0xffc86a);const w3=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.08),ww);w3.position.set(-.85,1.25,1.32);g.add(w3);
     shadowAll(g,true);g.position.set(h.x,LAND,h.z);g.rotation.y=Math.atan2(-h.x,-h.z);
     {const nm=(RESIDENTS[id]&&RESIDENTS[id].name)||'';const sg=makeSign(`${nm}네 집`,1.1,.34,'#fff8ea','#5a4632');sg.position.set(.55,1.62,1.36);g.add(sg);}
-    IS.objs.push({kind:'deco',x:h.x,z:h.z,col:2,alive:true});h.door={x:h.x+Math.sin(g.rotation.y)*2.2,z:h.z+Math.cos(g.rotation.y)*2.2};h.ry=g.rotation.y;
+    IS.objs.push({kind:'deco',res:id,x:h.x,z:h.z,col:2,alive:true});h.door={x:h.x+Math.sin(g.rotation.y)*2.2,z:h.z+Math.cos(g.rotation.y)*2.2};h.ry=g.rotation.y;
     IS.objs.push({kind:'resdoor',id,x:h.x+Math.sin(g.rotation.y)*1.75,z:h.z+Math.cos(g.rotation.y)*1.75,y:LAND,alive:true});}
   addShopBuilding(M);addHallBuilding(M);
   // 가로등

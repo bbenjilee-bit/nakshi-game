@@ -164,7 +164,7 @@ const RESIDENTS={
 };
 const SEASON_TALK={sp:'꽃잎이 날리는 봄이야. 벚꽃 나무가 분홍색이 됐어!',su:'여름이라 덥다~ 곤충이 많이 나와.',au:'단풍이 들었어. 가을엔 연어랑 갈치가 잡힌대.',wi:'눈이 소복소복! 겨울엔 대구가 맛있어.'};
 function spawnResidents(){
-  for(const [id,d] of Object.entries(RESIDENTS)){const h=RES_HOUSES[id];S.res[id]=S.res[id]||{f:0,gift:false,req:null,given:0};
+  for(const [id,d] of Object.entries(RESIDENTS)){const h=resPlace(id);S.res[id]=S.res[id]||{f:0,gift:false,req:null,given:0};
     const m=makePlayer(IS.M,{npc:true,...d});curveAll(m.g);m.g.position.set(h.door.x,LAND,h.door.z);IS.sc.add(m.g);
     const n={kind:'npc',id,def:d,m,x:h.door.x,z:h.door.z,tx:h.door.x,tz:h.door.z,wait:rand(0,3),walk:0,alive:true,home:h,inside:false,col:.5};
     IS.npcs.push(n);IS.objs.push(n);}
@@ -172,7 +172,7 @@ function spawnResidents(){
 function updNPCs(dt){
   const P=IS.pl.g.position,night=isNight();
   for(const n of IS.npcs){
-    const goHome=night;
+    const goHome=night||lodgeRest(n,dt);
     if(goHome){n.tx=n.home.door.x;n.tz=n.home.door.z;}
     else if(n.inside){n.inside=false;n.m.g.visible=true;}
     const dp=Math.hypot(P.x-n.x,P.z-n.z);

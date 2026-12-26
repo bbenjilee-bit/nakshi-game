@@ -39,7 +39,7 @@ function tkBit(x,y,z,c,w,h,d,p=1){const m=new THREE.Mesh(new THREE.BoxGeometry(w
 /* 포탑이 노리는 친구 집: 앞쪽 부채꼴 안에서 가장 가까운 집 */
 function tkTarget(){const c=S.car;let b=null,bd=28;if(!CUR.home)return null;for(const id in RES_HOUSES){if(lodging(id)||!IS.resG||!IS.resG[id])continue;const h=RES_HOUSES[id],dx=h.x-c.x,dz=h.z-c.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz)-c.ry;a=Math.atan2(Math.sin(a),Math.cos(a));if(d<bd&&Math.abs(a)<(d<7?2.4:.75)){bd=d;b={id,h,d,a};}}return b;}
 function tankFire(){if(!inTank()||TK.cd>0||B||!$('#modal').hidden)return;TK.cd=.75;const g=IS.car,T=tkTarget(),br=g.userData.barrel;br.updateWorldMatrix(true,false);const p=new THREE.Vector3(0,0,1.25).applyMatrix4(br.matrixWorld),a=T?Math.atan2(T.h.x-p.x,T.h.z-p.z):S.car.ry+TK.aim,v=24;
-  const dist=T?Math.max(1,Math.hypot(T.h.x-p.x,T.h.z-p.z)):16,t=dist/v,ty=T?1.7+LAND:LAND,vy=clamp((ty-p.y)/t+4.5*t,-6,9);
+  const dist=T?Math.max(1,Math.hypot(T.h.x-p.x,T.h.z-p.z)):16,t=dist/v,ty=T?T.boss?T.y:1.7+LAND:LAND,vy=clamp((ty-p.y)/t+4.5*t,-6,9);
   const m=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),lam(0x2a2c32));m.position.copy(p);m.castShadow=true;m.userData={vx:Math.sin(a)*v,vy,vz:Math.cos(a)*v,t:0,sm:0};IS.sc.add(m);TK.shells.push(m);
   tkPuff(p.x,p.y,p.z,5,0xffffff,.22);TK.kick=1;shakeCam(.09);tkBoom(.5);}
 function tkBoom(k){if(!S.sound||!AC)return;try{const t=AC.currentTime,n=Math.floor(AC.sampleRate*.5),bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=bf;f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(90,t+.4);g.gain.value=.28*k;s.connect(f).connect(g).connect(AC.destination);s.start();
@@ -53,8 +53,9 @@ function updTank(dt){TK.cd=Math.max(0,TK.cd-dt);TK.kick=Math.max(0,(TK.kick||0)-
   const sc=IS.sc;
   for(let i=TK.shells.length-1;i>=0;i--){const m=TK.shells[i],u=m.userData,P=m.position;u.t+=dt;let done=false;const N=Math.max(1,Math.ceil(dt*24/.4));
     for(let k=0;k<N&&!done;k++){const s=dt/N;u.vy-=9*s;P.x+=u.vx*s;P.y+=u.vy*s;P.z+=u.vz*s;
+      if(BO.g&&bossHit(P)){done=true;break;}
       if(CUR.home)for(const id in RES_HOUSES){const h=RES_HOUSES[id];if(!lodging(id)&&Math.hypot(P.x-h.x,P.z-h.z)<1.75&&P.y<LAND+3.6){hitHouse(id,P.x,P.y,P.z);done=true;break;}}
-      if(done)break;const o=P.y<LAND+3.2&&IS.objs.find(o=>o.alive&&!o.res&&o!==IS.carObj&&(o.col>=.5&&Math.hypot(P.x-o.x,P.z-o.z)<o.col*.9&&P.y<(o.y||LAND)+3||o.box&&Math.hypot(P.x-o.x,P.z-o.z)<Math.min(o.box.hw,o.box.hd)));
+      if(done)break;const o=!u.boss&&P.y<LAND+3.2&&IS.objs.find(o=>o.alive&&!o.res&&o!==IS.carObj&&(o.col>=.5&&Math.hypot(P.x-o.x,P.z-o.z)<o.col*.9&&P.y<(o.y||LAND)+3||o.box&&Math.hypot(P.x-o.x,P.z-o.z)<Math.min(o.box.hw,o.box.hd)));
       if(o){if(o.kind==='tree')o.shake=.7;tkPuff(P.x,P.y,P.z,5,0xf4efe6,.35);tkBoom(.3);done=true;break;}
       const gy=hgt(P.x,P.z);if(P.y<Math.max(gy,0)){if(gy<-.05){splash3(P.x,P.z,16,false,1.2,.1);ripple(P.x,P.z,true);}else{tkPuff(P.x,gy+.2,P.z,5,0xd8c8a8,.4);splash3(P.x,P.z,6,false,.7,gy+.1);}tkBoom(.3);done=true;}}
     if(!done&&(u.sm+=dt)>.045){u.sm=0;tkPuff(P.x,P.y,P.z,1,0xffffff,.05);}

@@ -77,9 +77,11 @@ function spawnSpiders(){
 }
 function updSpiders(dt){
   if(!IS.spiders||!IS.spiders.length||IS.mode==='interior')return;const P=IS.pl.g.position;
+  const rv=IS.drive||IS.cable||IS.rail;// 차 · 케이블카 · 기차에 타고 있으면 물지 않아요
   for(const s of IS.spiders){if(!s.alive)continue;s.cd=Math.max(0,s.cd-dt);s.flee=Math.max(0,s.flee-dt);
     const dp=Math.hypot(P.x-s.x,P.z-s.z);let sp=0;
-    if(dp<4.5&&!IS.sailing&&!IS.fainted&&s.flee<=0){s.tx=P.x;s.tz=P.z;sp=dp>.9?3.1:0;
+    if(IS.drive&&dp<4.5){s.tx=s.x+(s.x-P.x)/(dp||1)*3;s.tz=s.z+(s.z-P.z)/(dp||1)*3;s.wait=1;sp=3.6;}// 차가 오면 달아나요
+    else if(dp<4.5&&!rv&&!IS.sailing&&!IS.fainted&&s.flee<=0){s.tx=P.x;s.tz=P.z;sp=dp>.9?3.1:0;
       if(dp<1.1&&s.cd<=0){s.cd=1.6;s.lunge=.35;hurtByWild(14,'타란튤라에게 물려서 쓰러졌어요…');pop('콱!','#fff',s.x,1.2,s.z);}}
     else{s.wait-=dt;if(s.wait<=0&&Math.hypot(s.tx-s.x,s.tz-s.z)<.3){s.tx=s.home.x+rand(-5,5);s.tz=s.home.z+rand(-5,5);s.wait=rand(1.5,4);}sp=s.wait>0&&Math.hypot(s.tx-s.x,s.tz-s.z)<.3?0:1.1;}
     const dx=s.tx-s.x,dz=s.tz-s.z,dl=Math.hypot(dx,dz);

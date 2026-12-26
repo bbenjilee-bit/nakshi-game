@@ -21,17 +21,14 @@ const roadD=(x,z)=>Math.min(roadD0(x,z),ringD(x,z));
 const TRAIL=new THREE.CatmullRomCurve3([[19.6,-17],[16,-25],[17,-35],[23,-43.5],[32,-45.5],[40,-41],[41.5,-32.5],[36.5,-26.8],[30,-26.5],[26.5,-31],[29,-34]].map(([x,z])=>new THREE.Vector3(x,0,z))).getSpacedPoints(70).map(v=>[v.x,v.z]);
 function trailD(x,z){if(x<12||x>46||z<-50||z>-14)return 99;let d=99;for(let j=0;j<TRAIL.length-1;j++)d=Math.min(d,segD(x,z,TRAIL[j][0],TRAIL[j][1],TRAIL[j+1][0],TRAIL[j+1][1]));return d-.8;}
 const CAR_PARK={x:-7.6,z:4.6,ry:Math.PI/2};
-/* 케이블카 길: 서쪽 바닷가역(w) → 산꼭대기역(t) → 동쪽 바닷가역(e). 산꼭대기에서 부드럽게 꺾여요 */
-const CABLE=(()=>{const W=[-60,-1],E=[59,10],A=[30.6,-37],un=(p,q)=>{const x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z);return[x/l,z/l];};let C=A,d1,d2,k=7;
-  for(let i=0;i<4;i++){d1=un(W,C);d2=un(C,E);C=[A[0]-(d2[0]-d1[0])*k/4,A[1]-(d2[1]-d1[1])*k/4];}
-  const p0=[C[0]-d1[0]*k,C[1]-d1[1]*k],p2=[C[0]+d2[0]*k,C[1]+d2[1]*k],P=[],line=(a,b,n)=>{for(let i=0;i<n;i++)P.push([lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)]);};
-  line(W,p0,60);for(let i=0;i<16;i++){const t=i/16,u=1-t;P.push([u*u*p0[0]+2*u*t*C[0]+t*t*p2[0],u*u*p0[1]+2*u*t*C[1]+t*t*p2[1]]);}line(p2,E,36);P.push(E);
-  const S=[0];for(let i=1;i<P.length;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-  const m=un([0,0],[d1[0]+d2[0],d1[1]+d2[1]]),q=un([0,0],[d2[0]-d1[0],d2[1]-d1[1]]);return{P,S,L:S[S.length-1],T:S[68],A:{x:P[68][0],z:P[68][1]},m,in:q};})();
-function cableXZ(s){const{P,S}=CABLE;s=clamp(s,0,CABLE.L);let a=0,b=S.length-1;while(b-a>1){const m=a+b>>1;if(S[m]<=s)a=m;else b=m;}const u=(s-S[a])/(S[b]-S[a]||1);return{x:lerp(P[a][0],P[b][0],u),z:lerp(P[a][1],P[b][1],u)};}
-const CABLE_Z=[0,3,6,9,12].flatMap(s=>[s,CABLE.L-s]).concat([CABLE.T-6,CABLE.T-3,CABLE.T,CABLE.T+3,CABLE.T+6]).map(cableXZ).concat([{x:-62.5,z:.2},{x:60.6,z:12.4}]);// 역 둘레 (나무가 없어야 하는 곳)
+// 산꼭대기 자리 (깃발 · 안내도)
+const PEAK={x:30.6,z:-37};
+/* 케이블카 길: 가장 멀리 떨어진 두 섬, 야자 섬 서쪽 끝(w) ↔ 불꽃 섬 동쪽 끝(e)을 곧은 줄로 이어요 (고리 좌표) */
+const CABLE=(()=>{const A=[-164,25],B=[170,26],L=Math.hypot(B[0]-A[0],B[1]-A[1]);return{A,B,L,ux:(B[0]-A[0])/L,uz:(B[1]-A[1])/L};})();
+// 우리 섬에서 비워 두는 풀밭 (예전부터 나무가 없던 자리라, 바꾸면 심어 둔 나무 배치가 달라져요)
+const HOME_CLEAR=[[-60,-1],[59,10],[-57.23222610842743,-2.1573364615051447],[57.53054141981783,7.384528440007605],[-54.464452216854866,-3.314672923010287],[56.06108283963566,4.769056880015213],[-51.6966783252823,-4.47200938451543],[54.59162425945349,2.1535853200228225],[-48.92890443370973,-5.629345846020573],[53.122165679271326,-0.4618862399695722],[24.762304485124623,-36.44310676552376],[27.638309250839367,-37.26018825021532],[30.6,-37],[33.09462148644363,-35.38254098704552],[34.858778001930645,-32.96866914859592],[-62.5,0.2],[60.6,12.4]];
 /* 나무가 자라면 안 되는 자리: 정류장 · 케이블카 줄 아래 · 주차장 · 오솔길 */
-function keepClear(x,z){if(!CUR.home)return false;return segD(x,z,22.6,-10.5,29.6,-32.8)<3.6||CABLE_Z.some(p=>Math.abs(x-p.x)<5&&Math.hypot(x-p.x,z-p.z)<5)||Math.hypot(x-CAR_PARK.x,z-CAR_PARK.z)<3||trailD(x,z)<.5;}
+function keepClear(x,z){if(!CUR.home)return false;return segD(x,z,22.6,-10.5,29.6,-32.8)<3.6||HOME_CLEAR.some(p=>Math.abs(x-p[0])<5&&Math.hypot(x-p[0],z-p[1])<5)||Math.hypot(x-CAR_PARK.x,z-CAR_PARK.z)<3||trailD(x,z)<.5;}
 
 const RD={mesh:null,mats:null};
 function buildRoads(){
@@ -104,7 +101,7 @@ function carOut(){if(!IS.drive)return;const c=S.car,P=IS.pl.g.position;if(c.w&&!
   if(c.w)best=carShore();leaveRides();if(!best)best={x:c.x+Math.cos(c.ry)*1.7,z:c.z-Math.sin(c.ry)*1.7};P.x=best.x;P.z=best.z;P.y=Math.max(hgt(P.x,P.z),0);if(IS.follower&&Math.hypot(IS.follower.x-P.x,IS.follower.z-P.z)>14){IS.follower.x=P.x+.8;IS.follower.z=P.z+.8;}
   sfx('pop');save();}
 /* 차 · 케이블카에서 내린 상태로 되돌려요 */
-function leaveRides(){if(!IS.drive&&!IS.cable&&!IS.rail)return;IS.drive=false;IS.cable=null;IS.rail=false;IS.sit=false;IS.carSpd=0;engine(false);IS.pl.g.scale.setScalar(1);const R=IS.pl.g.rotation;R.x=0;R.z=0;restTool();if(IS.cab)poseCabs(IS.cab.u<CABLE.L/2?0:CABLE.L);}
+function leaveRides(){if(!IS.drive&&!IS.cable&&!IS.rail)return;IS.drive=false;IS.cable=null;IS.rail=false;IS.sit=false;IS.carSpd=0;engine(false);IS.pl.g.scale.setScalar(1);const R=IS.pl.g.rotation;R.x=0;R.z=0;restTool();if(CB.g.length)poseCabs(CB.u<CABLE.L/2?0:CABLE.L);}
 const ENG={o:null};
 function engine(on){try{if(!on||!S.sound){if(ENG.o){ENG.g.gain.linearRampToValueAtTime(0,AC.currentTime+.2);ENG.o.stop(AC.currentTime+.25);ENG.o=null;}return;}
     if(!AC)return;if(!ENG.o){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=42;f.type='lowpass';f.frequency.value=220;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();ENG.o=o;ENG.g=g;ENG.f=f;}
@@ -147,8 +144,8 @@ function addSummit(){const x=26.6,z=-33.2,y=hgt(x,z),g=wadd(new THREE.Group());g
 function shiftLamps(){for(const o of IS.objs){if(!o.lamp)continue;const x0=o.x,z0=o.z;if(roadD(x0,z0)>=.45)continue;let b=null;for(let r=.4;r<5&&!b;r+=.3)for(let k=0;k<16;k++){const a=k/16*6.283,x=x0+Math.cos(a)*r,z=z0+Math.sin(a)*r;if(roadD(x,z)<.5||roadD(x,z)>1.4&&r<2||IS.objs.some(q=>q!==o&&q.col&&Math.hypot(q.x-x,q.z-z)<q.col+.5))continue;b={x,z};break;}
     if(b){o.x=b.x;o.z=b.z;o.lamp.position.x=b.x;o.lamp.position.z=b.z;}}}
 
-{const _b=buildWorld;buildWorld=function(id){if(!RG.keep&&(IS.drive||IS.cable||IS.rail))leaveRides();if(RG.keep)engine(false);IS.car=IS.cab=IS.carObj=IS.mtFlag=null;const r=_b.apply(this,arguments);
-   if(CUR.home&&CUR.mt)try{shiftLamps();buildRoads();addCable();addSummit();addCar();}catch(e){console.warn('drive',e);}else try{buildRoads();}catch(e){console.warn('drive',e);}
+{const _b=buildWorld;buildWorld=function(id){if(!RG.keep&&(IS.drive||IS.cable||IS.rail))leaveRides();if(RG.keep)engine(false);IS.car=IS.carObj=IS.mtFlag=null;const r=_b.apply(this,arguments);
+   if(CUR.home&&CUR.mt)try{shiftLamps();buildRoads();addSummit();addCar();}catch(e){console.warn('drive',e);}else try{buildRoads();}catch(e){console.warn('drive',e);}
    try{spawnCar();}catch(e){console.warn('car',e);}return r;};
  const _r=refreshTerrain;refreshTerrain=function(cx,cz,R){_r.apply(this,arguments);if(RD.mesh&&RD.mesh.parent&&R<60&&roadD0(cx,cz)<R+2)buildRoads();};}
 function driveAfter(){if(!IS.pl)return;const dt=IS.dtNow||0;if(IS.mode!=='interior'&&IS.ready)updRing(dt);else if(RG.grp)moveTrain(dt);

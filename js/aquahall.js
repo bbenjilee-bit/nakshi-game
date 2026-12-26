@@ -11,6 +11,14 @@ function ahGlowTex(){if(AH_GLOW)return AH_GLOW;const c=document.createElement('c
 // 수조 불빛이 바닥에 번져요
 function ahPool(sc,x,z,w,d,c,o=.5){const m=muMesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:ahGlowTex(),color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}),x,.035,z,sc);m.rotation.x=-Math.PI/2;return m;}
 /* 한 줄(벽)씩: low 는 늘 보이고 up 은 캐릭터가 뒤로 지나가면 내려가요 */
+// 캐릭터 앞을 가리는 수조 · 벽은 제자리에 선 채로 유리처럼 비쳐 보여요 (s: 1 또렷 → 0 비침)
+const AH_SEE=.1;
+function ahGhost(u){const k=lerp(AH_SEE,1,u.s),M=u.gm||(u.gm=new Map());
+  const gh=m=>{let c=M.get(m);if(!c){c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.transparent=true;M.set(m,c);}c.opacity=(m.transparent?m.opacity:1)*k;return c;};
+  u.up.traverse(o=>{if(!o.material)return;const d=o.userData;
+    if(u.s>=1){if(d.gm0){o.material=d.gm0;d.gm0=null;}return;}
+    if(!d.gm0)d.gm0=o.material;o.material=Array.isArray(d.gm0)?d.gm0.map(gh):gh(d.gm0);});
+  if(u.s>=1){for(const c of M.values())c.dispose();M.clear();}}
 function ahUnit(sc,z){const u={z,s:1,low:new THREE.Group(),up:new THREE.Group()};sc.add(u.low,u.up);(IS.muOcc=IS.muOcc||[]).push(u);return u;}
 function ahHole(t,x,w,y0,y1){const p=new THREE.Path();if(t==='c'){p.absarc(x,(y0+y1)/2,(y1-y0)/2,0,Math.PI*2);return p;}
   const a=x-w/2,b=x+w/2,r=t==='arch'?Math.min(.7,w*.3):.24,q=.16;p.moveTo(a+q,y0);p.lineTo(b-q,y0);p.quadraticCurveTo(b,y0,b,y0+q);p.lineTo(b,y1-r);p.quadraticCurveTo(b,y1,b-r,y1);p.lineTo(a+r,y1);p.quadraticCurveTo(a,y1,a,y1-r);p.lineTo(a,y0+q);p.quadraticCurveTo(a,y0,a+q,y0);return p;}
@@ -285,4 +293,4 @@ buildLandHall=function(){const m=museum(),list=LAND_MON.filter(x=>m.lmon[x.id]),
 /* ---------- 카메라 · 벽 내리기 ---------- */
 const AH_LOOKAT=new THREE.Vector3(),AH_CAM=new THREE.Vector3();
 museumCam=function(dt){const P=IS.pl.g.position,cx=P.x*.78,tall=IS.icam.aspect<1?1.35:1;AH_CAM.set(cx,5.7*tall,P.z+7.9*tall);IS.icam.position.lerp(AH_CAM,Math.min(1,dt*4));IS.icam.lookAt(lerp(IS.icam.position.x,P.x,.35),1.25,P.z-1.4);
-  for(const u of IS.muOcc||[]){const want=u.z>P.z+.55?0:1;if(u.s===want)continue;u.s=want>u.s?Math.min(1,u.s+dt*5):Math.max(0,u.s-dt*5);u.up.visible=u.s>.03;u.up.scale.y=Math.max(.03,u.s);}};
+  for(const u of IS.muOcc||[]){const want=u.z>P.z+.55?0:1;if(u.s===want){if(want||u.z>P.z+12||(u.n=(u.n||0)+1)%12)continue;}u.s=want>u.s?Math.min(1,u.s+dt*4):Math.max(0,u.s-dt*4);ahGhost(u);}};

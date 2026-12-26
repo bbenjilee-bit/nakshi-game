@@ -103,7 +103,7 @@ function treeKindOf(o){let k='hard';o.mesh.traverse(n=>{if(n.isMesh){if(n.geomet
 /* ---------- 심기 ---------- */
 function plantSpot(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
   for(const d of[1.9,2.4,1.5,2.9]){const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d,h=hgt(x,z);
-    if(h<LAND-.05||h>LAND+(mtH(x,z)>0?7:.6)||roadD(x,z)<.6||isWater(x,z)||onPier(x,z)||onBridge(x,z)||islandR(x,z)>CUR.R-1)continue;
+    if(h<LAND-.05||h>LAND+(mtH(x,z)>0?7:.6)||cableClear(x,z)||roadD(x,z)<.6||isWater(x,z)||onPier(x,z)||onBridge(x,z)||islandR(x,z)>CUR.R-1)continue;
     if(IS.objs.some(o=>o.alive&&!['pick','drop','bug','cast'].includes(o.kind)&&Math.hypot(o.x-x,o.z-z)<(o.col?o.col+1.4:1.6)))continue;
     if(typeof solidAt==='function'&&solidAt(x,z))continue;
     return{x,z,h};}

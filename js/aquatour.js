@@ -10,7 +10,7 @@ function muLater(par,fn){if(IS.muQ)IS.muQ.push({par,fn});else fn();}
 // 이 관에 전시된 것이 바뀌었는지 알아보는 표시
 function mtSig(r){const m=museum(),k=r===-1?'fish':MU_HALLS[r].k;return JSON.stringify(k==='bug'?m.bug:k==='ani'?m.ani:k==='land'?m.lmon:k==='seafood'?m.sea:k==='mon'||k==='rmon'?m.mon:m.fish);}
 
-/* 뒷벽 대신 아치 통로: 벽을 뚫고 다음 관 이름을 걸어요. 지나가면 벽과 뒤쪽 장식이 내려가 시야를 안 가려요 */
+/* 뒷벽 대신 아치 통로: 벽을 뚫고 다음 관 이름을 걸어요. 지나가면 벽과 뒤쪽 장식이 유리처럼 비쳐 시야를 안 가려요 */
 function muArchway(r,n,dx){const sc=IS.isc,hx=IS.ihx,hz=IS.ihalf,c=muCol(n),wall=sc.children.find(m=>m.isMesh&&m.geometry.type==='BoxGeometry'&&m.position.z<-hz&&m.geometry.parameters.width>hx*2),H=wall.geometry.parameters.height,wm=wall.material;
   sc.remove(wall);wall.geometry.dispose();
   const deco=ahUnit(sc,-hz+2.2);for(const o of sc.children.slice())if(o!==deco.up&&o!==deco.low&&o.position.z<-hz+4.4&&o.position.z>-hz-1&&!(o.isMesh&&/Plane|Circle|Ring/.test(o.geometry.type)&&Math.abs(o.rotation.x+Math.PI/2)<.01)&&!o.isLight&&o.position.y>-1&&!(o.isMesh&&o.position.y<.06))deco.up.add(o);

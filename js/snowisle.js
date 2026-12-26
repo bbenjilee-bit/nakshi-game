@@ -20,7 +20,7 @@ function makeSnowflake(R,mat){
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24*R,.24*R,.16*R,6),mat);hub.rotation.x=Math.PI/2;f.add(hub);
   return f;}
 function iceSpot(r,minD,avoid){
-  for(let k=0;k<200;k++){const x=(r()-.5)*CUR.R*1.5,z=(r()-.5)*CUR.R*1.5;if(hgt(x,z)<LAND-.02||hgt(x,z)>LAND+.3||islandR(x,z)>CUR.R-3)continue;
+  for(let k=0;k<200;k++){const x=(r()-.5)*CUR.R*1.5,z=(r()-.5)*CUR.R*1.5;if(hgt(x,z)<LAND-.02||hgt(x,z)>LAND+.3||islandR(x,z)>CUR.R-3||roadD(x,z)<minD+.8)continue;
     if(pondD(x,z)<(CUR.pond?CUR.pond.r+2.5:0)||Math.abs(x)<3.5&&z>CUR.pier0-8)continue;
     if(IS.objs.some(o=>o.alive&&o.col&&Math.hypot(o.x-x,o.z-z)<o.col+minD))continue;
     if(avoid.some(a=>Math.hypot(a.x-x,a.z-z)<a.r+minD))continue;return{x,z};}

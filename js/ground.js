@@ -37,7 +37,7 @@ float gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gH(i)
 function groundKeep(x,z,h,t,e){
   if(t===4&&!(e[3]>.15))return 1;if(t===3&&e[1]>.02)return 1;if(t===2&&e[2]>1.4)return 1;if(t===1&&e[0]<-.05&&h>LAND-1.2)return 1;return 0;}
 function groundEdges(x,z){return[islandR(x,z)-CUR.R,Math.min(CUR.home?Math.hypot(x,z)-5.2:99,CUR.mt?trailD(x,z):99,Math.max(Math.abs(x)-1.3,5-z,z-CUR.pier0-1)),
-  Math.min(99,CUR.river.length?riverD(x,z)-2:99,pondD(x,z)-(CUR.pond?CUR.pond.r:0)),CUR.cone?coneH(x,z):CUR.mt?mtH(x,z):0];}
+  ringLand(x,z)?99:Math.min(99,CUR.river.length?riverD(x,z)-2:99,pondD(x,z)-(CUR.pond?CUR.pond.r:0)),CUR.cone?coneH(x,z):CUR.mt?mtH(x,z):0];}
 function groundColors(){GROUND.u.gMtn.value=CUR.mt?1:0;
   const sk=seasonKey(),L=SEASON_LOOK[sk],pal=CUR.palette||{},u=GROUND.u,g=pal.grass||L.grass;
   u.gGrassA.value.setHex(g[0]);u.gGrassB.value.setHex(g[1]);u.gSand.value.setHex(pal.sand||L.sand);u.gBank.value.setHex(pal.bank||0xc7a77a);

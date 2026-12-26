@@ -14,7 +14,7 @@ function makeBenchMesh(M){const b=new THREE.Group();
   for(let i=0;i<6;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.12,.22,3),lam(i%2?0xf6f0e0:0x3a8ac8));f.position.set(-1.1+i*.44,2.13,.68);f.rotation.x=Math.PI;b.add(f);}
   return shadowAll(b,true);}
 function addTravelBench(){if(!CUR||CUR.home)return;
-  const z0=(CUR.pier0||0)-3,free=(x,z)=>{if(Math.abs(x)<3.2||Math.abs(hgt(x,z)-LAND)>.12||islandR(x,z)>CUR.R-2.5||onPier(x,z)||onBridge(x,z))return false;
+  const z0=(CUR.pier0||0)-3,free=(x,z)=>{if(Math.abs(x)<3.2||Math.abs(hgt(x,z)-LAND)>.12||islandR(x,z)>CUR.R-2.5||roadD(x,z)<1.9||onPier(x,z)||onBridge(x,z))return false;
     for(const [dx,dz] of[[1.4,.8],[-1.4,.8],[1.4,-.8],[-1.4,-.8]])if(Math.abs(hgt(x+dx,z+dz)-LAND)>.15)return false;
     for(const o of IS.objs){if(!o.col||!o.alive)continue;if(Math.hypot(o.x-x,o.z-z)<o.col+2.2)return false;}return true;};
   let P=null;for(let r=2.5;r<22&&!P;r+=.7)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=Math.cos(a)*r+(k%2?3:-3),z=z0-Math.abs(Math.sin(a))*r;if(free(x,z)){P={x,z};break;}}

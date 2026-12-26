@@ -77,7 +77,7 @@ function myPresence(){
     sail:!!IS.sailing,bx:IS.sailing?+IS.boatPos.x.toFixed(2):0,bz:IS.sailing?+IS.boatPos.z.toFixed(2):0,by:IS.sailing?+IS.boatYaw.toFixed(2):0,
     fish:F.mode!=='idle'&&!!F.to,tool:IS.toolShown||'',out:{h:S.outfit.hat,t:S.outfit.top,b:S.outfit.bottom,a:S.outfit.acc},
     nick:clip(S.nick,12),lv:S.level,dex:Object.keys(S.dex).length,best:best?{n:(FISH.find(f=>f.id===best[0])||{}).name||'',cm:best[1].best}:null,
-    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null,dr:IS.drive?1:0,cy:IS.cable?+P.y.toFixed(1):0};
+    say:MP.say||null,emo:MP.emo||null,cat:MP.cat||null,battle:!!B,rd:IS.ride?IS.ride.peer:null,dr:IS.drive?1:0,cy:IS.cable||IS.rail?+P.y.toFixed(1):0};
 }
 function sendPresence(force){
   if(!MP.room||!IS.ready)return;const now=performance.now();if(!force&&now-MP.lastSend<160)return;
@@ -115,7 +115,7 @@ function updMulti(dt){
     g.P.g.visible=true;
     const ok=JSON.stringify(pr.out||{});if(ok!==g.outKey){g.outKey=ok;for(const m of g.parts){if(m.parent)m.parent.remove(m);}const o=pr.out||{};
       g.parts=outfitParts(g.P,{hat:OUTFITS[o.h]?o.h:null,top:OUTFITS[o.t]?o.t:null,bottom:OUTFITS[o.b]?o.b:null,acc:OUTFITS[o.a]?o.a:null});curveAll(g.P.g);}
-    const x=clamp(+pr.x,-150,150),z=clamp(+pr.z,-150,150);
+    const x=clamp(+pr.x,-900,900),z=clamp(+pr.z,-900,900);
     if(pr.sail){if(!g.boat){g.boat=makeBoat(IS.M);curveAll(g.boat);IS.sc.add(g.boat);}g.boat.visible=true;const bx=+pr.bx,bz=+pr.bz;
       g.boat.position.x=lerp(g.boat.position.x||bx,bx,Math.min(1,dt*6));g.boat.position.z=lerp(g.boat.position.z||bz,bz,Math.min(1,dt*6));g.boat.rotation.y=+pr.by||0;g.boat.position.y=waveH(bx,bz,IS.t)*waveAmp(bx,bz)*.8;}
     else if(g.boat)g.boat.visible=false;
@@ -156,6 +156,7 @@ function rideLanding(){const r=IS.ride;if(!r)return null;const P=IS.pl.g.positio
   return{kind:'unride',name:r.name,ok:!!best,lx:best?best.x:0,lz:best?best.z:0,x:P.x,z:P.z,y:P.y,alive:true};}
 function updRide(dt){
   const r=IS.ride,P=IS.pl.g.position;const p=MP.room&&MP.room.peers().find(q=>q.peer===r.peer);
+  if(p&&p.presence&&p.presence.sail&&RINGI[p.presence.isl]&&p.presence.isl!==CUR.id){ringSwitchNow(p.presence.isl);return;}// 선장이 옆 섬 바다로 넘어가면 함께 가요
   if(!p||!p.presence||!p.presence.sail||p.presence.isl!==CUR.id){// 선장이 내리거나 나가면 함께 내려요
     const lx=p&&p.presence&&typeof p.presence.x==='number'?+p.presence.x:SPAWN.x,lz=p&&p.presence&&typeof p.presence.z==='number'?+p.presence.z:SPAWN.z;
     IS.ride=null;const ok=hgt(lx,lz)>-.1||onPier(lx,lz);P.set(ok?lx:SPAWN.x,ok?(onPier(lx,lz)?1:Math.max(hgt(lx,lz),0)):LAND,ok?lz:SPAWN.z);toast(`${r.name}이(가) 배에서 내려서 함께 내렸어요`);sendPresence(true);return;}
@@ -171,7 +172,7 @@ function renderMpList(){
   const h=document.createElement('div');h.className='mph';h.textContent=others.length?`지금 함께하는 사람 ${others.length+1}명`:'아직 나 혼자예요. 링크를 친구에게 보내 봐요!';el.appendChild(h);
   const row=(name,pr,isMe,p)=>{const d=document.createElement('div');d.className='mpr';const n=document.createElement('b');n.textContent=name+(isMe?' (나)':'');
     const isl=ISLANDS[pr.isl]?ISLANDS[pr.isl].name:'?';const m=document.createElement('span');m.textContent=`Lv.${Number(pr.lv)||1} · ${isl} · 도감 ${Number(pr.dex)||0}종${pr.best&&pr.best.n?` · 최대어 ${clip(pr.best.n,16)} ${Number(pr.best.cm)||0}cm`:''}`;d.append(n,m);
-    if(!isMe&&ISLANDS[pr.isl]&&pr.isl!==CUR.id){const b=document.createElement('button');b.className='btn';b.textContent=`${isl}으로 가기`;b.onclick=()=>{MP.open=false;$('#mpPanel').hidden=true;openTravel('plane');};d.appendChild(b);}
+    if(!isMe&&ISLANDS[pr.isl]&&pr.isl!==CUR.id){const b=document.createElement('button');b.className='btn';b.textContent=`${isl}으로 가기`;b.onclick=()=>{MP.open=false;$('#mpPanel').hidden=true;trainTo(pr.isl);};d.appendChild(b);}
     el.appendChild(d);};
   if(IS.ready)row(S.nick||'나',myPresence(),true);for(const p of others)row(peerName(p),p.presence||{},false,p);
 }

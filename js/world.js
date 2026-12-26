@@ -32,13 +32,13 @@ const ISLANDS={
   home:{id:'home',name:'우리 섬',seed:20261121,R:66,R0:52,wob:0,river:[RIVER,RIVER2],bridge:{x:0,z:15,half:4.6,w:1.7},mt:{x:30,z:-34,r:20,h:12},pond:{x:-4,z:-22,r:4.6},home:true,
     trees:100,mix:{hard:.5,cedar:.22,blossom:.28},palms:22,rocks:36,ore:.35,fruitTypes:FRUITS,animals:['rabbit','squirrel','fox','sheep','boar'],animalN:9,
     zone:(x,z,boat)=>boat?(islandR(x,z)>CUR.R+14?'deep':'sea'):freshAt(x,z)?'river':(Math.abs(x)<12&&z>CUR.pier0-6)?'dock':'sea'},
-  tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
+  tropical:{id:'tropical',name:'야자 섬',seed:777,R:25,R0:25,wob:2,river:[],pond:{x:7,z:-5,r:4.2},fixedSeason:'su',palette:{sand:0xfaf0cc,grass:[0x5fc45a,0x54b84e]},
     trees:12,mix:{hard:1,cedar:0,blossom:0},palms:34,rocks:6,ore:.2,fruitTypes:['orange','peach'],animals:['turtle','rabbit'],animalN:4,zone:(x,z,boat)=>boat?'deep':'tropical'},
-  ice:{id:'ice',name:'눈꽃 섬',seed:9191,R:26,wob:3,river:[],pond:{x:-6,z:-5,r:4},fixedSeason:'wi',palette:{sand:0xe6edf2,grass:[0xf4f8fa,0xe4ecf2],path:0xd0d8e0,bank:0xb8c4cc,rock:0x8a96a0},
+  ice:{id:'ice',name:'눈꽃 섬',seed:9191,R:26,R0:26,wob:3,river:[],pond:{x:-6,z:-5,r:4},fixedSeason:'wi',palette:{sand:0xe6edf2,grass:[0xf4f8fa,0xe4ecf2],path:0xd0d8e0,bank:0xb8c4cc,rock:0x8a96a0},
     trees:18,mix:{hard:0,cedar:1,blossom:0},palms:0,rocks:16,ore:.45,fruitTypes:[],animals:['fox','rabbit'],animalN:4,zone:(x,z,boat)=>boat?'deep':'ice'},
-  bloom:{id:'bloom',name:'꽃잎 섬',seed:5151,R:27,wob:1,river:[],pond:{x:5,z:-6,r:6.5},fixedSeason:'sp',palette:{sand:0xf6e8d8,grass:[0x9ad878,0x8ccc6c]},
+  bloom:{id:'bloom',name:'꽃잎 섬',seed:5151,R:27,R0:27,wob:1,river:[],pond:{x:5,z:-6,r:6.5},fixedSeason:'sp',palette:{sand:0xf6e8d8,grass:[0x9ad878,0x8ccc6c]},
     trees:30,mix:{hard:.25,cedar:0,blossom:.75},palms:0,rocks:6,ore:.15,fruitTypes:['peach','cherry','apple'],animals:['rabbit','sheep','squirrel'],animalN:5,zone:(x,z,boat)=>boat?'deep':'bloom'},
-  volcano:{id:'volcano',name:'불꽃 섬',seed:4242,R:28,wob:4,river:[],pond:{x:-10,z:6,r:3.4},fixedSeason:'au',cone:{x:4,z:-6,r:16,h:5.5},
+  volcano:{id:'volcano',name:'불꽃 섬',seed:4242,R:28,R0:28,wob:4,river:[],pond:{x:-10,z:6,r:3.4},fixedSeason:'au',cone:{x:4,z:-6,r:16,h:5.5},
     palette:{sand:0x6a5e5a,grass:[0x7f8a52,0x737e48],rock:0x5a4848,path:0x8a7a6a,bank:0x5a4a44},
     trees:12,mix:{hard:0,cedar:1,blossom:0},palms:0,rocks:34,ore:.7,fruitTypes:[],animals:['lizard'],animalN:4,zone:(x,z,boat)=>boat?'deep':'volcano'}
 };
@@ -136,7 +136,7 @@ function initIsland(){
     rock:lam(0xa4aaae),rock2:lam(0x92989d),ore:lam(0xf0963c,{emissive:0x3a1a00}),branch:lam(0xb07a44),stone:lam(0xb4b9bd),grass:lam(0x7cc65a),shell:lam(0xf6c3b2),
     herbS:lam(0x4fae4c),herb:lam(0xe08ae8),wood:lam(0xc89466),wood2:lam(0x9a6a42),white:lam(0xfff8ea),cream:lam(0xfff1d6),roof:lam(0xe8705c),door:lam(0x9a6a42),
     skin:lam(0xffd9bd),dark:lam(0x2a2220),cheek:lam(0xffa8a0),iron:lam(0xc9d1d6),stoneHead:lam(0x9aa0a4),gold:lam(0xf6c445),bob:lam(0xff5a48),
-    hull:lam(0xe06a4c),netm:lam(0xffffff,{transparent:true,opacity:.45,side:THREE.DoubleSide}),lava:basic(0xff6a2a),rope:lam(0xd8c08a),bag:lam(0xc8a060),plane:lam(0xf4f0e6),planeT:lam(0x55b6e6)};
+    hull:lam(0xe06a4c),netm:lam(0xffffff,{transparent:true,opacity:.45,side:THREE.DoubleSide}),lava:basic(0xff6a2a),rope:lam(0xd8c08a),bag:lam(0xc8a060)};
   IS.sky=makeSkyDome();sc.add(IS.sky);IS.stars=makeStars();sc.add(IS.stars);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.75,.95,32),basic(0xf8d24c,{transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.visible=false;ring.renderOrder=3;sc.add(ring);IS.ring=ring;
@@ -160,9 +160,10 @@ function shadowAll(o,recv){o.traverse(n=>{if(n.isMesh){n.castShadow=true;if(recv
 
 /* ================= 섬 만들기 ================= */
 function clearWorld(){
+  if(RG.grp&&RG.grp.parent)RG.grp.parent.remove(RG.grp);// 섬 고리 모형은 모든 섬에서 다시 써요
   if(IS.world){IS.sc.remove(IS.world);IS.world.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   for(const L of IS.labels)L.el.remove();IS.labels=[];
-  for(const b of IS.bugs)IS.sc.remove(b.mesh);for(const a of IS.animals)IS.sc.remove(a.g);for(const n of IS.npcs)IS.sc.remove(n.m.g);
+  for(const g of[...IS.bugs.map(b=>b.mesh),...IS.animals.map(a=>a.g),...IS.npcs.map(n=>n.m.g)]){IS.sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   IS.objs=[];IS.bugs=[];IS.animals=[];IS.npcs=[];IS.lampLights=[];
 }
 function buildWorld(id){
@@ -194,7 +195,7 @@ function buildWorld(id){
   const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),lam(0xffffff),CUR.home?1000:420);const fc=[0xffb8d2,0xffa8c8,0xf7c4d8,0xff9ec0,0xfcd0e0];// 땅에 떨어진 꽃잎은 모두 분홍빛
   const dm=new THREE.Object3D();let fi=0;const R0=CUR.R0||CUR.R;HG0=!!CUR.R0;
   const FN=CUR.home?1000:420;for(let k=0;k<8000&&fi<FN;k++){const x=(rnd()-.5)*R0*2.2,z=(rnd()-.5)*R0*2.2;if(hgt(x,z)<LAND-.01||hgt(x,z)>LAND+.05||islandR(x,z)>R0-1||Math.hypot(x,z)<6||Math.abs(x)<1.6&&z>5)continue;
-    {const hide=CUR.mt&&(roadD(x,z)<.2||mtH1(x,z)>.02);dm.position.set(x,LAND+.05,z);dm.scale.set(hide?0:1,hide?0:.6,hide?0:1);}dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}
+    {const hide=roadD(x,z)<.2||mtH1(x,z)>.02;dm.position.set(x,LAND+.05,z);dm.scale.set(hide?0:1,hide?0:.6,hide?0:1);}dm.updateMatrix();fl.setMatrixAt(fi,dm.matrix);fl.setColorAt(fi,new THREE.Color(fc[Math.floor(rnd()*fc.length)]));fi++;}
   HG0=false;fl.count=fi;IS.flowers=wadd(fl);
   // 부두
   const pier=wadd(new THREE.Group());
@@ -202,24 +203,22 @@ function buildWorld(id){
   for(let z=CUR.pier0+2;z<=CUR.pier1;z+=4)for(const x of[-1.5,1.5]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,3.4,8),M.wood2);po.position.set(x,-.5,z);pier.add(po);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.12,8),M.white);cap.position.set(x,1.2,z);pier.add(cap);}
   buildBridges(M);
   // 탈것
-  IS.boatPos={x:2.9,z:CUR.pier1-3.6};IS.boatYaw=0;IS.sailing=false;IS.planePos={x:-3.9,z:CUR.pier1-4.5};
+  IS.boatPos={x:2.9,z:CUR.pier1-3.6};IS.boatYaw=0;IS.sailing=false;
   const arrived=IS.arrivedBy;
-  // 다른 섬에서도 배 · 비행기는 늘 부두에 있어요 (다시 불러와도 돌아갈 수 있게)
-  IS.boatOn=CUR.home?S.boat:(S.boat||arrived==='boat');IS.planeOn=true;
+  // 다른 섬에서도 배는 늘 부두에 있어요 (다시 불러와도 돌아갈 수 있게)
+  IS.boatOn=CUR.home?S.boat:(S.boat||arrived==='boat');
   IS.boat=wadd(makeBoat(M));IS.boat.position.set(IS.boatPos.x,0,IS.boatPos.z);IS.boat.visible=IS.boatOn;
-  IS.plane=wadd(makePlane(M));IS.plane.position.set(IS.planePos.x,0,IS.planePos.z);IS.plane.visible=IS.planeOn;
   if(IS.boatOn){IS.objs.push({kind:'vehicle',v:'boat',x:IS.boatPos.x,z:IS.boatPos.z-2.2,y:.9,alive:true});IS.boatLabel=addLabel(CUR.home?'배 · 먼바다 낚시 · 섬 여행':'배 · 섬 여행',IS.boatPos.x,2.6,IS.boatPos.z);}
-  if(IS.planeOn){IS.objs.push({kind:'vehicle',v:'plane',x:-1.2,z:IS.planePos.z,y:1,alive:true});addLabel('수상 비행기 · 섬 여행',IS.planePos.x,3,IS.planePos.z);}
   if(CUR.home)buildHomeVillage(M,rnd);
   // 자원
-  let PR=R0;const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*PR*2.75,z=(rnd()-.5)*PR*2.75;if(!HG0&&CUR.mt&&(roadD(x,z)<1||keepClear(x,z)))continue;const h=hgt(x,z);if(!test(x,z,h))continue;
+  let PR=R0;const place=(test,minD=2.4,tries=500)=>{for(let k=0;k<tries;k++){const x=(rnd()-.5)*PR*2.75,z=(rnd()-.5)*PR*2.75;if(!HG0&&(roadD(x,z)<1||keepClear(x,z)))continue;const h=hgt(x,z);if(!test(x,z,h))continue;
     if(CUR.home&&Math.hypot(x,z)<6.5||Math.abs(x)<2.6&&z>3)continue;if(IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+minD:minD)))continue;return{x,z,h};}return null;};
   const land=(x,z,h)=>h>=LAND-.01&&h<LAND+.4&&islandR(x,z)<PR-1.5&&(!CUR.river.length||riverD(x,z)>4.5)&&pondD(x,z)>(CUR.pond?CUR.pond.r+3:0);
   const beach=(x,z,h)=>h>.1&&h<LAND-.05&&islandR(x,z)<CUR.R+7;
   HG0=!!CUR.R0;for(let i=0;i<CUR.trees;i++){const p=place(land,3.4);if(!p)continue;const r=rnd(),mx=CUR.mix;const kind=r<mx.hard?'hard':r<mx.hard+mx.cedar?'cedar':'blossom';
     const fruit=kind==='hard'&&CUR.fruitTypes.length&&rnd()<.6?CUR.fruitTypes[Math.floor(rnd()*CUR.fruitTypes.length)]:null;
     addTree(kind,p,rnd,fruit);}
-  HG0=false;PR=CUR.R;if(CUR.mt)mtTrees();
+  HG0=false;PR=CUR.R;mtTrees();
   for(let i=0;i<CUR.palms;i++){const p=place((x,z,h)=>h>.35&&h<LAND+.02&&islandR(x,z)<CUR.R+6,3.2);if(!p)continue;addTree('palm',p,rnd,'coconut');}
   const rockOk=(x,z,h)=>(land(x,z,h)||CUR.cone&&h>LAND+.3&&coneH(x,z)<CUR.cone.h*.8&&islandR(x,z)<CUR.R-1);
   for(let i=0;i<CUR.rocks;i++){const p=place(rockOk,3);if(!p)continue;const ore=rnd()<CUR.ore;const g=wadd(makeRock(rnd,M,ore));g.position.set(p.x,p.h,p.z);
@@ -235,8 +234,12 @@ function buildWorld(id){
 // 넓어진 섬: 길 · 바위산 위의 나무는 치우고, 새 땅과 산비탈에는 나무와 바위를 더 심어요
 function mtH1(x,z){const g=HG0;HG0=false;const h=mtH(x,z);HG0=g;return h;}
 function mtTrees(){
+  const lost=[];
   for(let i=IS.objs.length-1;i>=0;i--){const o=IS.objs[i];if(o.kind!=='tree')continue;
-    if(roadD(o.x,o.z)<1.1||mtH(o.x,o.z)>6||keepClear(o.x,o.z)){IS.world.remove(o.mesh);IS.objs.splice(i,1);continue;}o.y=hgt(o.x,o.z);o.mesh.position.y=o.y;}
+    if(roadD(o.x,o.z)<1.1||mtH(o.x,o.z)>6||keepClear(o.x,o.z)){IS.world.remove(o.mesh);IS.objs.splice(i,1);lost.push(o);continue;}o.y=hgt(o.x,o.z);o.mesh.position.y=o.y;}
+  if(!CUR.mt){// 작은 섬: 길 · 철길 자리에서 빠진 나무를 빈터에 다시 심어요
+    const q=mulberry(CUR.seed+77);let m=lost.length;for(let k=0;k<1500&&m>0;k++){const x=(q()-.5)*CUR.R*2,z=(q()-.5)*CUR.R*2,h=hgt(x,z);if(h<LAND-.01||h>LAND+.4||islandR(x,z)>CUR.R-3||Math.abs(x)<3&&z>2||roadD(x,z)<1.4||pondD(x,z)<CUR.pond.r+2.4||IS.objs.some(o=>o.kind==='tree'&&Math.hypot(o.x-x,o.z-z)<3))continue;const t=lost[--m];if(t.palm)IS.objs.push(t),t.x=x,t.z=z,t.y=h,t.mesh.position.set(x,h,z),IS.world.add(t.mesh);else addTree(t.mesh.userData.kind||treeKindOf(t),{x,z,h},q,t.fruit||null);}
+    return;}
   const r=mulberry(CUR.seed+77),free=(x,z,d)=>roadD(x,z)>1.4&&!keepClear(x,z)&&Math.abs(x)>3&&riverD(x,z)>4.5&&pondD(x,z)>CUR.pond.r+3&&!IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+d:d));
   let n=0;for(let k=0;k<4000&&n<62;k++){const x=(r()-.5)*CUR.R*2.1,z=(r()-.5)*CUR.R*2.1,ir=islandR(x,z),m=mtH(x,z),h=hgt(x,z);if(h<LAND-.01||ir>CUR.R-2||m>6||!(ir>CUR.R0-3||m>.4)||m>.4&&n>40||!free(x,z,3.3))continue;
     const q=r(),kind=m>.4?(q<.85?'cedar':'hard'):q<.45?'hard':q<.75?'cedar':'blossom';addTree(kind,{x,z,h},r,kind==='hard'&&r()<.6?FRUITS[Math.floor(r()*FRUITS.length)]:null);n++;}
@@ -434,21 +437,6 @@ function makeBridge(M,b){
     for(const z of[b.z-b.half,b.z+b.half]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),M.white);cap.position.set(b.x+sx*1.3,bridgeY(b.x,z)+.85,z);g.add(cap);}
     for(const z of[b.z-1.6,b.z+1.6]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,2.4,8),M.wood2);leg.position.set(b.x+sx*1.25,bridgeY(b.x,z)-1.3,z);g.add(leg);}}
   return shadowAll(g);
-}
-function makePlane(M){
-  const p=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.45,.3,4,14),M.plane);body.rotation.x=Math.PI/2;body.position.y=1.5;p.add(body);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),M.planeT);nose.position.set(0,1.5,2);p.add(nose);
-  const wing=new THREE.Mesh(new THREE.BoxGeometry(6,.1,1),M.planeT);wing.position.set(0,2,.4);p.add(wing);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.6),M.planeT);tail.position.set(0,1.6,-1.8);p.add(tail);
-  const fin=new THREE.Mesh(new THREE.BoxGeometry(.08,.8,.6),M.roof);fin.position.set(0,2,-1.8);p.add(fin);
-  const win=new THREE.Mesh(new THREE.BoxGeometry(.7,.3,.6),lam(0x8fd0f0));win.position.set(0,1.85,.9);p.add(win);
-  for(const x of[-1.1,1.1]){const fl=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,3,10),M.white);fl.rotation.x=Math.PI/2;fl.position.set(x,.15,.2);p.add(fl);
-    const st=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.6,5),M.dark);st.position.set(x*.8,.9,.4);st.rotation.z=x>0?.3:-.3;p.add(st);}
-  const prop=new THREE.Group();prop.position.set(0,1.5,2.45);// 날개 4개짜리 프로펠러
-  for(let i=0;i<4;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.8,.13,.035),M.dark);bl.geometry.translate(.42,0,0);bl.rotation.z=i*Math.PI/2;bl.rotation.x=.25;prop.add(bl);}
-  const hub=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,12),M.white);hub.rotation.x=Math.PI/2;hub.position.z=.12;prop.add(hub);p.add(prop);p.userData.prop=prop;
-  return shadowAll(p);
 }
 function refreshIslandWorld(){
   if(!IS.ready)return;

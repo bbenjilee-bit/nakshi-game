@@ -72,17 +72,17 @@ const treeKey=o=>`${o.x.toFixed(1)},${o.z.toFixed(1)}`;
 function plantedTree(t){const h=Math.max(hgt(t.x,t.z),LAND);const o=addTree(t.kind,{x:t.x,z:t.z,h},mulberry(Math.round(t.x*131+t.z*71)),t.fruit||null);o.planted=true;if(TREE_SP[t.kind])o.special=t.kind;return o;}
 function placeSpecialTrees(){
   const id=Object.keys(TREE_SP).find(k=>TREE_SP[k].isl===CUR.id);if(!id)return;const sp=TREE_SP[id],rnd=mulberry(CUR.seed*7+11);let n=0;
-  for(let k=0;k<900&&n<sp.n0;k++){const x=(rnd()-.5)*(CUR.R0||CUR.R)*2.2,z=(rnd()-.5)*(CUR.R0||CUR.R)*2.2,h=hgt(x,z);if(CUR.mt&&(roadD(x,z)<1.4||keepClear(x,z)))continue;
+  for(let k=0;k<900&&n<sp.n0;k++){const x=(rnd()-.5)*(CUR.R0||CUR.R)*2.2,z=(rnd()-.5)*(CUR.R0||CUR.R)*2.2,h=hgt(x,z);if(roadD(x,z)<1.4||keepClear(x,z))continue;
     if(!(h>=LAND-.01&&h<LAND+.4)||islandR(x,z)>CUR.R-3||onPier(x,z))continue;if(CUR.home&&Math.hypot(x,z)<9||Math.abs(x)<3&&z>2)continue;
     if(CUR.river.length&&riverD(x,z)<5||pondD(x,z)<(CUR.pond?CUR.pond.r+3:0))continue;
-    if(IS.objs.some(o=>Math.hypot(o.x-x,o.z-z)<(o.col?o.col+3:2.6)))continue;
+    if(IS.objs.some(o=>CUR.mt?Math.hypot(o.x-x,o.z-z)<(o.col?o.col+3:2.6):o.col&&Math.hypot(o.x-x,o.z-z)<o.col+(k<450?2.2:1.2)))continue;// 작은 섬은 자리가 좁아서 조금 촘촘하게
     if(typeof SOLID!=='undefined'&&typeof solidAt==='function'&&solidAt(x,z))continue;
     const o=addTree(id,{x,z,h},rnd,null);o.special=id;n++;}
 }
 {const _bw=buildWorld;buildWorld=function(id){const r=_bw.apply(this,arguments);
   try{placeSpecialTrees();const f=forest(),gone=new Set(f.gone);
     for(let i=IS.objs.length-1;i>=0;i--){const o=IS.objs[i];if(o.kind==='tree'&&!o.planted&&gone.has(treeKey(o))){if(o.mesh&&o.mesh.parent)o.mesh.parent.remove(o.mesh);IS.objs.splice(i,1);}}
-    for(const t of f.add)plantedTree(t);}catch(e){console.warn('forest',e);}
+    for(const t of f.add)if(ringD(t.x,t.z)>.4)plantedTree(t);}catch(e){console.warn('forest',e);}
   return r;};}
 
 /* ---------- 뽑기 ---------- */
@@ -103,7 +103,7 @@ function treeKindOf(o){let k='hard';o.mesh.traverse(n=>{if(n.isMesh){if(n.geomet
 /* ---------- 심기 ---------- */
 function plantSpot(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
   for(const d of[1.9,2.4,1.5,2.9]){const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d,h=hgt(x,z);
-    if(h<LAND-.05||h>LAND+(mtH(x,z)>0?7:.6)||CUR.mt&&roadD(x,z)<.6||isWater(x,z)||onPier(x,z)||onBridge(x,z)||islandR(x,z)>CUR.R-1)continue;
+    if(h<LAND-.05||h>LAND+(mtH(x,z)>0?7:.6)||roadD(x,z)<.6||isWater(x,z)||onPier(x,z)||onBridge(x,z)||islandR(x,z)>CUR.R-1)continue;
     if(IS.objs.some(o=>o.alive&&!['pick','drop','bug','cast'].includes(o.kind)&&Math.hypot(o.x-x,o.z-z)<(o.col?o.col+1.4:1.6)))continue;
     if(typeof solidAt==='function'&&solidAt(x,z))continue;
     return{x,z,h};}

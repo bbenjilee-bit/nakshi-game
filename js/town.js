@@ -11,6 +11,9 @@ const PRICE={move:1000,bridge:3000,ramp:2000,fence:FENCE_PRICE};
 function layout(){S.layout=S.layout||{};return S.layout[CUR.id]||(S.layout[CUR.id]={bld:{},bridges:[],ramps:[],fences:[]});}
 function applyLayout(){
   if(!CUR||!CUR.home)return;const L=layout();
+  // 철길 · 순환 도로가 새로 지나는 자리에 있던 건물은 원래 자리로, 울타리는 값을 돌려주고 치워요
+  for(const id in L.bld){const p=L.bld[id];if(p&&ringD(p.x,p.z)<2.6)delete L.bld[id];}
+  if(L.fences&&L.fences.length)L.fences=L.fences.filter(f=>{if(ringD(f.x,f.z)>.3)return true;S.gold+=fencePrice(f);return false;});
   const set=(o,id)=>{const p=L.bld[id]||LAYOUT_DEF[id];o.x=p.x;o.z=p.z;};
   set(HOUSE_POS,'house');set(SHOP_POS,'shop');set(BENCH_POS,'bench');set(PEN_POS,'pen');set(HALL_POS,'hall');for(const id in RES_HOUSES)set(RES_HOUSES[id],id);
 }
@@ -136,7 +139,7 @@ function placeTarget(){const P=IS.pl.g.position,a=IS.pl.g.rotation.y,p=IS.place;
 function rampLevelOK(i,j,dir){const lo=tileLevel(i,j),[dx,dz]=DIRS[dir],hi=tileLevel(i+dx,j+dz);return lo!=='w'&&hi!=='w'&&typeof hi==='number'&&hi===(lo||0)+1;}
 function placeValid(t){
   const p=IS.place,L=layout();
-  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';if(CUR.mt&&(mtH(t.x,t.z)>.05||roadD(t.x,t.z)<r*.8))return'산과 도로 위에는 놓을 수 없어요';
+  if(p.type==='building'){const r=BLD_INFO()[p.id].r;if(islandR(t.x,t.z)>CUR.R-r-2)return'바다에 너무 가까워요';if(mtH(t.x,t.z)>.05||roadD(t.x,t.z)<r*.8)return'산과 도로 위에는 놓을 수 없어요';
     for(let k=0;k<13;k++){const a=k/12*Math.PI*2,rr=k===12?0:r*.95,x=t.x+Math.cos(a)*rr,z=t.z+Math.sin(a)*rr,h=hgt(x,z);
       if(Math.abs(h-LAND)>.12||onBridge(x,z)||bridgeSide(x,z)||onPier(x,z)||Math.abs(x)<2.2&&z>CUR.pier0-3)return'평평한 땅에만 놓을 수 있어요';}
     const info=BLD_INFO();for(const id in info){if(id===p.id)continue;const q=L.bld[id]||LAYOUT_DEF[id];if(Math.hypot(q.x-t.x,q.z-t.z)<info[id].r+r+.6)return`${info[id].n}과 너무 가까워요`;}
@@ -178,10 +181,10 @@ function rebuildKeep(){const P={...IS.pl.g.position},ry=IS.pl.g.rotation.y;build
 function rotatePlace(){const p=IS.place;if(!p)return;if(p.type==='fence'){p.rot=p.rot?0:1;p.autoRot=false;}if(p.type==='bridge')p.rot=p.rot?0:1;if(p.type==='ramp')p.dir=(p.dir+1)%4;sfx('pop');}
 
 /* ---------- 타일 공사 (G) ---------- */
-function tileTarget(){if(!IS.build||IS.drive||IS.cable||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
+function tileTarget(){if(!IS.build||IS.drive||IS.cable||IS.rail||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;
   const x=P.x+Math.sin(a)*2.2,z=P.z+Math.cos(a)*2.2,i=Math.floor(x/TILE_W),j=Math.floor(z/TILE_W);return{kind:'build',i,j,x:i*TILE_W+1,z:j*TILE_W+1,y:Math.max(hgt(i*TILE_W+1,j*TILE_W+1),0),alive:true};}
 function tileBlocked(o){
-  const cx=o.x,cz=o.z;if(islandR(cx,cz)>CUR.R-3)return'바닷가는 공사할 수 없어요';if(CUR.mt&&(mtH(cx,cz)>.05||roadD(cx,cz)<1))return'산과 도로는 공사할 수 없어요';
+  const cx=o.x,cz=o.z;if(islandR(cx,cz)>CUR.R-3)return'바닷가는 공사할 수 없어요';if(mtH(cx,cz)>.05||roadD(cx,cz)<1.6)return'산 · 도로 · 철길은 공사할 수 없어요';
   for(let s=0;s<9;s++){const x=cx-.9+(s%3)*.9,z=cz-.9+Math.floor(s/3)*.9;if(onPier(x,z)||onBridge(x,z)||bridgeSide(x,z))return'다리 · 부두 근처는 공사할 수 없어요';}
   for(const q of IS.objs){if(q.kind==='deco'&&q.col>=1&&Math.abs(q.x-cx)<q.col+1.1&&Math.abs(q.z-cz)<q.col+1.1)return'건물이 있어서 공사할 수 없어요';
     if((q.kind==='bench'||q.kind==='cityhall'||q.kind==='door')&&Math.hypot(q.x-cx,q.z-cz)<2.4)return'건물이 있어서 공사할 수 없어요';}

@@ -9,7 +9,7 @@ function startSail(){
   toast('출항! WASD로 배를 몰고, 물을 보고 클릭하면 낚시해요. 섬에서 멀어질수록 먼바다 물고기가 나와요. 뭍 가까이에서 E로 내려요.');sfx('cast');
 }
 const SAIL_MAX=900;// 아주 멀리까지 나갈 수 있어요
-const boatClear=(x,z)=>hgt(x,z)<-.35&&!onPier(x,z)&&!onBridge(x,z);
+const boatClear=(x,z)=>hgt(x,z)<-.35&&!onPier(x,z)&&!deckBlocks(x,z,4.6);
 function updSail(dt,mi){
   const bp=IS.boatPos;let target=0;
   if(mi&&mi.mag>.08){const y=IS.yaw,mx=(-Math.sin(y)*mi.fz+Math.cos(y)*mi.fx),mz=(-Math.cos(y)*mi.fz-Math.sin(y)*mi.fx);
@@ -31,7 +31,7 @@ function updSail(dt,mi){
 function updHomeMark(){
   let m=$('#homeMark');if(!m){m=document.createElement('div');m.id='homeMark';m.className='lbl homemark';$('#labels').appendChild(m);}
   if(IS.ocean){const P=IS.pl.g.position;IS.ocean.position.x=Math.round(P.x/20)*20;IS.ocean.position.z=Math.round(P.z/20)*20;}
-  if(!IS.ready||IS.mode==='interior'||!CUR){m.style.display='none';return;}
+  if(!IS.ready||IS.mode==='interior'||!CUR||IS.rail||IS.drive){m.style.display='none';return;}
   const P=IS.pl.g.position,hx=0,hz=CUR.pier1||0,dist=Math.hypot(P.x-hx,P.z-hz),far=Math.hypot(P.x,P.z)>CUR.R+28;
   if(!far){m.style.display='none';return;}
   const name=CUR.home?'🏠 집':`⚓ ${CUR.name} 부두`,dtxt=`${Math.round(dist)}m`,r=$('#stageWrap').getBoundingClientRect(),s=toScreen(hx,2,hz);

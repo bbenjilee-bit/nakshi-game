@@ -83,16 +83,16 @@ const canAct=()=>canActBase()&&!IS.charge;
 const canActBase=()=>view==='island'&&IS.ready&&$('#modal').hidden&&!CU.open&&!bagOpen&&!B&&!IS.talking&&F.mode==='idle'&&!animBusy();
 
 /* ================= 대상 찾기 ================= */
-const REACH={xmastree:3.2,tbench:2.4,aquadoor:2.6,aquaout:1.8,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,car:2.7,cable:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
+const REACH={xmastree:3.2,tbench:2.4,aquadoor:2.6,aquaout:1.8,muexit:1.6,mudesk:2.4,muhall:1.8,mutank:2.2,exhibit:1.8,hoteldoor:2.4,hotelexit:1.6,hoteldesk:2.4,hotellift:2.2,hallexit:1.6,hallclerk:2.3,hallmap:2.2,present:2,cityhall:2.6,ride:4,unride:9,gate:1.8,resdoor:2,resexit:1.6,resident:2.2,snow:3,snowman:1.9,shopdoor:2.2,shopexit:1.6,clerk:2.3,gearshelf:2.1,rack:2.1,sellbox:1.9,roomdoor:1.8,pick:1.9,drop:1.9,tree:2.4,rock:2.4,bench:2.6,car:2.7,carcall:1.6,station:4.6,cable:2.6,npc:2.4,door:2,pen:2.2,vehicle:3,animal:2.6,exit:1.6,placed:1.7};
 function nearest(list,ok,P,face){let best=null,bs=1e9;
   for(const o of list){if(!o.alive||!ok(o))continue;const reach=o.kind==='bug'?(S.tools.net>=2?4:3):REACH[o.kind]||2;const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz);if(d>reach)continue;
     const f=d>0?(dx*face.x+dz*face.z)/d:1;const sc=d-f*.8+(o===IS.follower&&o.state==='tamed'?.9:0)-(o.kind==='pick'||o.kind==='drop'?.6:0)-(o.kind==='pen'||o.kind==='door'||o.kind==='vehicle'?.4:0);if(sc<bs){bs=sc;best=o;}}return best;}
 function findTargets(){
   const P=IS.pl.g.position,a=IS.pl.g.rotation.y,face={x:Math.sin(a),z:Math.cos(a)};
   if(IS.mode==='interior'){IS.cur=nearest(IS.iobjs,o=>true,P,face);IS.tcur=null;return;}
-  if(IS.drive||IS.cable){IS.cur=IS.drive?CAR_OUT:null;IS.tcur=null;return;}
+  if(IS.drive||IS.cable||IS.rail){IS.cur=IS.drive?CAR_OUT:IS.rail?TRAIN_OUT:null;IS.tcur=null;return;}
   if(IS.sailing){IS.cur=findLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
-  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','car','cable','pen','vehicle','xmastree','tbench','igloodoor'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
+  IS.cur=nearest(IS.objs,o=>['pick','drop','tree','npc','door','shopdoor','resdoor','gate','snowman','cityhall','hoteldoor','aquadoor','present','bench','car','carcall','station','cable','pen','vehicle','xmastree','tbench','igloodoor'].includes(o.kind)||o.kind==='animal'&&o.state!=='pen',P,face);
   if(IS.ride){IS.cur=rideLanding();IS.tcur=S.equip==='rod'?findCast(IS.charge?3.2+chargeP()*8.3:undefined):null;return;}
   {const rt=rideTarget();if(rt)IS.cur=rt;}// 친구 배가 옆에 있으면 함께 타기가 먼저
   if(!IS.cur)IS.cur=snowTarget();
@@ -119,7 +119,7 @@ function eInfo(o){
     case'hallexit':return{t:'밖으로 나가기',ok:true};
     case'hoteldoor':return{t:'호텔에 들어가기',ok:true};
     case'aquadoor':return{t:'아쿠아리움에 들어가기',ok:true};
-    case'car':return{t:'🚗 차에 타기',ok:true};case'caroff':return{t:'차에서 내리기',ok:true};case'cable':return{t:'🚡 케이블카 타기 · '+(o.top?'마을로 내려가기':'산꼭대기로'),ok:true};
+    case'car':return{t:'🚗 차에 타기',ok:true};case'carcall':return{t:'🚗 내 차 여기로 부르기',ok:true};case'station':return{t:TR.at===CUR.id?'🚂 기차에 타기':'🔔 기차 부르기',ok:true};case'trainoff':return o.ok?{t:'🚉 이 역에서 내리기',ok:true}:{t:`🚂 다음 역: ${ISLANDS[TR.next].name}`,ok:false};case'caroff':return{t:'차에서 내리기',ok:true};case'cable':return{t:'🚡 케이블카 타기 · '+(o.top?'마을로 내려가기':'산꼭대기로'),ok:true};
     case'muexit':return{t:o.out?'출구로 나가기':'밖으로 나가기',ok:true};
     case'aquaout':return{t:'수족관 출구 (들어가는 문은 앞쪽)',ok:true};
     case'mudesk':return{t:'관장님 · 생물 기증하기',ok:true};
@@ -147,7 +147,7 @@ function eInfo(o){
     case'tbench':return{t:'작업대에서 만들기',ok:true};
     case'bench':return S.bench?{t:'작업대에서 만들기',ok:true}:{t:`작업대 짓기 (${needTxt(BENCH_NEED)})`,ok:canPay(BENCH_NEED)};
     case'pen':return{t:IS.follower&&IS.follower.state==='tamed'?`${IS.follower.def.name}를 우리에 넣기`:'동물 우리 보기',ok:true};
-    case'vehicle':return{t:o.v==='boat'?'배 타기':'비행기 타기',ok:true};
+    case'vehicle':return{t:'배 타기',ok:true};
     case'disembark':return{t:'배에서 내리기',ok:true};
     case'animal':return o.state==='wild'?null:o.state==='leashed'?{t:`${o.def.name}에게 먹이 주기 (${o.trust}/${o.def.need})`,ok:true}:{t:`${o.def.name} 쓰다듬기`,ok:true};
   }
@@ -204,7 +204,7 @@ function interact(){
     case'hallexit':exitHall();break;
     case'hoteldoor':doorEnter(o,()=>enterHotel(-1));break;
     case'aquadoor':doorEnter(o,()=>enterMuseum(-1));break;
-    case'car':carIn();break;case'caroff':carOut();break;case'cable':cableGo(o);break;
+    case'car':carIn();break;case'caroff':carOut();break;case'carcall':callCar();break;case'station':trainUse();break;case'trainoff':trainOff();break;case'cable':cableGo(o);break;
     case'muexit':exitMuseum(o.out);break;
     case'aquaout':toast('여기는 나오는 문이에요. 들어가는 문은 건물 앞쪽에 있어요!');break;
     case'mudesk':openDonate();break;
@@ -253,7 +253,7 @@ function shakeTree(o){
 }
 /* ================= 클릭: 도구 쓰기 ================= */
 function toolUse(){
-  if(!canAct()||IS.drive||IS.cable)return;
+  if(!canAct()||IS.drive||IS.cable||IS.rail)return;
   if(IS.place&&IS.mode!=='interior'){confirmPlace();return;}
   if(IS.build&&IS.mode!=='interior'){doTileBuild();return;}
   if(IS.mode==='interior'){pop('집 안에서는 E로 가구를 만져요','#5a4632');return;}
@@ -298,7 +298,7 @@ function renderHotbar(){
 }
 const chargeP=()=>IS.charge?clamp(IS.charge.t/1.1,0,1):0;
 function chargeStart(){
-  if(IS.build||IS.drive||IS.cable||!canAct()||IS.mode==='interior')return false;const k=S.equip;if(k!=='rod'&&k!=='net')return false;
+  if(IS.build||IS.drive||IS.cable||IS.rail||!canAct()||IS.mode==='interior')return false;const k=S.equip;if(k!=='rod'&&k!=='net')return false;
   if(k==='rod'&&!findCast(11.5)){pop('물 쪽을 보고 던져요','#5a4632');return true;}
   IS.charge={k,t:0};$('#charge').hidden=false;$('#chargeLbl').textContent=k==='rod'?'던질 힘':'휘두를 힘';return true;
 }

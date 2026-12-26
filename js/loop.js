@@ -12,13 +12,14 @@ function updIsland(dt){
   updWaves(dt,P,inside);updGates(dt);if(typeof updXmas==='function')updXmas(dt,inside);
   if(!B&&$('#modal').hidden&&!CU.open)advanceClock(dt);
   $('#clock').textContent=clockText();
-  const canMove=!IS.doorAnim&&!IS.ride&&!IS.cable&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
+  const canMove=!IS.doorAnim&&!IS.ride&&!IS.cable&&!IS.rail&&F.mode==='idle'&&!B&&!IS.talking&&!(animBusy()&&IS.anim.type!=='net')&&$('#modal').hidden&&!(IS.charge&&IS.charge.k==='rod');
   if(IS.charge){IS.charge.t+=dt;const p=chargeP();$('#chargeFill').style.width=`${p*100}%`;$('#charge').classList.toggle('max',p>=1);}
   const mi=canMove?moveInput():{fx:0,fz:0,mag:0};const mag=mi.mag;IS.moving=mag>.08;
   if(IS.boatLabel)IS.boatLabel.el.hidden=!!IS.sailing;// 배를 타고 있을 땐 말풍선을 숨겨요
   if(IS.swim&&!inside){updSwim(dt,canMove?mi:null);}
   else if(IS.drive&&!inside){updDrive(dt,canMove?mi:null);}
   else if(IS.cable&&!inside){updCable(dt);}
+  else if(IS.rail&&!inside){updRail(dt);}
   else if(IS.sailing&&!inside){updSail(dt,canMove?mi:null);}
   else if(mag>.08){
     if(IS.sit)setSit(false);
@@ -48,7 +49,7 @@ function updIsland(dt){
       else sfx('step',{s:su,run:mi.run});}}
   }else IS.walk*=.85;
   if(IS.ride&&!inside)updRide(dt);
-  if(!inside&&!IS.ride&&!IS.swim&&!IS.drive&&!IS.cable){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
+  if(!inside&&!IS.ride&&!IS.swim&&!IS.drive&&!IS.cable&&!IS.rail){const gy=onBoat(P.x,P.z)?.66+IS.boat.position.y:onPier(P.x,P.z)?1.0:onBridge(P.x,P.z)?bridgeY(P.x,P.z):Math.max(hgt(P.x,P.z),-.2);P.y=lerp(P.y,gy,Math.min(1,dt*14));}
   const sw=Math.sin(IS.walk)*.7*Math.min(1,mag*2);
   pl.head.position.y=.9+Math.abs(Math.sin(IS.walk))*.04;
   {IS.blinkT=(IS.blinkT??3)-dt;if(IS.blinkT<-.13)IS.blinkT=rand(2.2,5.5);const ey=IS.blinkT<0?.12:1;for(const e of pl.eyes||[])e.scale.y=ey;}// 가끔 눈을 깜빡여요
@@ -95,7 +96,7 @@ function updIsland(dt){
     const back=6.2+IS.dist*.1,up=3.6+IS.dist*.05;cx=P.x+Math.sin(IS.yaw)*back;cz=P.z+Math.cos(IS.yaw)*back;cy=P.y+up;
     const fwd=F.mode!=='idle'&&F.to?null:{x:P.x-Math.sin(IS.yaw)*9,z:P.z-Math.cos(IS.yaw)*9};
     if(fwd){lx=fwd.x;lz=fwd.z;ly=P.y+.2;}else{lx=lerp(P.x,F.to.x,.7);lz=lerp(P.z,F.to.z,.7);ly=P.y+.6;}}
-  else{const dd=F.mode!=='idle'?IS.dist*.85:IS.talking?IS.dist*.6:IS.drive?IS.dist*1.2:IS.cable?IS.dist*1.35:IS.dist;cx=P.x+Math.sin(IS.yaw)*dd;cz=P.z+Math.cos(IS.yaw)*dd;cy=P.y+dd*.78;lx=P.x;ly=P.y+.8;lz=P.z;
+  else{const dd=F.mode!=='idle'?IS.dist*.85:IS.talking?IS.dist*.6:IS.drive?IS.dist*1.2:IS.cable?IS.dist*1.35:IS.rail?IS.dist*1.45:IS.dist;cx=P.x+Math.sin(IS.yaw)*dd;cz=P.z+Math.cos(IS.yaw)*dd;cy=P.y+dd*.78;lx=P.x;ly=P.y+.8;lz=P.z;
     if(CUR.mt)for(const k of[.45,.75,1.05]){const gy=hgt(P.x+(cx-P.x)*k,P.z+(cz-P.z)*k)+1.3;if(gy>P.y+.8+(cy-P.y-.8)*k)cy=P.y+.8+(gy-P.y-.8)/k;}/* 산비탈이 화면을 가리지 않게 */
     if(F.mode!=='idle'&&F.to){lx=lerp(P.x,F.to.x,.35);lz=lerp(P.z,F.to.z,.35);}
     if(IS.talking){lx=(P.x+IS.talking.x)/2;lz=(P.z+IS.talking.z)/2;ly=P.y+1.2;}}
@@ -110,7 +111,6 @@ function updIsland(dt){
   IS.water.position.y=Math.sin(IS.t*.8)*.04;WAVE_T.value=IS.t;
   if(IS.boat&&IS.boatOn){const bx=IS.boat.position.x,bz=IS.boat.position.z,a=waveAmp(bx,bz)*.8;IS.boat.position.y=waveH(bx,bz,IS.t)*a;IS.boat.rotation.x=(waveH(bx,bz+1.5,IS.t)-waveH(bx,bz-1.5,IS.t))*a*-.25;IS.boat.rotation.z=(waveH(bx+1,bz,IS.t)-waveH(bx-1,bz,IS.t))*a*.3;}
   if(IS.boat.visible){IS.boat.position.y=Math.sin(IS.t*1.3)*.08;IS.boat.rotation.z=Math.sin(IS.t*1.1)*.03;}
-  if(IS.plane.visible){IS.plane.position.y=Math.sin(IS.t*1.1+1)*.06;IS.plane.userData.prop.rotation.z+=dt*2;}
   if(IS.smoke)IS.smoke.children.forEach((s,i)=>{s.position.y=((IS.t*.6+i*1.4)%7);s.material.opacity=.5*(1-s.position.y/7);});
   // 자원
   const winter=seasonKey()==='wi';
@@ -200,7 +200,7 @@ $('#wallBtn').onclick=()=>cycleRoom('wall');$('#floorBtn').onclick=()=>cycleRoom
   updHud();save();
   requestAnimationFrame(frame);
 })();
-{const _u=updIsland;updIsland=function(dt){_u(dt);driveAfter();};}
+{const _u=updIsland;updIsland=function(dt){IS.dtNow=dt;_u(dt);driveAfter();};}
 window.__fishing={equip,chargeStart,chargeEnd,get charge(){return IS.charge},refreshGear,cuView,showCatch,interact,toolUse,travel,enterHouse,exitHouse,invAdd,invCount,pocketAct,openTalk,talkAct,get CUR(){return CUR;},sel:i=>{pocketSel=i;renderPocketActs();},step:s=>{for(let i=0;i<s/.05;i++)updIsland(.05);},get IS(){return IS;},get S(){return S;},get F(){return F;},get B(){return B;},setView,debugBattle:id=>{const m=MONBY[id];const MP=buildMonster(m);curveAll(MP.g);MP.g.position.set(47,-5,2);IS.sc.add(MP.g);Object.assign(F,{mode:'encounter',t:0,shown:false,catch:{monster:true,m},mon:MP,monPos:{x:47,z:2}});},endB:()=>{if(B)endBattle();}};
 
 /* ===== 핸드폰 전용: 꽉 찬 가로 화면 ===== */

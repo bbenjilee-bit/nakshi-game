@@ -40,12 +40,12 @@ const hexc=n=>'#'+n.toString(16).padStart(6,'0');
   const _r=releaseCreature;releaseCreature=function(it){if(it&&it.k==='sea'){playAnim('pick');gainXp(2);toast(`${josa(SEABY[it.d.id].name,'을','를')} 바다로 돌려보냈어요 (+2 XP)`);sfx('pop');return;}_r(it);};}
 
 /* ---------- 물 판단 ---------- */
-const seaWater=(x,z,d=-.3)=>hgt(x,z)<d&&islandR(x,z)>CUR.R-1&&!onPier(x,z)&&!onBridge(x,z)&&!onBoat(x,z);
+const seaWater=(x,z,d=-.3)=>hgt(x,z)<d&&islandR(x,z)>CUR.R-1&&!onPier(x,z)&&!deckBlocks(x,z,2.6)&&!onBoat(x,z);
 const SWIM_FAR=58;// 섬에서 이만큼 넘게는 못 가요
 function waterY(x,z){return (IS.water?IS.water.position.y:0)+waveH(x,z,IS.t)*waveAmp(x,z);}
 // 바닷가에서 바다를 보고 있으면 "뛰어들기"
 function swimSpot(){
-  const P=IS.pl.g.position,onP=onPier(P.x,P.z);if(!onP&&hgt(P.x,P.z)>LAND-.15)return null;// 모래사장 · 얕은 물 · 부두에서만
+  const P=IS.pl.g.position,onP=onPier(P.x,P.z);if(onBridge(P.x,P.z))return null;if(!onP&&hgt(P.x,P.z)>LAND-.15)return null;// 모래사장 · 얕은 물 · 부두에서만
   const a=IS.pl.g.rotation.y;let best=null,bs=1e9;
   for(let i=0;i<24;i++){const an=i/24*Math.PI*2;for(const d of[1,1.6,2.3,3,3.8]){const x=P.x+Math.sin(an)*d,z=P.z+Math.cos(an)*d;if(!seaWater(x,z,-.4))continue;
     let da=an-a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));const sc=d+da*.6;if(sc<bs){bs=sc;best={kind:'swimin',x,z,alive:true};}break;}}
@@ -185,7 +185,7 @@ function spawnSea(){
 function clearSea(){for(const c of IS.seaC){IS.sc&&IS.sc.remove(c.mesh);c.mesh.material.dispose();IS.sc&&IS.sc.remove(c.foam);c.foam.material.dispose();}IS.seaC=[];for(const b of IS.seaBub){IS.sc&&IS.sc.remove(b.m);}IS.seaBub=[];}
 // 물가에서 계속 걸어 들어가면 저절로 헤엄치기 시작해요
 function autoSwim(){
-  if(IS.drive||IS.cable||IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
+  if(IS.drive||IS.cable||IS.rail||IS.swim||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place||IS.charge||B||F.mode!=='idle'||IS.mode==='interior'||!$('#modal').hidden||animBusy())return;
   const P=IS.pl.g.position;if(onPier(P.x,P.z)||onBridge(P.x,P.z)||onBoat(P.x,P.z))return;
   if(!(hgt(P.x,P.z)<-.3&&seaWater(P.x,P.z,-.3)))return;
   if(IS.sit)setSit(false);IS.swim={t:0,dive:null,cd:.3,stroke:0,jump:null};IS.pl.g.rotation.order='YXZ';showTool(null);swimGear(true);
@@ -364,14 +364,14 @@ function buildSeaHall(){
 function swimBtnAct(){
   if(view!=='island'||!IS.ready||IS.mode==='interior'||!$('#modal').hidden||B||IS.talking||F.mode!=='idle'||animBusy())return;
   if(IS.swim){swimAct();return;}
-  if(IS.drive||IS.cable||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
+  if(IS.drive||IS.cable||IS.rail||IS.sailing||IS.ride||IS.doorAnim||IS.build||IS.place)return;
   const o=IS._swimAvail;if(o){if(IS.charge){IS.charge=null;$('#charge').hidden=true;}startSwim(o);}
   else toast('바닷가(모래사장 · 부두 끝)에서 바다에 들어갈 수 있어요');}
 function swimUI(dt,inside){const b=$('#swimBtn');if(!b)return;
   let txt=null;
   if(!inside&&view==='island'&&!B&&F.mode==='idle'){
     if(IS.swim){if(!IS.swim.jump)txt=IS.swim.dive?null:swimShore()?'🏖 뭍으로 올라가기':'🤿 잠수하기';}
-    else if(!IS.drive&&!IS.cable&&!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 들어가기';}}
+    else if(!IS.drive&&!IS.cable&&!IS.rail&&!IS.sailing&&!IS.ride&&!IS.doorAnim&&!IS.build&&!IS.place){IS._swimAvail=swimSpotSticky(dt);if(IS._swimAvail)txt='🏊 바다에 들어가기';}}
   if(!txt){if(!b.hidden)b.hidden=true;return;}
   const h=`${txt}<span class="kbd">Q</span>`;if(b.innerHTML!==h)b.innerHTML=h;if(b.hidden)b.hidden=false;}
 {const b=document.createElement('button');b.id='swimBtn';b.hidden=true;b.className='swimbtn';b.onclick=e=>{e.stopPropagation();swimBtnAct();};b.addEventListener('pointerdown',e=>e.stopPropagation());

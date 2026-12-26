@@ -103,7 +103,7 @@ function terraD(x,z){const m=S.terra&&CUR&&S.terra[CUR.id];if(!m)return 0;
 const BUILD_KINDS={up:'절벽 올리기 (한 칸)',down:'절벽 내리기',water:'물길 만들기',fill:'메우기 · 원래대로'};
 function setBuild(k){IS.build=k||null;if(IS.pl&&F.mode==='idle'&&!B)restTool();const bar=$('#buildBar');if(bar){bar.hidden=!IS.build;bar.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('primary',b.dataset.b===IS.build));}
   if(IS.build)toast('공사 중이에요! 노란 네모 칸을 클릭(도구 버튼)하면 바뀌어요. 절벽은 시청에서 비탈길을 놓아야 오를 수 있어요. G로 끝내요.');}
-function buildTarget(){if(!IS.build||IS.drive||IS.cable||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;const x=P.x+Math.sin(a)*2.4,z=P.z+Math.cos(a)*2.4;return{kind:'build',x,z,y:Math.max(hgt(x,z),0),alive:true};}
+function buildTarget(){if(!IS.build||IS.drive||IS.cable||IS.rail||IS.mode==='interior'||IS.sailing||IS.ride)return null;const P=IS.pl.g.position,a=IS.pl.g.rotation.y;const x=P.x+Math.sin(a)*2.4,z=P.z+Math.cos(a)*2.4;return{kind:'build',x,z,y:Math.max(hgt(x,z),0),alive:true};}
 function doBuild(){
   const o=buildTarget();if(!o)return;if(onPier(o.x,o.z)||onBridge(o.x,o.z)){pop('여기는 공사할 수 없어요','#5a4632');return;}
   const now=performance.now();if(now-(IS.lastBuild||0)<160)return;IS.lastBuild=now;
@@ -120,7 +120,7 @@ function doBuild(){
 function terTypeAt(x,z,h){
   if(S.tiles&&S.tiles[CUR.id]){const i=Math.floor(x/TILE_W),j=Math.floor(z/TILE_W);if(rampAt(i,j))return 3;const sl=Math.max(Math.abs(hgt(x+.35,z)-hgt(x-.35,z)),Math.abs(hgt(x,z+.35)-hgt(x,z-.35)))/.7;if(sl>1.1&&h>-.4)return 4;if(tileLevel(i,j)==='w'&&h<LAND-.2)return 2;}
   const rd=Math.min(CUR.river.length?riverD(x,z)-2:1e9,pondD(x,z)-(CUR.pond?CUR.pond.r:0));
-  if(h<LAND-.03&&rd<1.4&&islandR(x,z)<CUR.R+11)return rd<.2?5:2;
+  if(h<LAND-.03&&rd<1.4&&!ringLand(x,z)&&islandR(x,z)<CUR.R+11)return rd<.2?5:2;
   if(CUR.cone&&coneH(x,z)>.15||CUR.mt&&mtH(x,z)>4.6)return 4;
   if(h<LAND-.02||islandR(x,z)>CUR.R)return h<.15&&islandR(x,z)<CUR.R?2:1;
   if(CUR.home&&Math.hypot(x,z)<5.2||Math.abs(x)<1.3&&z>5&&z<CUR.pier0+1)return 3;

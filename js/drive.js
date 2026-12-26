@@ -71,7 +71,7 @@ function addCar(){
 // 차는 한 대뿐이라, 지금 차가 있는 섬에서만 보여요
 function spawnCar(){if(RG.pre||carIsl()!==CUR.id&&S.car)return;if(!IS.drive&&!RG.keep&&!carOK(S.car))S.car=Object.assign(parkSpot(),{isl:CUR.id});
   IS.car=wadd(curveAll(makeCar(garage().sel,garage().own[garage().sel])));IS.car.userData.noTwin=true;IS.carObj={kind:'car',x:S.car.x,z:S.car.z,y:LAND,col:1.05,alive:true};IS.objs.push(IS.carObj);IS.carSpd=0;poseCar(1);}
-function poseCar(k){const c=S.car,g=IS.car,fx=Math.sin(c.ry),fz=Math.cos(c.ry),gh=(x,z)=>{const d=onDeck(x,z);return d?deckY(d,x,z):Math.max(hgt(x,z),-.1);};
+function poseCar(k){const c=S.car,g=IS.car,fx=Math.sin(c.ry),fz=Math.cos(c.ry),gh=(x,z)=>{const d=onDeck(x,z);return d?deckY(d,x,z):Math.max(hgt(x,z),-.1)+xLift(x,z);};
   const a=gh(c.x+fx*.86,c.z+fz*.86),b=gh(c.x-fx*.86,c.z-fz*.86),l=gh(c.x+fz*.68,c.z-fx*.68),r=gh(c.x-fz*.68,c.z+fx*.68),lim=v=>clamp(v,-.7,.7);
   g.rotation.order='YXZ';g.position.set(c.x,lerp(g.position.y,Math.max((a+b)/2,(l+r)/2)+.02,k),c.z);g.rotation.y=c.ry;g.rotation.x=lerp(g.rotation.x,-lim(Math.atan2(a-b,1.72)),k);g.rotation.z=lerp(g.rotation.z,lim(Math.atan2(l-r,1.36)),k);
   IS.carObj.x=c.x;IS.carObj.z=c.z;IS.carObj.y=g.position.y;}
@@ -94,7 +94,7 @@ function updDrive(dt,mi){const c=S.car,P=IS.pl.g.position,R=.95,K=carSpec();let 
     let d=want-c.ry;d=Math.atan2(Math.sin(d),Math.cos(d));
     turn=clamp(d,-1,1);c.ry+=clamp(d,-3*dt,3*dt);target=(road?mi.run?K.run:K.road:sand?K.sand:mi.run?K.offRun:K.off)*mi.mag*Math.max(.22,Math.cos(d));}
   IS.carSpd=lerp(IS.carSpd,target,Math.min(1,dt*(target>IS.carSpd?K.acc:3.2)));
-  const N=Math.max(1,Math.ceil(IS.carSpd*dt/.3));for(let k=0;k<N;k++){const s=IS.carSpd*dt/N;if(s<.0005)break;const fx=Math.sin(c.ry),fz=Math.cos(c.ry);let nx=c.x+fx*s,nz=c.z+fz*s;
+  gateBrake(c);const N=Math.max(1,Math.ceil(IS.carSpd*dt/.3));for(let k=0;k<N;k++){const s=IS.carSpd*dt/N;if(s<.0005)break;const fx=Math.sin(c.ry),fz=Math.cos(c.ry);let nx=c.x+fx*s,nz=c.z+fz*s;
     for(const o of IS.objs){if(!o.alive||o===IS.carObj)continue;if(o.box){const b=o.box,cc=Math.cos(b.ry),sn=Math.sin(b.ry),wx=nx-o.x,wz=nz-o.z;let lx=wx*cc-wz*sn,lz=wx*sn+wz*cc;const hw=b.hw+R,hd=b.hd+R;
         if(Math.abs(lx)<hw&&Math.abs(lz)<hd){if(hw-Math.abs(lx)<hd-Math.abs(lz))lx=Math.sign(lx||1)*hw;else lz=Math.sign(lz||1)*hd;nx=o.x+lx*cc+lz*sn;nz=o.z-lx*sn+lz*cc;}}
       else if(o.col){if(o.kind==='bench'&&!S.bench)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),rr=o.col+R;if(d<rr&&d>0){nx=o.x+dx/d*rr;nz=o.z+dz/d*rr;}}}

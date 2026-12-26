@@ -54,7 +54,7 @@ function buildRing(){
   for(const id of RING_IDS){const I=RINGI[id];ringStrip(bufs.bl,RT-1.45,RT+1.45,I.a-.004,I.b+.004,1.5,Y(.04),Y(.04));}
   for(const s of[-.62,.62]){ringStrip(bufs.rl,RT+s-.05,RT+s+.05,0,TAU,1.4,Y(.2),Y(.2));for(const e of[-.05,.05])ringStrip(bufs.rl,RT+s+e,RT+s+e,0,TAU,1.4,Y(.2),Y(.06));}
   const M={as,wh,ye,st,wd,bl,rl,rail};for(const k in bufs)g.add(ringMesh(bufs[k],M[k],k==='as'||k==='wd'));
-  const sl=[],po=[],pi=[];for(let i=0;i<820;i++){const t=i/820*TAU;sl.push({x:Math.sin(t)*RT,y:ringY(t)+.08,z:Math.cos(t)*RT,ry:t});}
+  const sl=[],po=[],pi=[];for(let i=0;i<820;i++){const t=i/820*TAU;if(!onXing(t))sl.push({x:Math.sin(t)*RT,y:ringY(t)+.08,z:Math.cos(t)*RT,ry:t});}
   g.add(ringInst(new THREE.BoxGeometry(.3,.09,2.2),lam(0x6a4a30),sl));
   for(const G of RGAPS){const n=52;for(let i=0;i<=n;i++){const t=lerp(G.a,G.b,i/n);for(const s of[-1,1])po.push({x:Math.sin(t)*(RW+s*2.42),y:ringY(t)+.5,z:Math.cos(t)*(RW+s*2.42),ry:t});
       if(i%4===2){const y=ringY(t);for(const r of[RW-1.7,RW+1.7,RT-1,RT+1])pi.push({x:Math.sin(t)*r,y:(y-4)/2,z:Math.cos(t)*r,sy:y+3.4});}}}
@@ -65,7 +65,7 @@ function buildRing(){
     for(const [s,to,no] of[[-1,G.to],[1,G.from]]){const sg=makeSign('➡ '+ISLANDS[to].name,2.6,.5,'#ffffff','#2a6a8a');sg.position.set(0,3.35,s*.16);if(s<0)sg.rotation.y=Math.PI;a.add(sg);}shadowAll(a);}
   for(const id of RING_IDS)g.add(makeStation(id));
   g.add(buildWater());RG.lights=[[0xffc870,14],[0xffc870,12],[0xffd8a0,16]].map(([c,d])=>{const l=new THREE.PointLight(c,0,d);g.add(l);return l;});IS.lampLights=RG.lights.slice(0,2);homeLight(0,0,LAND+3,0);
-  buildTrain(g);curveAll(g);RG.grp=g;}
+  buildXings(g);buildTrain(g);curveAll(g);RG.grp=g;}
 /* 역: 승강장 · 지붕 · 이름표 (고리 좌표) */
 const STA_MID=id=>RINGI[id].st-10.6/RT;
 function makeStation(id){const t=STA_MID(id),g=new THREE.Group();g.position.set(Math.sin(t)*117.2,LAND,Math.cos(t)*117.2);g.rotation.y=t+Math.PI/2;// +z: 기차가 가는 쪽, -x: 철길 쪽
@@ -130,6 +130,7 @@ function addRing(){
   const c=ringC();RG.grp.position.set(-c[0],0,-c[1]);wadd(RG.grp);
   const s=ringXZ(STA_MID(CUR.id),117.2);IS.objs.push({kind:'station',x:s.x,z:s.z,y:LAND,alive:true});addLabel(`🚉 ${CUR.name}역 · 섬 순환 기차`,s.x,LAND+4.1,s.z);
   for(const dz of[-3,3]){const q=ringXZ(STA_MID(CUR.id)+dz/117,116.45);IS.objs.push({kind:'deco',x:q.x,z:q.z,col:.18,alive:true});}
+  addXingObjs();
   // 주차 표지판: 차가 어디 있든 여기로 부를 수 있어요
   const p=CUR.home?{x:CAR_PARK.x-1.5,z:CAR_PARK.z-1.6}:ringXZ(RINGI[CUR.id].p,130);
   if(!CUR.home){const g=wadd(new THREE.Group());g.position.set(p.x,hgt(p.x,p.z),p.z);const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5,6),IS.M.dark);po.position.y=.75;g.add(po);const sg=makeSign('P 자동차 가게',1.5,.4,'#ffffff','#2a5ab0');sg.position.set(0,1.55,.06);g.add(sg);curveAll(g);shadowAll(g);}
@@ -196,7 +197,7 @@ function ringWant(){const P=IS.pl.g.position;
   if(IS.sailing){const c=ringC(),X=P.x+c[0],Z=P.z+c[1],D=id=>Math.hypot(X-RINGI[id].c[0],Z-RINGI[id].c[1])-ISLANDS[id].R;let b=CUR.id,bd=D(CUR.id)-6;for(const id of RING_IDS)if(D(id)<bd){bd=D(id);b=id;}return b;}
   if(IS.rail)return ringOwner(TR.t-TR_OFF[1]/RT);if(IS.swim||IS.ride||IS.cable)return CUR.id;const d=ringDeck(P.x,P.z,RW_HW+.5);if(!d)return CUR.id;const q=ringGap(d.t);return Math.abs(q.u-.5)<.012?CUR.id:ringOwner(d.t);}
 function updRing(dt){
-  if(!IS.rail)moveTrain(dt);trainPush();
+  if(!IS.rail)moveTrain(dt);trainPush();gateWalk();
   // 둥근 길을 따라 화면도 함께 돌아요
   {const P=IS.pl.g.position,on=IS.rail||!IS.swim&&!IS.sailing&&!!ringDeck(P.x,P.z,RW_HW+.4);if(on){const t=ringPol(P.x,P.z).t;if(RG.pt!=null){let d=t-RG.pt;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.1&&!IS.dragging)IS.yaw+=d;}RG.pt=t;}else RG.pt=null;}
   twinStep(2.5);for(const id in RG.tw){const t=RG.tw[id],g=t.g||t.raw,c=RINGI[id].c,o=ringC(),C=IS.cam.position;g.visible=Math.hypot(C.x+o[0]-c[0],C.z+o[1]-c[1])-ISLANDS[id].R<240;}

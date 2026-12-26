@@ -111,10 +111,10 @@ buildFishHall=function(H){
   const endL=sea?12.4:5.6,hz=Math.max(8.5,(4.4+ahRowsLen(rows)+endL)/2);
   const o=muHall(AH_HX,hz,sea?{bg:0x071426,sky:0x86b4e0,ground:0x0a1a30,hemi:1.02,dir:.5,floor:0x1c3654,wall:0x1c3452,caustic:0x6ac8ff,mat:0x2a6ab0}
     :{bg:0x101c18,sky:0xb8e0c8,ground:0x16241c,hemi:1.02,dir:.5,floor:0x424a3c,wall:0x36483c,caustic:0x8ae8c8,mat:0x3a7a5a}),{sc,L,add}=o;IS.muOcc=[];
-  const R=ahBuild(o,rows,hz-4.4,(it,g,w,D,B)=>{const f=it.f,b=it.sz==='b';muSwimmer(g,B.r?muMakeFish(f,m.fish[f.id],.85,.45):muMakeFish(f,m.fish[f.id],b?2.3:it.sz==='s'?.95:Math.min(w*.5,1.4),b?1:it.sz==='s'?.5:.72),B);});
-  const pts=[[0,hz-.6],[0,hz-3.4],...R.pts];
+  const R=ahBuild(o,rows,hz-4.4,(it,g,w,D,B)=>muLater(g,()=>{const f=it.f,b=it.sz==='b';muSwimmer(g,B.r?muMakeFish(f,m.fish[f.id],.85,.45):muMakeFish(f,m.fish[f.id],b?2.3:it.sz==='s'?.95:Math.min(w*.5,1.4),b?1:it.sz==='s'?.5:.72),B);}));
+  const pts=[[0,hz],[0,hz-3.4],...R.pts];
   if(sea){ahTunnel(o,-hz+2.3,8.6);pts.push([0,-hz+12],[0,-hz+10.9]);}
-  else{ahFalls(o);pts.push([0,-hz+4.6],[0,-hz+1.4]);}
+  else{ahFalls(o);pts.push([0,-hz+4.6],[0,-hz]);}
   ahPath(sc,pts,sea?{col:0x16263e,led:0x8ae0ff}:{col:0x6a6450,led:0xd8ffb0,stream:true});
   ahGuests(sc,R.spots,Math.min(8,Math.ceil(R.spots.length/3)));
   if(!list.length)toast('아직 기증한 물고기가 없어요. 로비의 관장님께 기증해 봐요!');};
@@ -126,7 +126,9 @@ function ahTunnel(o,zN,len){const{sc}=o,zc=zN+len/2,zS=zN+len,H=3.9,R=1.75,hx=AH
   for(const s of[-1,1]){muMesh(new THREE.BoxGeometry(hx-R-.1,.5,.3),muLm(0x1d3c62),s*(hx+R+.1)/2,.25,zS-.13,u.low);ahPool(sc,s*cx,zS+1.4,W*1.3,4,0x4ab8f0,.6);IS.isolids.push({x:s*(R-.28+(hx-R+.28)/2),z:zc,hw:(hx-R+.28)/2,hd:len/2+.2});}
   const t=makeSign('🦈 해저터널',2.8,.56,'#ffffff','#1f5a9a');t.position.set(0,3.25,zS+.2);u.up.add(t);
   // 물과 바닥
-  const wall=muMesh(new THREE.BoxGeometry(hx*2,H,.06),new THREE.MeshBasicMaterial({color:0x103a66}),0,H/2,zN,sc);
+  // 터널 끝벽: 아치로 뚫려 있어서 그 너머로 출구가 보여요
+  const end=new THREE.Path();end.moveTo(-R,.02);end.lineTo(R,.02);end.lineTo(R,.9);end.absarc(0,.9,R,0,Math.PI,false);end.lineTo(-R,.02);ahFacade(sc,-hx,hx,zN,H,[end],0x103a66,0x7af0a8).material=new THREE.MeshBasicMaterial({color:0x103a66});
+  const es=makeSign('🟢 출구 EXIT',2.2,.46,'#ffffff','#1f8a44');es.position.set(0,3.15,zN+.16);sc.add(es);ahPool(sc,0,zN-.2,4,3,0x6affa0,.5);
   for(const s of[-1,1]){const w=hx-R,x=s*(R+w/2);muMesh(new THREE.BoxGeometry(w,.24,len),muLm(0xd8c79a),x,.12,zc,sc);}
   const top=muMesh(new THREE.PlaneGeometry(hx*2,len),new THREE.MeshPhongMaterial({color:0x58b8e8,emissive:0x0c3a60,transparent:true,opacity:.2,shininess:140,specular:0xffffff,depthWrite:false}),0,H,zc,sc);top.rotation.x=-Math.PI/2;top.renderOrder=4;
   for(const s of[-1,1]){const w=hx-R,v=muMesh(new THREE.BoxGeometry(w-.02,H-.3,len-.1),new THREE.MeshPhongMaterial({color:wc,emissive:0x0c3252,transparent:true,opacity:.16,depthWrite:false}),s*(R+w/2),.25+(H-.3)/2,zc,sc);v.renderOrder=2;}
@@ -148,7 +150,7 @@ function ahTunnel(o,zN,len){const{sc}=o,zc=zN+len/2,zS=zN+len,H=3.9,R=1.75,hx=AH
   // 기증한 바다 물고기들이 함께 살아요 (큰 물고기 먼저)
   const m=museum(),all=FISH.filter(f=>m.fish[f.id]&&!isFreshF(f)),big=muPickFish(all.filter(BIGF),6),et=muPickFish(all.filter(f=>!BIGF(f)),8),L2=big.concat(et).slice(0,11),ids=[];
   const gs=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*(R+.1+(hx-R)/2),0,zc);sc.add(g);return g;}),over=new THREE.Group();over.position.set(0,0,zc);sc.add(over);
-  L2.forEach((q,i)=>{const b=BIGF(q.sp),up=i%4===3;ids.push(q.sp.id);muSwimmer(up?over:gs[i%2],muMakeFish(q.sp,q.cm,b?(up?2:2.9):1.2,up?.6:b?1.3:.7),up?{hw:6,hd:len/2-.3,y0:2.85,y1:3.75}:{hw:(hx-R)/2-.25,hd:len/2-.3,y0:.6,y1:3.5});});
+  L2.forEach((q,i)=>{const b=BIGF(q.sp),up=i%4===3;ids.push(q.sp.id);muLater(gs[0],()=>muSwimmer(up?over:gs[i%2],muMakeFish(q.sp,q.cm,b?(up?2:2.9):1.2,up?.6:b?1.3:.7),up?{hw:6,hd:len/2-.3,y0:2.85,y1:3.75}:{hw:(hx-R)/2-.25,hd:len/2-.3,y0:.6,y1:3.5}));});
   IS.iobjs.push({kind:'exhibit',fish:ids,wall:true,x:3.4,z:zS+.8,alive:true},{kind:'exhibit',fish:ids,wall:true,x:0,z:zc,alive:true});
   ahBench(sc,-6.6,zS+2);ahBench(sc,6.6,zS+2);ahGuest(sc,-4.6,zS+1.2,Math.PI,1);ahGuest(sc,-3.8,zS+1.2,Math.PI,3);ahGuest(sc,7.2,zS+1.2,Math.PI,4);}
 /* 강관 끝: 바위 절벽 폭포 */
@@ -170,7 +172,7 @@ buildSeaHall=function(){
   const tr=Math.ceil(tp.length/6),tL=tr*3.7+(tr?1:0),jL=jl.length?5:0,hz=Math.max(8.5,(4.6+tL+ahRowsLen(rows)+jL+3.4)/2);
   const o=muHall(AH_HX,hz,{bg:0x0c2a36,sky:0xbfe8ff,ground:0x1e3a4a,hemi:.86,dir:.42,floor:0x2c5866,wall:0x24505f,mat:0x2a9a8a,caustic:0x8ae8ff}),{sc,L,add}=o;IS.muOcc=[];
   let k=0;const put=(d,g,w,h,D,y)=>{const i=k++,fit=seaFit(buildSeaMesh(d),i,w,h,D);fit.position.y=y;g.add(fit);const mesh=fit.children[0].children[0].children[0];IS.muAnim.push({fn:t=>animSea(mesh,t,i)});};
-  const pts=[[0,hz-.6],[0,hz-3.6]],spots=[];let z=hz-4.8;
+  const pts=[[0,hz],[0,hz-3.6]],spots=[];let z=hz-4.8;
   // 터치풀: 위에서 들여다보는 낮은 바위 웅덩이. 웅덩이마다 한 종류씩
   if(tp.length){const s=makeSign('🖐 터치풀 · 살살 만져 보세요',3.4,.5,'#ffffff','#1f8a80');s.position.set(-4.6,1.5,z+.75);sc.add(s);for(const q of[-1.3,1.3])add(new THREE.CylinderGeometry(.05,.05,1.4,6),L(0x3a4a52),-4.6+q,.7,z+.7);
     tp.forEach((d,i)=>{const X=[-3.4,3.4,-6.7,6.7,-10,10][i%6],Zc=z-1.4-Math.floor(i/6)*3.7-((i%6)>>1)%2*.5,g=new THREE.Group();g.position.set(X,0,Zc);sc.add(g);const r=mulberry(i*9+1);
@@ -190,7 +192,7 @@ buildSeaHall=function(){
   // 안쪽 끝: 바위와 해초 숲
   const r=mulberry(12);for(let i=0;i<13;i++){const x=-11.4+i*1.9;if(Math.abs(x)<2)continue;add(new THREE.DodecahedronGeometry(.7+i%3*.25,0),L(0x4e6468),x,.5,-hz+1+(i%2)*.3);}
   for(let i=0;i<34;i++){const h=1.2+r()*1.9,x=-AH_HX+.6+r()*(AH_HX*2-1.2);if(Math.abs(x)<1.6)continue;const c=new THREE.Group();c.position.set(x,0,-hz+.4+r()*1.4);sc.add(c);muMesh(new THREE.ConeGeometry(.09,h,5),L(0x3a8a4a),0,h/2,0,c);IS.muAnim.push({k:'sway',o:c,ph:r()*6});}
-  muBackSolid(-hz+1.2,1.1);pts.push([0,-hz+1.4]);ahPath(sc,pts,{col:0xcbb98e,led:0xaaffee});ahGuests(sc,spots,Math.min(6,Math.ceil(spots.length/3)));
+  muBackSolid(-hz+1.2,1.1);pts.push([0,-hz]);ahPath(sc,pts,{col:0xcbb98e,led:0xaaffee});ahGuests(sc,spots,Math.min(6,Math.ceil(spots.length/3)));
   if(!list.length)toast('아직 기증한 해산물이 없어요. 바다에서 잠수해서 잡아 관장님께 기증해요.');};
 
 /* ---------- 괴물관: 철제 보강벽에 난 두꺼운 창 ---------- */
@@ -208,12 +210,12 @@ muMonTank=function(sc,x,cz,W,D,mons,label,maxL,wcol){
   ahFacade(u.up,x-W/2-.18,x+W/2+.18,zf,H,[ahHole('rr',x,W-.5,.62,3.2)],F,riv?0x8affb8:0xb89aff);const bo=[];for(let i=0;i<=Math.round(W/.8);i++)for(const y of[3.42])bo.push([x-W/2+.1+i*(W-.2)/Math.round(W/.8),y]);const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,8,6),muLm(0x9a9aa8),bo.length),M=new THREE.Matrix4();bo.forEach(([a,b],i)=>im.setMatrixAt(i,M.makeTranslation(a,b,zf+.05)));im.frustumCulled=false;u.up.add(im);
   const n=Math.round(W/.5);for(let i=0;i<n;i++)muMesh(new THREE.BoxGeometry(W/n,.12,.34),muLm(i%2?0x22242c:0xf0c030),x-W/2+W/n*(i+.5),.06,zf-.1,u.low);muMesh(new THREE.BoxGeometry(W+.36,.5,.28),muLm(F),x,.3,zf-.14,u.low);
   muMesh(new THREE.BoxGeometry(W+.3,.1,D+.1),muLm(0x23222e),x,H-.1,cz,u.up);
-  for(const mo of mons){const MP=buildMonster(mo),o=new THREE.Group();o.rotation.order='YXZ';o.add(MP.g);const bx=new THREE.Box3().setFromObject(MP.g),sz=bx.getSize(new THREE.Vector3()),c=bx.getCenter(new THREE.Vector3());
+  for(const mo of mons)muLater(g,()=>{const MP=buildMonster(mo),o=new THREE.Group();o.rotation.order='YXZ';o.add(MP.g);const bx=new THREE.Box3().setFromObject(MP.g),sz=bx.getSize(new THREE.Vector3()),c=bx.getCenter(new THREE.Vector3());
     const k=Math.min(maxL/Math.max(sz.x,sz.z,.01),1.6/Math.max(sz.y,.01));MP.g.scale.setScalar(k);MP.g.position.copy(c).multiplyScalar(-k);
-    const low=mo.kind==='crab',a=muSwimmer(g,{o,F:null,L:sz.z*k,W:sz.x*k,H:sz.y*k},{hw:W/2-.1,hd:D/2-.1,y0:.5,y1:low?.5+sz.y*k+.05:3.3});a.mp=MP;a.cruise*=.7;}
+    const low=mo.kind==='crab',a=muSwimmer(g,{o,F:null,L:sz.z*k,W:sz.x*k,H:sz.y*k},{hw:W/2-.1,hd:D/2-.1,y0:.5,y1:low?.5+sz.y*k+.05:3.3});a.mp=MP;a.cruise*=.7;});
   const sg=makeSign(label,Math.min(W*.62,3),.4,'#ffffff',riv?'#2a6a4a':'#5a2a7a');sg.position.set(x,.36,zf+.08);sg.rotation.x=-.2;u.low.add(sg);ahPool(sc,x,zf+1.1,W*1.4,3.4,wc.clone().lerp(new THREE.Color(0xffffff),.3),.55);
   IS.isolids.push({x,z:cz,hw:W/2+.2,hd:D/2+.25});IS.iobjs.push({kind:'exhibit',mon:[...new Set(mons.map(x=>x.id))],x,z:zf+.7,alive:true});};
-{const _m=buildMonHall;buildMonHall=function(riv){IS.muRiv=!!riv;IS.muOcc=[];_m(riv);const sc=IS.isc,hz=IS.ihalf;for(const c of sc.children)if(Math.abs(c.position.y-3.3)<.01&&Math.abs(c.position.z-hz+1.6)<.01)c.visible=false;ahGate(sc,hz-4,riv?'🏞 강 괴물관':'🌊 바다 괴물관',riv?'#2a6a4a':'#2a3a8a',0x3a3a48);const sp=IS.iobjs.filter(o=>o.mon).map((o,i)=>[o.x+(i%2?1.5:-1.5),o.z+.35]);const mp=[[0,hz-.6]],zs=[...new Set(IS.isolids.filter(b=>Math.abs(b.hd-1.95)<.01).map(b=>b.z))].sort((a,b)=>b-a),z0=Math.min(...zs);for(const q of zs){const g=Math.round((z0-q)/-5.6)%2?1.6:-1.6;mp.push([g,q+1.7],[g,q-1.7]);}mp.push([0,-hz+1.6]);ahPath(sc,mp,{col:riv?0x4a4a38:0x241e38,led:riv?0x9affc0:0xc09aff});ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/3)));};}
+{const _m=buildMonHall;buildMonHall=function(riv){IS.muRiv=!!riv;IS.muOcc=[];_m(riv);const sc=IS.isc,hz=IS.ihalf;for(const c of sc.children)if(Math.abs(c.position.y-3.3)<.01&&Math.abs(c.position.z-hz+1.6)<.01)c.visible=false;ahGate(sc,hz-4,riv?'🏞 강 괴물관':'🌊 바다 괴물관',riv?'#2a6a4a':'#2a3a8a',0x3a3a48);const sp=IS.iobjs.filter(o=>o.mon).map((o,i)=>[o.x+(i%2?1.5:-1.5),o.z+.35]);const mp=[[0,hz]],zs=[...new Set(IS.isolids.filter(b=>Math.abs(b.hd-1.95)<.01).map(b=>b.z))].sort((a,b)=>b-a),z0=Math.min(...zs);for(const q of zs){const g=Math.round((z0-q)/-5.6)%2?1.6:-1.6;mp.push([g,q+1.7],[g,q-1.7]);}mp.push([0,-hz]);ahPath(sc,mp,{col:riv?0x4a4a38:0x241e38,led:riv?0x9affc0:0xc09aff});ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/3)));};}
 
 /* ---------- 곤충관: 구불길이 난 유리 온실 ---------- */
 function ahTree(sc,x,z,s,c=0x5f8a4a){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);sc.add(g);muMesh(new THREE.CylinderGeometry(.16,.28,1.7,8),muLm(0x7a5636),0,.85,0,g);for(const [a,b,d,q] of[[0,2.2,0,.85],[-.55,1.8,.1,.6],[.55,1.9,-.1,.62]])muMesh(new THREE.SphereGeometry(q,12,9),muLm(c),a,b,d,g);IS.isolids.push({x,z,hw:.3*s,hd:.3*s});}
@@ -222,7 +224,7 @@ function ahGate(sc,z,txt,col,wood){const u=ahUnit(sc,z);for(const s of[-1,1])muM
 buildBugHall=function(){
   const m=museum(),zo={meadow:0,any:1,water:2,forest:3,none:4},list=BUGS.filter(b=>m.bug[b.id]).sort((a,b)=>(zo[a.zone]??5)-(zo[b.zone]??5)),ROW=4.3,rows=Math.ceil(list.length/6),hz=Math.max(8,(rows*ROW+9.5)/2),hx=MU_HX;
   const{sc,L,add}=muHall(hx,hz,{bg:0xcfe6e4,sky:0xfffbe8,ground:0x7a9060,hemi:.72,dir:.5,floor:0x7a9c58,wall:0xb4d4cc,path:0x7a9c58,mat:0x5a8a4a});IS.muOcc=[];
-  const pts=[[0,hz-.6],[0,hz-3.6]],spots=[],r=mulberry(91);
+  const pts=[[4.95,hz+.1],[3.4,hz-2.2],[.4,hz-3.9]],spots=[],r=mulberry(91);
   for(let k=0;k<rows;k++){const z=hz-6-k*ROW,g=k%2?1.7:-1.7;pts.push([g,z]);for(let i=0;i<6;i++){const b=list[k*6+i],s=i%2?1:-1,c=i>>1,x=g+s*(2.6+c*3.05),zz=z+(c%2?-.55:.35);if(b){bugPad(sc,{x,z:zz},b,k*6+i);spots.push([x+s*.7,zz+1.45]);}else ahFlowers(sc,x,zz,8,i+k*7);}
     ahTree(sc,-Math.sign(g)*(hx-.9),z-1.9,.85+r()*.3,[0x5f8a4a,0x6f9a4a,0x4f7f4a][k%3]);ahFlowers(sc,g+2.6,z-1.9,7,k+3);ahFlowers(sc,g-2.6,z-1.9,7,k+8);}
   // 유리 온실 뼈대: 벽 기둥과 둥근 지붕 살
@@ -231,7 +233,7 @@ buildBugHall=function(){
   for(const s of[-1,1]){ahTree(sc,s*8.6,-hz+1.7,1.5);ahTree(sc,s*3,-hz+1,1.1,0x6f9a4a);const p=add(new THREE.CircleGeometry(1.2,26),new THREE.MeshPhongMaterial({color:0x4a9aa6,emissive:0x0e2e34,shininess:110}),s*5.6,.03,-hz+2);p.rotation.x=-Math.PI/2;p.scale.x=1.4;for(let i=0;i<13;i++){const a=i/13*6.283;add(new THREE.DodecahedronGeometry(.2,0),L(0x9a9a90),s*5.6+Math.cos(a)*1.85,.1,-hz+2+Math.sin(a)*1.3);}IS.isolids.push({x:s*5.6,z:-hz+2,hw:1.7,hd:1.1});}
   // 온실을 자유롭게 날아다니는 나비
   for(let i=0;i<10;i++){const f=new THREE.Group(),mt=new THREE.MeshLambertMaterial({color:[0xf6a83a,0x7ab8f0,0xf6f0e0,0xe88ab8][i%4],side:THREE.DoubleSide}),W=[-1,1].map(s=>{const h=new THREE.Group();f.add(h);const w=muMesh(new THREE.CircleGeometry(.13,8),mt,s*.12,0,0,h);w.rotation.x=-Math.PI/2;return[h,s];});sc.add(f);const X=(r()-.5)*16,Z=(r()-.5)*(hz*2-6);IS.muAnim.push({fn:t=>{const a=t*.35+i*2;f.position.set(X+Math.sin(a)*2.4,1.7+Math.sin(t*1.3+i)*.4,Z+Math.cos(a*.8)*2);f.rotation.y=a;for(const [h,s] of W)h.rotation.z=s*(.2+Math.abs(Math.sin(t*9+i))*1.1);}});}
-  pts.push([0,-hz+3.4],[0,-hz+1.2]);ahPath(sc,pts,{col:0xc4ae82,led:0xfff2b0});ahGate(sc,hz-4.2,'🦋 나비 온실','#4a8a4a',0x8a6a44);ahGuests(sc,spots,Math.min(6,Math.ceil(spots.length/4)));
+  pts.push([0,-hz+3.4],[0,-hz]);ahPath(sc,pts,{col:0xc4ae82,led:0xfff2b0});ahGate(sc,hz-4.2,'🦋 나비 온실','#4a8a4a',0x8a6a44);ahGuests(sc,spots,Math.min(6,Math.ceil(spots.length/4)));
   if(!list.length)toast('아직 기증한 곤충이 없어요.');};
 
 /* ---------- 동물관 · 섬 괴물관: 울타리 상자 대신 바위와 물길로 나눈 방사장 ---------- */
@@ -256,11 +258,11 @@ function ahHabitat(sc,x,z,W,D,o){const g=new THREE.Group(),r=mulberry(o.i*17+3),
   IS.isolids.push({x,z,hw:W/2,hd:D/2});IS.iobjs.push(Object.assign({kind:'exhibit',x,z:z+D/2+.8,alive:true},o.ex));}
 function ahParts(b){return{b,legs:b.userData.legs||(b.children[0]&&b.children[0].userData.legs)||[],wings:b.userData.wings||(b.children[0]&&b.children[0].userData.wings)||[],fly:false};}
 // 두 칸씩 엇갈려 놓고 사이로 길을 내요
-function ahField(n,hz,ROW,z0){const at=[],pts=[[0,hz-.6],[0,hz-3.4]];for(let i=0;i<n;i++){const k=i>>2,g=k%2?1.5:-1.5,s=i%2?1:-1,c=(i%4)>>1,w=(11.2-1.5-s*g)/2;at.push([g+s*(1.5+w*(c+.5)),z0-k*ROW+(c?-.6:.4),w-.35]);if(i%4===0)pts.push([g,z0-k*ROW]);}return{at,pts};}
+function ahField(n,hz,ROW,z0){const at=[],pts=[[0,hz],[0,hz-3.4]];for(let i=0;i<n;i++){const k=i>>2,g=k%2?1.5:-1.5,s=i%2?1:-1,c=(i%4)>>1,w=(11.2-1.5-s*g)/2;at.push([g+s*(1.5+w*(c+.5)),z0-k*ROW+(c?-.6:.4),w-.35]);if(i%4===0)pts.push([g,z0-k*ROW]);}return{at,pts};}
 function buildAniHall(){const m=museum(),list=Object.keys(ANIMALS).filter(id=>m.ani[id]),ROW=6.3,hz=Math.max(8,(Math.ceil(list.length/4)*ROW+9)/2),hx=MU_HX;
   const{sc}=muHall(hx,hz,{bg:0xb8dcea,sky:0xfff8e0,ground:0x8a8a58,hemi:.72,dir:.5,floor:0x8a9c58,wall:0x9cc4c0,path:0x8a9c58,mat:0xb07a3a});IS.muOcc=[];const F=ahField(list.length,hz,ROW,hz-7),sp=[];
   list.forEach((id,i)=>{const [x,z,W]=F.at[i],a=makeAnimal(id);a.scale.multiplyScalar(.85);ahHabitat(sc,x,z,W,3.8,{i,name:ANIMALS[id].name,rock:0xa89878,moat:0x5ab0c0,ground:i%3===1?0xc8b078:0x86ac58,hab:i%3===1?'tropical':'home',sign:'#6a4a1a',ex:{ani:id},bodies:[ahParts(a)]});sp.push([x+1.2,z+2.75]);});
-  ahWoods(sc,hz,hx,0x9a8a70);F.pts.push([0,-hz+3.2],[0,-hz+1.2]);ahPath(sc,F.pts,{col:0xd0b888,led:0xfff0c0});ahGate(sc,hz-4.2,'🦌 동물 마을','#8a5a24',0x8a6a44);ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/2)));if(!list.length)toast('아직 기증한 동물이 없어요.');}
+  ahWoods(sc,hz,hx,0x9a8a70);F.pts.push([0,-hz+3.2],[0,-hz]);ahPath(sc,F.pts,{col:0xd0b888,led:0xfff0c0});ahGate(sc,hz-4.2,'🦌 동물 마을','#8a5a24',0x8a6a44);ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/2)));if(!list.length)toast('아직 기증한 동물이 없어요.');}
 function ahWoods(sc,hz,hx,rc,bare){const r=mulberry(23);for(let i=0;i<12;i++){const x=-hx+.7+i*(hx*2-1.4)/11;if(Math.abs(x)<2)continue;const k=muMesh(new THREE.DodecahedronGeometry(.8+r()*.6,0),muLm(rc),x,.5,-hz+.7,sc);k.rotation.set(r()*3,r()*3,0);if(bare)k.scale.y=1.7;else if(i%2)ahTree(sc,x,-hz+1.7,.9+r()*.4);}muBackSolid(-hz+.9,.9);}
 buildLandHall=function(){const m=museum(),list=LAND_MON.filter(x=>m.lmon[x.id]),ROW=6.6,hz=Math.max(8,(Math.ceil(list.length/4)*ROW+9)/2),hx=MU_HX;
   const{sc}=muHall(hx,hz,{bg:0x1e1a14,sky:0xfff0d0,ground:0x3a2e1e,hemi:.85,dir:.55,floor:0x6a5a42,wall:0x4a3e2e,path:0x6a5a42,mat:0x8a5a2a});IS.muOcc=[];const F=ahField(list.length,hz,ROW,hz-7.2),sp=[];
@@ -269,7 +271,7 @@ buildLandHall=function(){const m=museum(),list=LAND_MON.filter(x=>m.lmon[x.id]),
     for(let j=0;j<Math.min(MU_MON_MAX,+m.lmon[mo.id]||1);j++){const base=mo.ani?makeAnimal(mo.ani):makeBugMesh(BUGBY[mo.bug]),b=new THREE.Group();b.add(base);if(tint)base.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();if(o.material.color.getHSL({}).l>.08)o.material.color.lerp(tint,tint.getHSL({}).l>.85?.92:.6);}});
       const q=new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3());b.scale.setScalar(Math.min(1.9/Math.max(q.x,q.z,.01),1.5/Math.max(q.y,.01))*(j?.8:1));bd.push(Object.assign(ahParts(b),{fly:!!mo.fly}));}
     ahHabitat(sc,x,z,W,4,{i,tall:true,name:mo.name,rock:isl==='ice'?0x9ab0c0:isl==='volcano'?0x4a3834:0x7a6a54,moat:moat[isl]||0x4a90a0,ground:ground[isl]||0x7a9a54,hab:isl,sign:'#6a4a1a',ex:{lmon:mo.id},bodies:bd});ahPool(sc,x,z+2.3,W*1.3,2.6,moat[isl]||0xffd890,.3);sp.push([x+1.2,z+2.9]);});
-  ahWoods(sc,hz,hx,0x5a4e40,true);F.pts.push([0,-hz+3.2],[0,-hz+1.2]);ahPath(sc,F.pts,{col:0x8a7656,led:0xffc870});ahGate(sc,hz-4.2,'🐗 섬 괴물 협곡','#6a4a1a',0x4a3626);ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/3)));
+  ahWoods(sc,hz,hx,0x5a4e40,true);F.pts.push([0,-hz+3.2],[0,-hz]);ahPath(sc,F.pts,{col:0x8a7656,led:0xffc870});ahGate(sc,hz-4.2,'🐗 섬 괴물 협곡','#6a4a1a',0x4a3626);ahGuests(sc,sp,Math.min(5,Math.ceil(sp.length/3)));
   if(!list.length)toast('아직 전시된 섬 괴물이 없어요. 섬에서 괴물을 물리치면 데려올 수 있어요.');};
 
 /* ---------- 로비: 어두운 물빛 홀 · 손님 · 의자 ---------- */
